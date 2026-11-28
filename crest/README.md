@@ -8,7 +8,7 @@ crest 1 is a rewrite of the earlier Caelestia-based shell. It uses Material 3 Ex
 
 - a bar with a workspace pill that morphs between workspaces, a clock, the tray, and network, audio, battery and notification indicators
 - a launcher with fuzzy app search, a calculator (start with `=`) and emoji (start with `:`)
-- notification popups and a unified dashboard with notifications, calendar, music, system stats and clipboard history
+- notification popups and a unified dashboard with notifications, calendar, music with word-by-word synced lyrics, system stats and clipboard history
 - quick settings for Wi-Fi, Bluetooth, power profile, do not disturb and night light, plus volume and brightness sliders and media controls
 - Bluetooth pairing from quick settings: your devices, nearby devices, battery levels, and a prompt for pairing codes and PINs, answered through `bluetoothctl` running as the pairing agent
 - on-screen displays for volume and brightness
