@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.config
+import "../utils/lrc.js" as Lrc
 
 Singleton {
     id: root
@@ -26,6 +27,7 @@ Singleton {
     property var cache: ({})
     property var order: []
     property var request: null
+    readonly property string demoLrc: ["[01:18.00] grey water under the morning", "[01:22.40] a long wing over the sound", "[01:26.60] <01:26.60> white <01:27.10> heron, <01:27.90> stay <01:28.60> a <01:28.85> little <01:29.70> longer <01:30.90>", "[01:31.80] the tide is turning around", "[01:36.20]", "[01:38.00] carry the light back to the fiord"].join("\n")
 
     function acquire(): void {
         users++;
@@ -48,24 +50,6 @@ Singleton {
         t = t.replace(/\s+(feat\.?|ft\.?)\s.*$/i, "").trim();
         a = a.split(/\s*(,|&|\bfeat\.?|\bft\.?|\bx\b)\s*/i)[0].trim();
         return { title: t, artist: a };
-    }
-
-    function parse(lrc: string): var {
-        const out = [];
-        for (const raw of (lrc ?? "").split("\n")) {
-            const stamps = [];
-            let rest = raw;
-            let m;
-            while ((m = rest.match(/^\s*\[(\d+):(\d+(?:\.\d+)?)\]/))) {
-                stamps.push(Number(m[1]) * 60 + Number(m[2]));
-                rest = rest.slice(m[0].length);
-            }
-            const text = rest.trim();
-            for (const s of stamps)
-                out.push({ time: s, text });
-        }
-        out.sort((a, b) => a.time - b.time);
-        return out;
     }
 
     function store(k: string, entry: var): void {
@@ -115,7 +99,7 @@ Singleton {
     function entryFrom(r: var): var {
         if (!r)
             return null;
-        return { lines: r.syncedLyrics ? parse(r.syncedLyrics).filter((l, i, arr) => l.text !== "" || (i > 0 && arr[i - 1].text !== "")) : [], plain: r.plainLyrics ?? "", instrumental: !!r.instrumental };
+        return { lines: r.syncedLyrics ? Lrc.load(r.syncedLyrics, duration) : [], plain: r.plainLyrics ?? "", instrumental: !!r.instrumental };
     }
 
     function get(url: string, done: var): void {
@@ -140,8 +124,13 @@ Singleton {
 
     function fetch(): void {
         const k = key;
-        if (!active || !k || Config.demo)
+        if (!active || !k)
             return;
+        if (Config.demo) {
+            loadedKey = k;
+            apply(entryFrom({ syncedLyrics: demoLrc }));
+            return;
+        }
         if (cache[k] !== undefined) {
             loadedKey = k;
             apply(cache[k]);

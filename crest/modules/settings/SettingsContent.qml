@@ -569,7 +569,7 @@ Rectangle {
                             SettingRow {
                                 icon: "lyrics"
                                 title: "lyrics"
-                                subtitle: "synced lyrics in the music player, from lrclib.net"
+                                subtitle: "word-by-word synced lyrics in the music player, from lrclib.net"
 
                                 Switch {
                                     checked: Config.media.lyrics

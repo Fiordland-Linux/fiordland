@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import qs.components
 import qs.services
 import qs.theme
+import "../../utils/lrc.js" as Lrc
 
 Item {
     id: root
@@ -12,6 +13,16 @@ Item {
     readonly property bool synced: Lyrics.lines.length > 0
     readonly property bool hasPlain: !synced && Lyrics.plain !== "" && Lyrics.status === "ready"
     property bool userScrolled: false
+    property real clock: Lyrics.position
+    readonly property color sungColour: Colours.primary
+    readonly property color restColour: Colours.mix(Colours.fgSurface, Colours.surface, 0.5)
+
+    Behavior on clock {
+        enabled: Media.playing && !Motion.reduced
+        NumberAnimation {
+            duration: 160
+        }
+    }
 
     clip: true
 
@@ -64,6 +75,8 @@ Item {
             required property int index
             readonly property bool now: index === Lyrics.current
             readonly property bool past: index < Lyrics.current
+            readonly property bool karaoke: now && (line.modelData.words?.length ?? 0) > 0
+            readonly property var word: karaoke ? Lrc.wordAt(line.modelData.words, root.clock + 0.1) : null
 
             width: list.width
             height: body.implicitHeight + 10
@@ -74,7 +87,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: line.modelData.text || "♪"
+                text: line.karaoke ? Lrc.markup(line.modelData.words, i => i < line.word.index ? root.sungColour : i > line.word.index ? root.restColour : Colours.mix(root.restColour, root.sungColour, 0.35 + 0.65 * line.word.progress)) : line.modelData.text || "♪"
+                textFormat: line.karaoke ? Text.StyledText : Text.PlainText
                 role: "titleM"
                 emphasis: line.now
                 wrapMode: Text.Wrap
