@@ -41,6 +41,8 @@ ShellRoot {
         { name: "bluetooth-pair-pin", w: 520, h: 340, comp: pairScene, bt: "pin" },
         { name: "bluetooth-pair-display", w: 520, h: 340, comp: pairScene, bt: "display", light: true },
         { name: "dashboard-home", w: 900, h: 700, comp: centreScene },
+        { name: "lyrics-words", w: 560, h: 280, comp: lyricsScene, at: 87.4 },
+        { name: "lyrics-estimated", w: 560, h: 280, comp: lyricsScene, at: 83.6, light: true },
         { name: "notification-popup", w: 460, h: 160, comp: popupScene },
         { name: "osd", w: 400, h: 110, comp: osdScene },
         { name: "session", w: 1280, h: 720, comp: sessionScene },
@@ -80,6 +82,7 @@ ShellRoot {
         Config.appearance.mode = scene.light ? "light" : "dark";
         Scheme.override = scene.wall && root.wallJson ? Scheme.extract(root.wallJson, scene.light ? "light" : "dark") : null;
         Bt.request = root.btRequest(scene.bt ?? "");
+        Media.demoPosition = scene.at ?? 87;
         win.width = scene.w;
         win.height = scene.h;
         loader.sourceComponent = null;
@@ -227,6 +230,20 @@ ShellRoot {
             DashboardContent {
                 x: 20
                 y: 16
+            }
+        }
+    }
+
+    Component {
+        id: lyricsScene
+
+        Item {
+            Component.onCompleted: Lyrics.acquire()
+            Component.onDestruction: Lyrics.release()
+
+            LyricsView {
+                anchors.fill: parent
+                anchors.margins: 20
             }
         }
     }
