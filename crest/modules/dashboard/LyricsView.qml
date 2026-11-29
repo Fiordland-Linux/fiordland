@@ -77,6 +77,7 @@ Item {
             readonly property bool past: index < Lyrics.current
             readonly property bool karaoke: now && (line.modelData.words?.length ?? 0) > 0
             readonly property var word: karaoke ? Lrc.wordAt(line.modelData.words, root.clock + 0.1) : null
+            readonly property bool lit: karaoke && word !== null
 
             width: list.width
             height: body.implicitHeight + 10
@@ -87,8 +88,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: line.karaoke ? Lrc.markup(line.modelData.words, i => i < line.word.index ? root.sungColour : i > line.word.index ? root.restColour : Colours.mix(root.restColour, root.sungColour, 0.35 + 0.65 * line.word.progress)) : line.modelData.text || "♪"
-                textFormat: line.karaoke ? Text.StyledText : Text.PlainText
+                text: line.lit ? Lrc.markup(line.modelData.words, i => i < line.word.index ? root.sungColour : i > line.word.index ? root.restColour : Colours.mix(root.restColour, root.sungColour, 0.35 + 0.65 * line.word.progress)) : line.modelData.text || "♪"
+                textFormat: line.lit ? Text.StyledText : Text.PlainText
                 role: "titleM"
                 emphasis: line.now
                 wrapMode: Text.Wrap
