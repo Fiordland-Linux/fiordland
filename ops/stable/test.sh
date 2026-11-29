@@ -1,8 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cand=${1:?usage: test.sh YYYY/MM/DD|RELEASE_DIR [BASE_YYYY/MM/DD|live]}
+if [ -d "$cand" ]; then cand=$(readlink -f "$cand"); fi
 cd "$(dirname "$(readlink -f "$0")")/../.."
-cand=${1:?usage: test.sh YYYY/MM/DD [BASE_YYYY/MM/DD]}
-base=${2:-$(curl -fsS https://fiordlandlinux.org/stable/date 2>/dev/null || echo "$cand")}
+base=${2:-$(curl -fsS https://fiordlandlinux.org/stable/date 2>/dev/null || true)}
+archive() { printf "https://archive.archlinux.org/repos/%s/\$repo/os/\$arch" "$1"; }
+if [ -d "$cand" ]; then
+  port=${STABLE_TEST_PORT:-8745}
+  python3 -I ops/stable/stablectl.py check "$cand"
+  python3 -I ops/stable/serve.py "$cand" --port "$port" 2>vm/test-serve.log &
+  serve_pid=$!
+  trap 'kill "$serve_pid" 2>/dev/null || true' EXIT
+  cand_server="http://10.0.2.2:$port/stable/\$repo/os/\$arch"
+  cand_name="release $(basename "$cand")"
+  base=${base:-$(cat "$cand/date")}
+else
+  cand_server=$(archive "$cand")
+  cand_name=$cand
+  base=${base:-$cand}
+fi
+if [ "$base" = live ]; then
+  base_server="https://fiordlandlinux.org/stable/\$repo/os/\$arch"
+  base="the live stable channel"
+else
+  base_server=$(archive "$base")
+fi
 vmc() { python3 tools/vmctl.py exec "$1"; }
 log() { printf '\n== %s\n' "$*"; }
 
@@ -24,9 +46,9 @@ halt() {
 }
 
 install_at() {
-  log "install from $1"
+  log "install from $2"
   boot --fresh
-  vmc "printf %s '{\"disk\":\"/dev/vda\",\"username\":\"tester\",\"password\":\"test\",\"hostname\":\"stabletest\",\"desktop\":\"${DESKTOP:-plasma}\",\"autologin\":true,\"channel\":\"stable\",\"stable_server\":\"https://archive.archlinux.org/repos/$1/\$repo/os/\$arch\"}' > /root/t.json; python3 /usr/lib/rawaru/engine.py /root/t.json > /root/t.log 2>&1; rc=\$?; tail -c 400 /root/t.log; exit \$rc"
+  vmc "printf %s '{\"disk\":\"/dev/vda\",\"username\":\"tester\",\"password\":\"test\",\"hostname\":\"stabletest\",\"desktop\":\"${DESKTOP:-plasma}\",\"autologin\":true,\"channel\":\"stable\",\"stable_server\":\"$1\"}' > /root/t.json; python3 /usr/lib/rawaru/engine.py /root/t.json > /root/t.log 2>&1; rc=\$?; tail -c 400 /root/t.log; exit \$rc"
   halt
 }
 
@@ -42,16 +64,18 @@ REMOTE
   vmc "$script"
 }
 
-install_at "$base"
+install_at "$base_server" "$base"
 check "fresh install at $base"
-log "update $base -> $cand"
-vmc "echo 'Server = https://archive.archlinux.org/repos/$cand/\$repo/os/\$arch' > /etc/pacman.d/fiordland-stable; pacman -Syu --noconfirm > /root/u.log 2>&1; rc=\$?; tail -5 /root/u.log; exit \$rc"
+log "update $base -> $cand_name"
+vmc "echo 'Server = $cand_server' > /etc/pacman.d/fiordland-stable; pacman -Syu --noconfirm > /root/u.log 2>&1; rc=\$?; tail -5 /root/u.log; exit \$rc"
 halt
-check "after update to $cand"
+check "after update to $cand_name"
 halt
-if [ "$base" != "$cand" ]; then
-  install_at "$cand"
-  check "fresh install at $cand"
+if [ -d "$cand" ]; then
+  log "skip fresh install at $cand_name: the installer only takes https mirrors, run it after deploy"
+elif [ "$base_server" != "$cand_server" ]; then
+  install_at "$cand_server" "$cand_name"
+  check "fresh install at $cand_name"
   halt
 fi
-log "PASS $cand"
+log "PASS $cand_name"
