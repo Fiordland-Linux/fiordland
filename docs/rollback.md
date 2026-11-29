@@ -67,7 +67,7 @@ fiordland-rollback --list
 fiordland-rollback --clean
 ```
 
-`SNAPSHOT` is a number from `--list`. The command makes that snapshot the running system from the next boot. It keeps the current system as `@rollback-backup-<date>` and does not change `/home`. If the snapshot cannot be put in place, the current system is restored and nothing changes. `-y` skips the questions. `--clean` deletes the kept `@rollback-backup-*` systems.
+`SNAPSHOT` is a number from `--list`. The command makes that snapshot the running system from the next boot. It keeps the current system as `@rollback-backup-<date>` and does not change `/home`. It first checks that the snapshot has a complete system, copies it and swaps it with the current one in a single step, so `@` is always a working system even if the power goes out halfway. If it is interrupted, run it again: it finishes or removes the unfinished copy. `-y` skips the questions. `--clean` deletes the kept `@rollback-backup-*` systems, except one the running system still uses.
 
 To restore a snapshot without booting it first, use its number:
 
@@ -95,11 +95,11 @@ Older installs use systemd-boot and keep the kernel on the boot partition, so th
    sudo cat /mnt/@snapshots/N/info.xml
    ```
 
-3. Move the broken system aside and restore the snapshot:
+3. Copy the snapshot, then swap it with the broken system in one step:
 
    ```
-   sudo mv /mnt/@ /mnt/@broken
-   sudo btrfs subvolume snapshot /mnt/@snapshots/N/snapshot /mnt/@
+   sudo btrfs subvolume snapshot /mnt/@snapshots/N/snapshot /mnt/@broken
+   sudo mv --exchange -T /mnt/@ /mnt/@broken
    sudo umount /mnt
    ```
 

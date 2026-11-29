@@ -16,6 +16,11 @@ EOF
   exit "${1:-0}"
 }
 
+die() {
+  echo "$*" >&2
+  exit 1
+}
+
 yes=0
 num=
 clean=0
@@ -33,62 +38,178 @@ done
 
 if [ $clean = 0 ] && [ -z "$num" ]; then
   num=$(grep -oP 'subvol=/?@snapshots/\K[0-9]+(?=/snapshot)' /proc/cmdline || true)
-  [ -n "$num" ] || { echo "Not started from a snapshot. Pick one with: fiordland-rollback --list" >&2; exit 1; }
+  [ -n "$num" ] || die "Not started from a snapshot. Pick one with: fiordland-rollback --list"
 fi
 [ $clean = 1 ] || [[ $num =~ ^[0-9]+$ ]] || { echo "SNAPSHOT must be a number" >&2; exit 2; }
 
-src=$(findmnt -s -no SOURCE /)
-dev=$(findfs "$src")
-[ "$(findmnt -s -no FSTYPE /)" = btrfs ] || { echo "/ is not btrfs" >&2; exit 1; }
+if [ -n "${FIORDLAND_ROLLBACK_DEVICE:-}" ]; then
+  dev=$FIORDLAND_ROLLBACK_DEVICE
+else
+  [ "$(findmnt -s -no FSTYPE /)" = btrfs ] || die "/ is not btrfs"
+  src=$(findmnt -s -no SOURCE /)
+  case $src in
+    /*) dev=$src ;;
+    *) dev=$(findfs "$src") ;;
+  esac
+fi
+[ -b "$dev" ] || die "Can't find the root device $dev"
 
-exec 9>/run/fiordland-rollback.lock
-flock -n 9 || { echo "Another rollback operation is active." >&2; exit 1; }
+exec 9>"${FIORDLAND_ROLLBACK_RUN:-/run}/fiordland-rollback.lock"
+flock -n 9 || die "Another rollback operation is active."
 
 top=$(mktemp -d)
-trap 'umount "$top" 2>/dev/null; rmdir "$top"' EXIT
+trap 'umount "$top" 2>/dev/null; rmdir "$top" 2>/dev/null' EXIT
 mount -o subvolid=5 "$dev" "$top"
+shopt -s nullglob
+
+is_subvol() {
+  [ -d "$1" ] && [ ! -L "$1" ] && [ "$(stat -c %i "$1")" = 256 ]
+}
+
+subvol_id() {
+  btrfs inspect-internal rootid "$1"
+}
+
+tree_sum() {
+  (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum)
+}
+
+mounted_ids() {
+  local uuid target u
+  uuid=$(findmnt -no UUID --mountpoint "$top")
+  findmnt -rn -t btrfs -o TARGET,UUID | while read -r target u; do
+    [ "$u" = "$uuid" ] || continue
+    btrfs inspect-internal rootid "$(printf '%b' "$target")" 2>/dev/null || true
+  done
+}
+
+check_root() {
+  local r=$1 k name
+  [ -e "$r/usr/lib/os-release" ] || [ -e "$r/etc/os-release" ] || { echo "it has no os-release"; return 1; }
+  [ -s "$r/etc/fstab" ] || { echo "it has no /etc/fstab"; return 1; }
+  [ -x "$r/usr/lib/systemd/systemd" ] || { echo "it has no init"; return 1; }
+  for k in "$r"/boot/vmlinuz-*; do
+    name=${k##*/vmlinuz-}
+    grep -qxF -- "$name" "$r"/usr/lib/modules/*/pkgbase /dev/null || { echo "its kernel $name has no modules"; return 1; }
+  done
+  if [ -e "$top/@/boot/grub/grub.cfg" ] && compgen -G "$r/boot/vmlinuz-*" >/dev/null; then
+    [ -s "$r/boot/grub/grub.cfg" ] || { echo "it has no GRUB menu"; return 1; }
+  fi
+  return 0
+}
+
+kernel_warning() {
+  local r=$1 m ver
+  compgen -G "$r/boot/vmlinuz-*" >/dev/null && return 0
+  for m in "$top"/@/usr/lib/modules/*/vmlinuz; do
+    ver=${m%/vmlinuz}
+    ver=${ver##*/}
+    [ -d "$r/usr/lib/modules/$ver" ] || echo "Snapshot $num doesn't have the modules for kernel $ver in /boot. After rebooting, reinstall the kernel with: sudo pacman -S linux"
+  done
+}
+
+sync_grub() {
+  local r=$1 d p
+  for d in "$top"/@/boot/grub/*-efi "$top"/@/boot/grub/i386-pc; do
+    [ -d "$d" ] && [ -d "$r/boot/grub" ] || continue
+    p=${d##*/}
+    [ "$(tree_sum "$d")" = "$(tree_sum "$r/boot/grub/$p" 2>/dev/null)" ] && continue
+    rm -rf -- "$r/boot/grub/.$p.new" && cp -a -- "$d" "$r/boot/grub/.$p.new" || return 1
+    if [ -d "$r/boot/grub/$p" ]; then
+      mv --exchange --no-copy -T -- "$r/boot/grub/.$p.new" "$r/boot/grub/$p" &&
+        rm -rf -- "$r/boot/grub/.$p.new" || return 1
+    else
+      mv -T -- "$r/boot/grub/.$p.new" "$r/boot/grub/$p" || return 1
+    fi
+  done
+}
+
+recover() {
+  local n id root_id b
+  root_id=$(subvol_id "$top/@")
+  for n in "$top"/@rollback-new-*; do
+    is_subvol "$n" || continue
+    id=$(subvol_id "$n")
+    if [ "$id" -gt "$root_id" ]; then
+      btrfs subvolume delete --commit-after "$n" >/dev/null
+      echo "Removed ${n##*/}, left over from an unfinished rollback."
+    else
+      b=$top/@rollback-backup-${n##*/@rollback-new-}
+      while [ -e "$b" ]; do
+        b=$b-1
+      done
+      mv -T -- "$n" "$b"
+      btrfs filesystem sync "$top" >/dev/null
+      echo "Finished an interrupted rollback. The previous system is kept as ${b##*/}."
+    fi
+  done
+}
+
+is_subvol "$top/@" || die "There is no @ subvolume on $dev. Nothing was changed."
+recover
 
 if [ $clean = 1 ]; then
-  shopt -s nullglob
-  olds=("$top"/@rollback-backup-*)
+  mapfile -t live < <(mounted_ids)
+  olds=()
+  for o in "$top"/@rollback-backup-*; do
+    is_subvol "$o" || continue
+    if printf '%s\n' "${live[@]}" | grep -qxF -- "$(subvol_id "$o")"; then
+      echo "Keeping ${o##*/}: the running system uses it. Reboot first."
+      continue
+    fi
+    olds+=("$o")
+  done
   [ ${#olds[@]} -gt 0 ] || { echo "Nothing to clean."; exit 0; }
-  printf '%s\n' "${olds[@]##*/}"
+  for o in "${olds[@]}"; do
+    echo "${o##*/}"
+    btrfs subvolume list -o "$o" | sed 's/^.* path /  also deletes the subvolume /'
+  done
   if [ $yes = 0 ]; then
     read -rp "Delete these? [y/N] " a
     [[ $a =~ ^[Yy] ]] || exit 1
   fi
   for o in "${olds[@]}"; do
-    btrfs subvolume list -o "$o" | awk '{print $NF}' | sort -r | while read -r n; do
-      btrfs subvolume delete "$top/$n" >/dev/null
-    done
-    btrfs subvolume delete "$o" >/dev/null
+    btrfs subvolume delete -R --commit-after "$o" >/dev/null
   done
   echo "Deleted."
   exit 0
 fi
 
 snap=$top/@snapshots/$num/snapshot
-[ -d "$snap" ] || { echo "No snapshot $num. See: fiordland-rollback --list" >&2; exit 1; }
+is_subvol "$snap" || die "No snapshot $num. See: fiordland-rollback --list"
+problem=$(check_root "$snap") || die "Snapshot $num can't be started because $problem. Nothing was changed."
+warning=$(kernel_warning "$snap")
 desc=$(sed -n 's:.*<description>\(.*\)</description>.*:\1:p' "$top/@snapshots/$num/info.xml" 2>/dev/null || true)
 date=$(sed -n 's:.*<date>\(.*\)</date>.*:\1:p' "$top/@snapshots/$num/info.xml" 2>/dev/null || true)
-backup=@rollback-backup-$(date +%Y%m%d-%H%M%S)
+stamp=$(date +%Y%m%d-%H%M%S)
+while [ -e "$top/@rollback-new-$stamp" ] || [ -e "$top/@rollback-backup-$stamp" ]; do
+  stamp=$stamp-1
+done
+new=$top/@rollback-new-$stamp
+backup=$top/@rollback-backup-$stamp
 
 echo "Roll back to snapshot $num${date:+ ($date UTC)}${desc:+: $desc}"
-echo "The current system is kept as $backup. /home is not changed."
+echo "The current system is kept as ${backup##*/}. /home is not changed."
+[ -z "$warning" ] || echo "$warning" >&2
 if [ $yes = 0 ]; then
   read -rp "Continue? [y/N] " a
   [[ $a =~ ^[Yy] ]] || exit 1
 fi
 
-[[ ! -e "$top/$backup" ]] || { echo "Backup name already exists" >&2; exit 1; }
-btrfs subvolume snapshot "$snap" "$top/$backup" >/dev/null
-rm -f "$top/$backup/var/lib/pacman/db.lck"
-# Both roots exist throughout the exchange. Fail closed on unsupported filesystems.
-if ! mv --exchange --no-copy -T "$top/@" "$top/$backup"; then
-  btrfs subvolume delete "$top/$backup" >/dev/null
-  echo "Root exchange failed. The original root is still active." >&2
-  exit 1
-fi
+btrfs subvolume snapshot "$snap" "$new" >/dev/null
+discard() {
+  btrfs subvolume delete --commit-after "$new" >/dev/null
+  die "$1 The original system is still active."
+}
+rm -f -- "$new/var/lib/pacman/db.lck" || discard "Couldn't prepare the snapshot."
+sync_grub "$new" || discard "Couldn't copy the boot loader files."
+problem=$(check_root "$new") || discard "The copied snapshot is incomplete: $problem."
+new_id=$(subvol_id "$new")
+btrfs filesystem sync "$top" >/dev/null
+mv --exchange --no-copy -T -- "$top/@" "$new" || discard "Root exchange failed."
+btrfs filesystem sync "$top" >/dev/null
+[ "$(subvol_id "$top/@")" = "$new_id" ] || die "@ isn't the restored snapshot after the exchange. Run fiordland-rollback again before rebooting."
+mv -T -- "$new" "$backup"
 btrfs filesystem sync "$top" >/dev/null
 echo "Done. Reboot to start the rolled-back system."
 echo "When everything works, free the space with: sudo fiordland-rollback --clean"
