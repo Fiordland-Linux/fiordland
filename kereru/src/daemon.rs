@@ -9,12 +9,14 @@ use ksni::blocking::TrayMethods;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const TICK: Duration = Duration::from_secs(1);
 const MONITOR_EVERY: Duration = Duration::from_secs(5);
+const WATCH_RETRY_MAX: Duration = Duration::from_secs(60);
+const FIRST_OUTPUTS: Duration = Duration::from_secs(2);
 const BATTERY_EVERY: Duration = Duration::from_secs(5);
 const SCAN_EVERY: Duration = Duration::from_secs(120);
 const QUICK_CRASH: Duration = Duration::from_secs(20);
@@ -453,6 +455,129 @@ impl Supervisor {
     }
 }
 
+struct Screens {
+    list: Vec<Monitor>,
+    wayland: bool,
+    watching: bool,
+    retry_at: Instant,
+    backoff: Duration,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Refresh {
+    Watch,
+    Poll,
+}
+
+impl Screens {
+    fn new(wayland: bool, now: Instant) -> Self {
+        Screens {
+            list: Vec::new(),
+            wayland,
+            watching: false,
+            retry_at: if wayland { now } else { now + MONITOR_EVERY },
+            backoff: MONITOR_EVERY,
+        }
+    }
+
+    fn take(&mut self, fresh: Vec<Monitor>) {
+        if !fresh.is_empty() || self.list.is_empty() {
+            self.list = fresh;
+        }
+    }
+
+    fn outputs(&mut self, fresh: Vec<Monitor>) {
+        self.backoff = MONITOR_EVERY;
+        self.take(fresh);
+    }
+
+    fn lost(&mut self, now: Instant) {
+        self.watching = false;
+        self.retry_at = now + self.backoff;
+        self.backoff = (self.backoff * 2).min(WATCH_RETRY_MAX);
+    }
+
+    fn refresh(&mut self, now: Instant) -> Option<Refresh> {
+        if self.watching || now < self.retry_at {
+            return None;
+        }
+        if self.wayland {
+            self.watching = true;
+            Some(Refresh::Watch)
+        } else {
+            self.retry_at = now + MONITOR_EVERY;
+            Some(Refresh::Poll)
+        }
+    }
+}
+
+fn spawn_watcher(tx: Sender<Msg>) -> bool {
+    std::thread::Builder::new()
+        .name("kereru-outputs".into())
+        .spawn(move || {
+            let mut previous: Option<Vec<Monitor>> = None;
+            outputs::watch_wayland(|monitors| {
+                if previous.as_deref() != Some(monitors) {
+                    previous = Some(monitors.to_vec());
+                    return tx.send(Msg::Outputs(monitors.to_vec())).is_ok();
+                }
+                true
+            });
+            let _ = tx.send(Msg::OutputsDisconnected);
+        })
+        .is_ok()
+}
+
+fn refresh_screens(screens: &mut Screens, tx: &Sender<Msg>) {
+    match screens.refresh(Instant::now()) {
+        Some(Refresh::Watch) => {
+            if !spawn_watcher(tx.clone()) {
+                screens.lost(Instant::now());
+            }
+            if !screens.list.is_empty() {
+                return;
+            }
+        }
+        Some(Refresh::Poll) => {}
+        None => return,
+    }
+    if let Some(fresh) = outputs::x11() {
+        screens.take(fresh);
+    }
+}
+
+fn first_outputs(rx: &Receiver<Msg>, screens: &mut Screens) -> bool {
+    let until = Instant::now() + FIRST_OUTPUTS;
+    let mut woke = false;
+    while let Some(left) = until.checked_duration_since(Instant::now()) {
+        match rx.recv_timeout(left) {
+            Ok(Msg::Outputs(fresh)) => {
+                screens.outputs(fresh);
+                break;
+            }
+            Ok(Msg::OutputsDisconnected) => {
+                screens.lost(Instant::now());
+                break;
+            }
+            Ok(Msg::Quit) => {
+                QUIT.store(true, Ordering::SeqCst);
+                break;
+            }
+            Ok(Msg::Wake) => woke = true,
+            Err(_) => break,
+        }
+    }
+    woke
+}
+
+fn swap_menu(menu: &mut Arc<Vec<(String, String)>>, fresh: Vec<(String, String)>) -> bool {
+    if **menu == fresh {
+        return false;
+    }
+    *menu = Arc::new(fresh);
+    true
+}
+
 pub fn menu_text(s: &str) -> String {
     s.replace('_', "__")
 }
@@ -503,23 +628,23 @@ pub fn run(autostart: bool) -> Result<()> {
     let mut stamp = config::stamp();
     let mut lib = library::scan();
     let mut scanned = Instant::now();
-    let mut monitors: Vec<Monitor> = outputs::list();
-    let mut watching = std::env::var_os("WAYLAND_DISPLAY").is_some();
-    if watching {
-        let tx = tx.clone();
-        std::thread::spawn(move || {
-            let mut previous = None;
-            outputs::watch_wayland(|monitors| {
-                if previous.as_deref() != Some(monitors) {
-                    previous = Some(monitors.to_vec());
-                    return tx.send(Msg::Outputs(monitors.to_vec())).is_ok();
-                }
-                true
-            });
-            let _ = tx.send(Msg::OutputsDisconnected);
-        });
+    let mut screens = Screens::new(
+        std::env::var_os("WAYLAND_DISPLAY").is_some(),
+        Instant::now(),
+    );
+    let mut woke = false;
+    if screens.refresh(Instant::now()) == Some(Refresh::Watch) {
+        if spawn_watcher(tx.clone()) {
+            woke = first_outputs(&rx, &mut screens);
+        } else {
+            screens.lost(Instant::now());
+        }
     }
-    let mut monitors_at = Instant::now();
+    if screens.list.is_empty() {
+        if let Some(fresh) = outputs::x11() {
+            screens.take(fresh);
+        }
+    }
     let mut battery = cfg.pause_on_battery && sys::on_battery();
     let mut battery_at = Instant::now();
     let hypr = sys::hyprland();
@@ -547,19 +672,12 @@ pub fn run(autostart: bool) -> Result<()> {
         if QUIT.load(Ordering::SeqCst) {
             break;
         }
-        let mut force = false;
+        let mut force = std::mem::take(&mut woke);
         match rx.recv_timeout(TICK) {
             Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Msg::Wake) => force = true,
-            Ok(Msg::Outputs(fresh)) => {
-                if fresh.is_empty() {
-                    watching = false;
-                } else {
-                    watching = true;
-                    monitors = fresh;
-                }
-            }
-            Ok(Msg::OutputsDisconnected) => watching = false,
+            Ok(Msg::Outputs(fresh)) => screens.outputs(fresh),
+            Ok(Msg::OutputsDisconnected) => screens.lost(Instant::now()),
             Err(RecvTimeoutError::Timeout) => {}
         }
         let now_stamp = config::stamp();
@@ -578,13 +696,8 @@ pub fn run(autostart: bool) -> Result<()> {
             lib = library::scan();
             scanned = Instant::now();
         }
-        if !watching && monitors_at.elapsed() >= MONITOR_EVERY {
-            let fresh = outputs::list();
-            if !fresh.is_empty() || monitors.is_empty() {
-                monitors = fresh;
-            }
-            monitors_at = Instant::now();
-        }
+        refresh_screens(&mut screens, &tx);
+        let monitors = &screens.list;
         if battery_at.elapsed() >= BATTERY_EVERY {
             battery = cfg.pause_on_battery && sys::on_battery();
             battery_at = Instant::now();
@@ -597,11 +710,11 @@ pub fn run(autostart: bool) -> Result<()> {
         };
         let fullscreen = cfg.pause_on_fullscreen && covered.fullscreen;
         let windows = cfg.pause_on_windows && covered.windows;
-        let mut want = engine::plan(&cfg, &lib, &monitors);
+        let mut want = engine::plan(&cfg, &lib, monitors);
         if hypr {
             want.fullscreen_pause = false;
         }
-        scaler.apply(&mut want, &monitors);
+        scaler.apply(&mut want, monitors);
         let bin = engine::engine_path();
         let mut problem = sup.step(&want, bin.as_deref());
         if sup.gave_up_on.is_some() && sup.gave_up_on != notified {
@@ -661,7 +774,7 @@ pub fn run(autostart: bool) -> Result<()> {
             .or(cfg.wallpaper.as_deref())
             .map(str::to_string);
         if menu_scan != scanned || broken_count != sup.broken.len() {
-            menu = Arc::new(menu_items(&lib, &sup.broken));
+            swap_menu(&mut menu, menu_items(&lib, &sup.broken));
             menu_scan = scanned;
             broken_count = sup.broken.len();
         }
@@ -695,6 +808,74 @@ pub fn run(autostart: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn mon(name: &str) -> Monitor {
+        Monitor {
+            name: name.into(),
+            label: name.into(),
+            size: None,
+        }
+    }
+
+    #[test]
+    fn screens_stay_on_the_watcher_through_empty_snapshots() {
+        let t = Instant::now();
+        let mut s = Screens::new(true, t);
+        assert_eq!(s.refresh(t), Some(Refresh::Watch));
+        s.outputs(vec![mon("DP-1")]);
+        s.outputs(Vec::new());
+        assert_eq!(s.list, vec![mon("DP-1")]);
+        for secs in [1, 5, 60, 3600] {
+            assert_eq!(s.refresh(t + Duration::from_secs(secs)), None);
+        }
+        s.outputs(vec![mon("HDMI-A-1")]);
+        assert_eq!(s.list, vec![mon("HDMI-A-1")]);
+    }
+
+    #[test]
+    fn screens_respawn_the_watcher_with_backoff() {
+        let t = Instant::now();
+        let mut s = Screens::new(true, t);
+        assert_eq!(s.refresh(t), Some(Refresh::Watch));
+        s.lost(t);
+        assert_eq!(s.refresh(t + Duration::from_secs(4)), None);
+        assert_eq!(s.refresh(t + Duration::from_secs(5)), Some(Refresh::Watch));
+        assert_eq!(s.refresh(t + Duration::from_secs(6)), None);
+        let mut at = t + Duration::from_secs(5);
+        for wait in [10, 20, 40, 60, 60] {
+            s.lost(at);
+            assert_eq!(s.refresh(at + Duration::from_secs(wait - 1)), None);
+            at += Duration::from_secs(wait);
+            assert_eq!(s.refresh(at), Some(Refresh::Watch));
+        }
+        s.outputs(vec![mon("DP-1")]);
+        s.lost(at);
+        assert_eq!(s.refresh(at + MONITOR_EVERY), Some(Refresh::Watch));
+    }
+
+    #[test]
+    fn the_menu_is_only_rebuilt_when_it_changes() {
+        let item = |k: &str| (k.to_string(), menu_text(k));
+        let mut menu = Arc::new(vec![item("a"), item("b")]);
+        let before = Arc::clone(&menu);
+        assert!(!swap_menu(&mut menu, vec![item("a"), item("b")]));
+        assert!(Arc::ptr_eq(&menu, &before));
+        assert!(swap_menu(&mut menu, vec![item("a"), item("c_d")]));
+        assert!(!Arc::ptr_eq(&menu, &before));
+        assert_eq!(menu[1], ("c_d".to_string(), "c__d".to_string()));
+    }
+
+    #[test]
+    fn screens_poll_only_without_wayland() {
+        let t = Instant::now();
+        let mut s = Screens::new(false, t);
+        assert_eq!(s.refresh(t), None);
+        assert_eq!(s.refresh(t + MONITOR_EVERY), Some(Refresh::Poll));
+        assert_eq!(s.refresh(t + MONITOR_EVERY), None);
+        s.take(vec![mon("eDP-1")]);
+        s.take(Vec::new());
+        assert_eq!(s.list, vec![mon("eDP-1")]);
+    }
 
     #[test]
     fn status_lines() {
