@@ -1,5 +1,5 @@
 pkgname=korimako
-pkgver=0.2.2
+pkgver=0.2.3
 pkgrel=1
 pkgdesc="A music player that streams from YouTube Music without an account, ads or tracking"
 arch=('x86_64')
@@ -13,7 +13,7 @@ optdepends=('cava: visualizer'
             'xclip: copy links on X11')
 options=('!lto' '!debug')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('df60f4b8305e69f5212081ba94935a80c71e067f8da17edfa34bad4c4340c100')
+sha256sums=('2a021159989594549a375c8d3db7a5fe27831f0fa159dd2db63504f4ac0f1013')
 
 prepare() {
   cd "$pkgname-$pkgver"
