@@ -14,45 +14,77 @@ stable   Arch packages from a tested snapshot, moved forward every two weeks
          arrive sooner. This is the default.
 rolling  Arch packages the day Arch releases them. Newer, less tested.
 
-Without an argument, prints the current channel.
+Without an argument, prints the current channel: stable, rolling, or custom
+when pacman.conf has its own mirrors for the Arch repos.
 USAGE
   exit "${1:-0}"
 }
 
 current() {
-  if awk '/^\[(core|extra|multilib)\]/{s=1;next} /^\[/{s=0} s&&/^Include/' "$CONF" | grep -q "$STABLE"; then
-    echo stable
-  else
-    echo rolling
-  fi
+  awk -v stable="$STABLE" -v rolling="$ROLLING" '
+    /^[[:space:]]*\[/ { s = $0 ~ /^[[:space:]]*\[(core|extra|multilib)\][[:space:]]*$/; n += s; next }
+    s && /^[[:space:]]*(Include|Server)[[:space:]]*=/ {
+      v = $0
+      sub(/^[^=]*=[[:space:]]*/, "", v)
+      sub(/[[:space:]]+$/, "", v)
+      if ($0 ~ /^[[:space:]]*Include/ && v == stable) st++
+      else if ($0 ~ /^[[:space:]]*Include/ && v == rolling) ro++
+      else other++
+    }
+    END {
+      if (n && !other && st && !ro) print "stable"
+      else if (n && !other && ro && !st) print "rolling"
+      else print "custom"
+    }
+  ' "$1"
 }
 
 set_channel() {
-  local list=$1
-  local tmp
-  tmp=$(mktemp)
+  local want=$1 list=$2 tmp got
+  if [ "$want" = stable ] && ! grep -q '^[[:space:]]*Server[[:space:]]*=' "$list" 2>/dev/null; then
+    echo "$list has no mirrors, so the $want channel can't be used. Nothing was changed." >&2
+    return 1
+  fi
+  tmp=$(mktemp "$CONF.XXXXXX")
   awk -v list="$list" '
-    /^\[(core|extra|multilib)\]/ { s = 1; print; next }
-    /^\[/ { s = 0 }
-    s && /^Include *=/ { print "Include = " list; next }
+    /^[[:space:]]*\[(core|extra|multilib)\][[:space:]]*$/ { s = 1; print; next }
+    /^[[:space:]]*\[/ { s = 0 }
+    s && /^[[:space:]]*Include[[:space:]]*=/ { print "Include = " list; next }
     { print }
-  ' "$CONF" > "$tmp"
-  cat "$tmp" > "$CONF"
-  rm -f "$tmp"
+  ' "$CONF" >"$tmp" || { rm -f "$tmp"; return 1; }
+  got=$(current "$tmp")
+  if [ "$got" != "$want" ]; then
+    rm -f "$tmp"
+    echo "$CONF sets its own mirrors for the Arch repos, so it can't be switched to $want automatically. Nothing was changed." >&2
+    return 1
+  fi
+  chmod --reference="$CONF" "$tmp"
+  chown --reference="$CONF" "$tmp" 2>/dev/null || true
+  sync -- "$tmp"
+  mv -f -- "$tmp" "$CONF"
+}
+
+record() {
+  local tmp
+  mkdir -p "${STATE%/*}"
+  tmp=$(mktemp "$STATE.XXXXXX")
+  echo "$1" >"$tmp"
+  chmod 644 "$tmp"
+  sync -- "$tmp"
+  mv -f -- "$tmp" "$STATE"
 }
 
 case ${1:-} in
-  "") current ;;
+  "") current "$CONF" ;;
   -h|--help) usage ;;
   stable|rolling)
     [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
     if [ "$1" = stable ]; then
-      set_channel "$STABLE"
+      set_channel stable "$STABLE"
     else
-      set_channel "$ROLLING"
+      set_channel rolling "$ROLLING"
     fi
-    mkdir -p "${STATE%/*}"
-    echo "$1" > "$STATE"
+    record "$1"
     echo "Fiordland is now on the $1 channel. Run tawaki update to sync."
     ;;
   *) usage 2 ;;

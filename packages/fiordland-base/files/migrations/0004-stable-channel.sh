@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-set -e
-[ -f /etc/fiordland/channel ] && exit 0
-fiordland-channel stable >/dev/null
+set -euo pipefail
+. /usr/lib/fiordland/lib.sh
+apply_default_channel

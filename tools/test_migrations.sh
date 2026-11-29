@@ -77,4 +77,189 @@ done
 check "system stop timeout" DefaultTimeoutStopSec=10s "$(grep -h DefaultTimeoutStopSec "$files"/system/systemd/system.conf.d/*.conf)"
 check "user stop timeout" DefaultTimeoutStopSec=5s "$(grep -h DefaultTimeoutStopSec "$files"/system/systemd/user.conf.d/*.conf)"
 
+[ "$(id -u)" != 0 ] || { echo "FAIL run the migration chain test as a normal user"; exit 1; }
+realid=$(command -v id)
+sb=$T/chainbin
+mkdir -p "$sb"
+cat > "$sb/id" <<EOF
+#!/bin/sh
+[ "\$1" = -u ] && { echo 0; exit 0; }
+exec $realid "\$@"
+EOF
+cat > "$sb/sudo" <<'EOF'
+#!/bin/sh
+echo "refused: sudo $*" >&2
+exit 99
+EOF
+cat > "$sb/systemctl" <<'EOF'
+#!/bin/sh
+echo "systemctl $*" >> "$CALLS"
+[ "$1" = is-enabled ] && { echo disabled; exit 1; }
+exit 0
+EOF
+for c in ufw systemd-run grub-script-check; do
+  cat > "$sb/$c" <<'EOF'
+#!/bin/sh
+echo "$(basename "$0") $*" >> "$CALLS"
+EOF
+done
+cat > "$sb/grub-mkconfig" <<'EOF'
+#!/bin/sh
+[ "$1" = -o ] && echo "menuentry x {}" > "$2"
+EOF
+cat > "$sb/pacman" <<'EOF'
+#!/bin/sh
+[ "$1" = -Q ] && exit 1
+echo "pacman $*" >> "$CALLS"
+EOF
+cat > "$sb/findmnt" <<'EOF'
+#!/bin/sh
+echo ext4
+EOF
+chmod +x "$sb"/*
+
+relocate() {
+  sed -E "s#(^|[^A-Za-z0-9_.\$!/-])/(etc|var|usr|boot|run)/#\1$R/\2/#g" "$1" > "$2"
+}
+
+pacman_conf() {
+  cat <<'EOF'
+[options]
+HoldPkg = pacman glibc
+Architecture = auto
+SigLevel = Required DatabaseOptional
+
+[fiordland]
+Server = https://fiordlandlinux.org/repo/$arch
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+
+#[core-testing]
+#Include = /etc/pacman.d/mirrorlist
+
+[multilib]
+Include = /etc/pacman.d/mirrorlist
+EOF
+}
+
+mkroot() {
+  R=$T/root-$1
+  rm -rf "$R"
+  mkdir -p "$R"/etc/pacman.d "$R"/etc/snapper/configs "$R"/etc/ufw "$R"/etc/default "$R"/etc/systemd "$R"/etc/sysctl.d \
+    "$R"/usr/lib/fiordland/migrations "$R"/usr/share/fiordland "$R"/usr/bin "$R"/var/lib "$R"/var/log "$R"/run "$R"/boot/grub
+  local f
+  for f in "$files"/migrations/*.sh; do
+    relocate "$f" "$R/usr/lib/fiordland/migrations/${f##*/}"
+  done
+  relocate "$files/lib.sh" "$R/usr/lib/fiordland/lib.sh"
+  for f in fiordland fiordland-migrate fiordland-channel; do
+    relocate "$files/$f" "$R/usr/bin/$f"
+    chmod +x "$R/usr/bin/$f"
+  done
+  cp "$files/fiordland-stable-mirrorlist" "$R/etc/pacman.d/fiordland-stable"
+  echo "Server = https://mirror.example/\$repo/os/\$arch" > "$R/etc/pacman.d/mirrorlist"
+  printf 'NUMBER_LIMIT="50"\n' > "$R/etc/snapper/configs/root"
+  printf 'ENABLED=no\n' > "$R/etc/ufw/ufw.conf"
+  printf 'GRUB_TIMEOUT=5\n' > "$R/etc/default/grub"
+  printf 'menuentry old {}\n' > "$R/boot/grub/grub.cfg"
+  printf 'PRETTY_NAME="Fiordland 1"\n' > "$R/usr/share/fiordland/os-release"
+  cp "$R/usr/share/fiordland/os-release" "$R/usr/lib/os-release"
+  mkdir -p "$R/var/lib/fiordland"
+  pacman_conf > "$T/pacman.conf.in"
+  relocate "$T/pacman.conf.in" "$R/etc/pacman.conf"
+  chmod 640 "$R/etc/pacman.conf"
+  CALLS=$R/calls
+  export CALLS
+}
+
+in_root() {
+  env -i PATH="$R/usr/bin:$sb:/usr/bin:/bin" CALLS="$CALLS" HOME="$T" "$@"
+}
+
+arch_includes() {
+  awk '/^\[/{s=/^\[(core|extra|multilib)\]$/;next} s&&/^Include/' "$R/etc/pacman.conf" | sort -u
+}
+
+all=$(for f in "$files"/migrations/[0-9][0-9][0-9][0-9]-*.sh; do basename "$f" .sh; done)
+
+mkroot fresh
+check "fresh root starts on rolling with no channel recorded" "rolling (not recorded)" "$(in_root bash "$R/usr/bin/fiordland" status | sed -n 's/^channel *//p')"
+in_root bash "$R/usr/bin/fiordland-migrate" > "$T/out" 2>&1
+check "chain: every migration applies on a root with no state file" "$all" "$(cat "$R/var/lib/fiordland/migrations")"
+check "chain: the Arch repos end up on the stable mirrors" "Include = $R/etc/pacman.d/fiordland-stable" "$(arch_includes)"
+check "chain: only the Arch repo includes change in pacman.conf" "" "$(relocate "$T/pacman.conf.in" /dev/stdout | sed "s#^Include = $R/etc/pacman.d/mirrorlist#Include = $R/etc/pacman.d/fiordland-stable#" | diff - "$R/etc/pacman.conf" || true)"
+check "chain: commented repos keep the rolling list" "#Include = $R/etc/pacman.d/mirrorlist" "$(grep -A1 '^#\[core-testing\]' "$R/etc/pacman.conf" | tail -1)"
+check "chain: pacman.conf keeps its mode" 640 "$(stat -c %a "$R/etc/pacman.conf")"
+check "chain: the channel is recorded" stable "$(cat "$R/etc/fiordland/channel")"
+check "chain: the switch is logged" 1 "$(grep -c 'switched to stable, the default' "$R/var/log/fiordland-migrate.log")"
+check "chain: fiordland status shows the channel" stable "$(in_root bash "$R/usr/bin/fiordland" status | sed -n 's/^channel *//p')"
+check "chain: fiordland version shows the channel" "channel stable" "$(in_root bash "$R/usr/bin/fiordland" version | tail -1)"
+check "chain: never asks for sudo" 0 "$(grep -c refused "$T/out" || true)"
+
+mkroot stamped
+printf '%s\n' 0001-standard-services 0002-memory-tuning 0003-grub-snapshots 0004-stable-channel 0005-gaming > "$R/var/lib/fiordland/migrations"
+in_root bash "$R/usr/bin/fiordland-migrate" > "$T/out" 2>&1
+check "stamped install: 0010 moves the Arch repos to stable" "Include = $R/etc/pacman.d/fiordland-stable" "$(arch_includes)"
+check "stamped install: the channel is recorded" stable "$(cat "$R/etc/fiordland/channel")"
+check "stamped install: 0010 logs the choice" 1 "$(grep -c 'were on rolling, switched to stable' "$R/var/log/fiordland-migrate.log")"
+check "stamped install: 0004 is not run again" 1 "$(grep -c '^0004-' "$R/var/lib/fiordland/migrations")"
+check "stamped install: 0010 is applied" 1 "$(grep -c '^0010-' "$R/var/lib/fiordland/migrations")"
+
+mkroot rolling
+mkdir -p "$R/etc/fiordland"
+echo rolling > "$R/etc/fiordland/channel"
+cp -p "$R/etc/pacman.conf" "$T/before"
+printf '%s\n' 0001-standard-services 0002-memory-tuning 0003-grub-snapshots 0004-stable-channel 0005-gaming > "$R/var/lib/fiordland/migrations"
+in_root bash "$R/usr/bin/fiordland-migrate" > "$T/out" 2>&1
+check "explicit rolling: pacman.conf is left alone" same "$(cmp -s "$T/before" "$R/etc/pacman.conf" && echo same)"
+check "explicit rolling: the choice is kept" rolling "$(cat "$R/etc/fiordland/channel")"
+check "explicit rolling: logged" 1 "$(grep -c 'keeping the rolling channel' "$R/var/log/fiordland-migrate.log")"
+
+mkroot custom
+sed -i "0,\#^Include = $R/etc/pacman.d/mirrorlist#s##Server = https://my.mirror/\$repo/os/\$arch#" "$R/etc/pacman.conf"
+cp -p "$R/etc/pacman.conf" "$T/before"
+in_root bash "$R/usr/bin/fiordland-migrate" > "$T/out" 2>&1
+check "custom mirrors: fiordland-channel reports custom" custom "$(in_root bash "$R/usr/bin/fiordland-channel")"
+check "custom mirrors: pacman.conf is left alone" same "$(cmp -s "$T/before" "$R/etc/pacman.conf" && echo same)"
+check "custom mirrors: no channel is recorded" no "$([ -e "$R/etc/fiordland/channel" ] && echo yes || echo no)"
+check "custom mirrors: the chain still finishes" "$all" "$(cat "$R/var/lib/fiordland/migrations")"
+check "custom mirrors: logged" 2 "$(grep -c 'sets its own mirrors' "$R/var/log/fiordland-migrate.log")"
+
+mkroot interrupted
+sed -i "s#$R/etc/pacman.d/mirrorlist#$R/etc/pacman.d/fiordland-stable#" "$R/etc/pacman.conf"
+in_root bash "$R/usr/bin/fiordland-migrate" > "$T/out" 2>&1
+check "already stable but unrecorded: the channel is recorded" stable "$(cat "$R/etc/fiordland/channel")"
+check "already stable but unrecorded: logged" 1 "$(grep -c 'recorded the stable channel the Arch repos were already on' "$R/var/log/fiordland-migrate.log")"
+
+mkroot stamp
+in_root bash "$R/usr/bin/fiordland-migrate" --stamp
+check "--stamp skips the channel when the installer recorded none" "0001-standard-services
+0002-memory-tuning
+0003-grub-snapshots
+0005-gaming" "$(cat "$R/var/lib/fiordland/migrations")"
+mkroot stamp-stable
+mkdir -p "$R/etc/fiordland"
+echo stable > "$R/etc/fiordland/channel"
+in_root bash "$R/usr/bin/fiordland-migrate" --stamp
+check "--stamp covers the channel when the installer recorded one" 1 "$(grep -c '^0004-' "$R/var/lib/fiordland/migrations")"
+check "--stamp never covers 0010" 0 "$(grep -c '^0010-' "$R/var/lib/fiordland/migrations" || true)"
+
+mkroot switch
+in_root bash "$R/usr/bin/fiordland-channel" stable > /dev/null
+in_root bash "$R/usr/bin/fiordland-channel" rolling > /dev/null
+check "fiordland-channel rolling puts the Arch repos back" "Include = $R/etc/pacman.d/mirrorlist" "$(arch_includes)"
+check "fiordland-channel rolling records it" rolling "$(cat "$R/etc/fiordland/channel")"
+: > "$R/etc/pacman.d/fiordland-stable"
+cp -p "$R/etc/pacman.conf" "$T/before"
+rc=0
+in_root bash "$R/usr/bin/fiordland-channel" stable > /dev/null 2>&1 || rc=$?
+check "fiordland-channel refuses a stable list with no mirrors" 1 "$rc"
+check "refused switch leaves pacman.conf alone" same "$(cmp -s "$T/before" "$R/etc/pacman.conf" && echo same)"
+check "refused switch keeps the recorded channel" rolling "$(cat "$R/etc/fiordland/channel")"
+check "fiordland-channel leaves no temp files" "" "$(find "$R/etc" -maxdepth 2 -name '*.??????' -newer "$T/before" || true)"
+
 exit "$fails"
