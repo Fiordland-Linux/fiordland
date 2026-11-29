@@ -1,5 +1,5 @@
 pkgname=rawaru
-pkgver=2.0.7
+pkgver=2.1.0
 pkgrel=1
 pkgdesc="The Fiordland Linux installer"
 arch=('any')
@@ -8,7 +8,7 @@ license=('GPL-3.0-only')
 depends=('python' 'pyside6' 'qt6-wayland' 'arch-install-scripts' 'gptfdisk' 'btrfs-progs' 'dosfstools' 'psmisc'
          'parted' 'util-linux' 'ntfs-3g' 'os-prober' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('b4a63705cbc486bf50d571e0a28bb33d9b2ac67498a67313384e8c07c79a262a')
+sha256sums=('ef7051acd8c916589af090ffc8bdfeaa582d22e7d3ce0cab62f115d448a8397e')
 
 package() {
   local s="$srcdir/$pkgname-$pkgver"
