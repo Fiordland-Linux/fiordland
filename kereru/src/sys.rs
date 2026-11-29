@@ -194,6 +194,64 @@ pub fn on_battery_in(root: &Path) -> bool {
     battery
 }
 
+fn hypr_socket() -> Option<PathBuf> {
+    let sig = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE")?;
+    let p = runtime_dir()?.join("hypr").join(sig).join(".socket.sock");
+    p.exists().then_some(p)
+}
+
+pub fn hyprland() -> bool {
+    hypr_socket().is_some()
+}
+
+fn hypr_query(cmd: &str) -> Option<String> {
+    let mut s = std::os::unix::net::UnixStream::connect(hypr_socket()?).ok()?;
+    let t = Some(std::time::Duration::from_millis(500));
+    s.set_read_timeout(t).ok()?;
+    s.set_write_timeout(t).ok()?;
+    s.write_all(cmd.as_bytes()).ok()?;
+    let mut out = String::new();
+    s.take(4 << 20).read_to_string(&mut out).ok()?;
+    Some(out)
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Covered {
+    pub fullscreen: bool,
+    pub windows: bool,
+}
+
+pub fn covered_in(monitors: &str, clients: &str) -> Option<Covered> {
+    let monitors: serde_json::Value = serde_json::from_str(monitors).ok()?;
+    let clients: serde_json::Value = serde_json::from_str(clients).ok()?;
+    let mut shown = Vec::new();
+    for m in monitors.as_array()? {
+        if m["disabled"].as_bool() == Some(true) {
+            continue;
+        }
+        for k in ["activeWorkspace", "specialWorkspace"] {
+            if let Some(id) = m[k]["id"].as_i64().filter(|id| *id != 0) {
+                shown.push(id);
+            }
+        }
+    }
+    let mut out = Covered::default();
+    for c in clients.as_array()? {
+        let visible = c["mapped"].as_bool() != Some(false)
+            && c["hidden"].as_bool() != Some(true)
+            && c["workspace"]["id"].as_i64().is_some_and(|id| shown.contains(&id));
+        if visible {
+            out.windows = true;
+            out.fullscreen |= c["fullscreen"].as_i64().unwrap_or(0) >= 2;
+        }
+    }
+    Some(out)
+}
+
+pub fn hypr_covered() -> Option<Covered> {
+    covered_in(&hypr_query("j/monitors")?, &hypr_query("j/clients")?)
+}
+
 pub fn mem_total_kb(meminfo: &str) -> Option<u64> {
     meminfo
         .lines()
@@ -306,6 +364,20 @@ pub fn clean_text(s: &str, max: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn hypr_covered_only_on_shown_workspaces() {
+        let mons = r#"[{"name":"eDP-1","activeWorkspace":{"id":1},"specialWorkspace":{"id":0}},{"name":"HDMI-A-1","disabled":true,"activeWorkspace":{"id":5},"specialWorkspace":{"id":0}}]"#;
+        let c = |ws: i64, fs: i64| format!(r#"[{{"workspace":{{"id":{ws}}},"fullscreen":{fs},"hidden":false,"mapped":true}}]"#);
+        let cov = |f: bool, w: bool| Some(Covered { fullscreen: f, windows: w });
+        assert_eq!(covered_in(mons, &c(1, 2)), cov(true, true));
+        assert_eq!(covered_in(mons, &c(1, 1)), cov(false, true));
+        assert_eq!(covered_in(mons, &c(1, 0)), cov(false, true));
+        assert_eq!(covered_in(mons, &c(2, 2)), cov(false, false));
+        assert_eq!(covered_in(mons, &c(5, 2)), cov(false, false));
+        assert_eq!(covered_in(mons, "[]"), cov(false, false));
+        assert_eq!(covered_in(mons, "nope"), None);
+    }
     use super::*;
 
     fn supply(root: &Path, name: &str, files: &[(&str, &str)]) {

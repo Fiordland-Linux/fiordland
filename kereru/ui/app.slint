@@ -381,6 +381,8 @@ export component App inherits Window {
     in-out property <bool> paused;
     in-out property <bool> pause-fullscreen: true;
     in-out property <bool> pause-battery: true;
+    in-out property <bool> pause-windows: false;
+    in property <bool> can-pause-windows: false;
     in-out property <bool> lock-screen: true;
     in-out property <bool> sound;
     in-out property <bool> autostart: true;
@@ -848,6 +850,15 @@ export component App inherits Window {
                     text: "pause for fullscreen apps";
                     note: "Games and videos get the whole GPU.";
                     checked <=> root.pause-fullscreen;
+                    toggled => {
+                        root.settings-changed();
+                    }
+                }
+                if root.can-pause-windows: SettingRow {
+                    icon: "desktop_windows";
+                    text: "pause when windows are open";
+                    note: "Only plays on an empty desktop.";
+                    checked <=> root.pause-windows;
                     toggled => {
                         root.settings-changed();
                     }

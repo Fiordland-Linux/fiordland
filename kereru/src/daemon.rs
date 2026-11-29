@@ -60,6 +60,8 @@ pub struct View {
     pub running: bool,
     pub paused: bool,
     pub battery: bool,
+    pub fullscreen: bool,
+    pub windows: bool,
     pub problem: Option<String>,
 }
 
@@ -133,6 +135,10 @@ pub fn status_line(v: &View) -> String {
             "Paused".into()
         } else if v.battery {
             "Paused on battery".into()
+        } else if v.fullscreen {
+            "Paused while an app is fullscreen".into()
+        } else if v.windows {
+            "Paused while windows are open".into()
         } else {
             "Paused".into()
         };
@@ -516,6 +522,7 @@ pub fn run(autostart: bool) -> Result<()> {
     let mut monitors_at = Instant::now();
     let mut battery = cfg.pause_on_battery && sys::on_battery();
     let mut battery_at = Instant::now();
+    let hypr = sys::hyprland();
     let mut sup = Supervisor {
         start: Engine::start,
         log: engine::log_path(),
@@ -583,7 +590,17 @@ pub fn run(autostart: bool) -> Result<()> {
             battery_at = Instant::now();
         }
 
+        let covered = if hypr && (cfg.pause_on_fullscreen || cfg.pause_on_windows) {
+            sys::hypr_covered().unwrap_or_default()
+        } else {
+            sys::Covered::default()
+        };
+        let fullscreen = cfg.pause_on_fullscreen && covered.fullscreen;
+        let windows = cfg.pause_on_windows && covered.windows;
         let mut want = engine::plan(&cfg, &lib, &monitors);
+        if hypr {
+            want.fullscreen_pause = false;
+        }
         scaler.apply(&mut want, &monitors);
         let bin = engine::engine_path();
         let mut problem = sup.step(&want, bin.as_deref());
@@ -622,7 +639,7 @@ pub fn run(autostart: bool) -> Result<()> {
                 "The chosen wallpaper isn't installed anymore".into()
             });
         }
-        let pause = cfg.paused || battery;
+        let pause = cfg.paused || battery || fullscreen || windows;
         if let Some(e) = sup.engine.as_mut() {
             e.set_paused(pause);
         }
@@ -656,6 +673,8 @@ pub fn run(autostart: bool) -> Result<()> {
             running: sup.engine.is_some(),
             paused: pause,
             battery,
+            fullscreen,
+            windows,
             problem,
             cfg: Some(cfg.clone()),
         };
@@ -689,6 +708,12 @@ mod tests {
         v.battery = true;
         v.cfg = Some(Config::default());
         assert_eq!(status_line(&v), "Paused on battery");
+        v.battery = false;
+        v.fullscreen = true;
+        assert_eq!(status_line(&v), "Paused while an app is fullscreen");
+        v.fullscreen = false;
+        v.windows = true;
+        assert_eq!(status_line(&v), "Paused while windows are open");
         v.problem = Some("boom".into());
         assert_eq!(status_line(&v), "boom");
     }

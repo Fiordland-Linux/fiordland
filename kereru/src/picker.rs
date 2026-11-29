@@ -223,6 +223,8 @@ fn refresh(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
     ui.set_engine_note(note.into());
     ui.set_pause_fullscreen(cfg.pause_on_fullscreen);
     ui.set_pause_battery(cfg.pause_on_battery);
+    ui.set_pause_windows(cfg.pause_on_windows);
+    ui.set_can_pause_windows(crate::sys::hyprland());
     ui.set_lock_screen(cfg.lock_screen);
     ui.set_sound(cfg.sound);
     ui.set_autostart(cfg.autostart);
@@ -697,6 +699,7 @@ pub fn run() -> Result<()> {
     ui.on_settings_changed(move || {
         let Some(ui) = weak.upgrade() else { return };
         let lock = ui.get_lock_screen();
+        let win = ui.get_pause_windows();
         let (fs, bat, snd, auto, fps) = (
             ui.get_pause_fullscreen(),
             ui.get_pause_battery(),
@@ -707,6 +710,7 @@ pub fn run() -> Result<()> {
         save(|c| {
             c.pause_on_fullscreen = fs;
             c.pause_on_battery = bat;
+            c.pause_on_windows = win;
             c.lock_screen = lock;
             c.sound = snd;
             c.autostart = auto;

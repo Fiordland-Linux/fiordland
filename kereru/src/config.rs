@@ -41,6 +41,7 @@ pub struct Config {
     pub monitors: BTreeMap<String, String>,
     pub paused: bool,
     pub pause_on_fullscreen: bool,
+    pub pause_on_windows: bool,
     pub pause_on_battery: bool,
     pub sound: bool,
     pub volume: u32,
@@ -57,6 +58,7 @@ impl Default for Config {
             monitors: BTreeMap::new(),
             paused: false,
             pause_on_fullscreen: true,
+            pause_on_windows: false,
             pause_on_battery: true,
             sound: false,
             volume: 50,
@@ -125,6 +127,7 @@ impl Config {
                 "pause_on_fullscreen" => {
                     c.pause_on_fullscreen = boolean(v).unwrap_or(c.pause_on_fullscreen)
                 }
+                "pause_on_windows" => c.pause_on_windows = boolean(v).unwrap_or(c.pause_on_windows),
                 "pause_on_battery" => c.pause_on_battery = boolean(v).unwrap_or(c.pause_on_battery),
                 "sound" => c.sound = boolean(v).unwrap_or(c.sound),
                 "volume" => {
@@ -157,9 +160,10 @@ impl Config {
             }
         }
         out.push_str(&format!(
-            "paused = {}\npause_on_fullscreen = {}\npause_on_battery = {}\nsound = {}\nvolume = {}\nfps = {}\nscaling = {}\nautostart = {}\nlock_screen = {}\n",
+            "paused = {}\npause_on_fullscreen = {}\npause_on_windows = {}\npause_on_battery = {}\nsound = {}\nvolume = {}\nfps = {}\nscaling = {}\nautostart = {}\nlock_screen = {}\n",
             self.paused,
             self.pause_on_fullscreen,
+            self.pause_on_windows,
             self.pause_on_battery,
             self.sound,
             self.volume.min(100),
