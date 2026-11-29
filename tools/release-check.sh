@@ -4,7 +4,7 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 
 dir=${PACKAGES_DIR:-packages}
 names=("$@")
-[ ${#names[@]} -gt 0 ] || names=(tawaki rawaru kuaka weka)
+[ ${#names[@]} -gt 0 ] || names=(tawaki rawaru kuaka weka korimako)
 failed=0
 
 fail() {

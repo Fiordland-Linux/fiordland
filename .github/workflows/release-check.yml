@@ -9,6 +9,7 @@ on:
       - packages/rawaru/**
       - packages/kuaka/**
       - packages/weka/**
+      - packages/korimako/**
 permissions:
   contents: read
 jobs:

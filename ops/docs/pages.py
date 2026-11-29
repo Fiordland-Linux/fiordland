@@ -202,6 +202,7 @@ PROJECTS = [
         ("weka", "weka", "Desktops app", "Adds, removes and swaps desktops and window managers, sets up the login manager and removes what the old one left behind.", "Python, PySide6 and QML", ORG + "/weka", "/docs/first-steps/"),
         ("crest", "crest", "Desktop shell", "The Hyprland shell: bar, launcher, notifications, dashboard, quick settings, lock screen, overview and settings, in plain QML with no C++ plugin. Includes the greetd login screen, crest greeter.", "QML on Quickshell", GH + "/tree/main/crest", "/docs/crest/"),
         ("kereru", "Kereru", "Live wallpapers", "An optional extra that plays Wallpaper Engine wallpapers you own on Steam, with a picker, a tray icon and a sandboxed engine.", "Rust and Slint", GH + "/tree/main/kereru", "/docs/live-wallpapers/"),
+        ("korimako", "korimako", "Music player", "Streams from YouTube Music without an account, ads or tracking, with synced lyrics, downloads, Last.fm scrobbling and an optional Cloudflare WARP tunnel. Other distros can run it as an AppImage.", "Rust and Slint", ORG + "/korimako", None),
     ]),
     ("System packages", [
         ("linux-fiord", "The Fiordland kernel", "Kernel", "A fork of the CachyOS kernel packaging with the BORE scheduler, a 1000 Hz timer, BBRv3 and NTSYNC built in, targeting the x86_64 baseline so it runs on older CPUs.", "Arch package", GH + "/tree/main/packages/linux-fiord", "/docs/kernel/"),
