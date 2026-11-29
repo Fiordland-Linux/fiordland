@@ -1,10 +1,41 @@
 #!/bin/bash
+declare -A url=(
+  [caelestia]=https://github.com/caelestia-dots/caelestia
+  [illogical-impulse]=https://github.com/end-4/dots-hyprland
+  [hyde]=https://github.com/HyDE-Project/HyDE
+  [ml4w-installer]=https://github.com/mylinuxforwork/ml4w-dotfiles-installer
+  [ml4w-dotfiles]=https://github.com/mylinuxforwork/dotfiles
+  [ml4w-dotinst]=https://raw.githubusercontent.com/mylinuxforwork/dotfiles/c6505852344be629f94bcc8ea6daef6270b4cf8e/hyprland-dotfiles-stable.dotinst
+  [jakoolit]=https://github.com/JaKooLit/Arch-Hyprland
+  [jakoolit-dots]=https://github.com/JaKooLit/Hyprland-Dots
+  [inir]=https://github.com/snowarch/inir
+)
+declare -A pin=(
+  [caelestia]=66125ba4c71072fe1a290f40c9656b7917b7a8c9
+  [illogical-impulse]=21733c3ca7f4edc20faafedea844dc96002c6f7f
+  [hyde]=cc824554ac63417d58253ea6764dc0045d963dce
+  [ml4w-installer]=715112aaea5a1aa33a656948a56410c0e9a76606
+  [ml4w-dotfiles]=9ead14e78a9bff5f1ae7df3aec7a775730cf4431
+  [ml4w-dotinst]=b1fa9feb4adda7f438b063cd2f0c2b71efb7c49d6386b8c3e014cc718c95ea99
+  [jakoolit]=7a3d6609b6419527c9ae79399a183b2ec6c1075d
+  [jakoolit-dots]=c093e836764d62346390ba307c9163ca11d0229b
+  [inir]=28365436c2a00d083d29503aacfc0b5b321d67c6
+)
+
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/fiordland/dots"
 names=(caelestia illogical-impulse hyde ml4w jakoolit inir)
 
 usage() {
-  echo "usage: fiordland-dots <${names[*]// /|}>"
+  echo "usage: fiordland-dots <${names[*]// /|}>" >&2
   exit 2
+}
+
+known() {
+  local n
+  for n in "${names[@]}"; do
+    [[ $1 == "$n" ]] && return 0
+  done
+  return 1
 }
 
 if [[ $1 != --run ]]; then
@@ -13,9 +44,8 @@ if [[ $1 != --run ]]; then
   else
     [[ -r $conf ]] || exit 0
     id=$(<"$conf")
-    rm -f "$conf"
   fi
-  [[ " ${names[*]} " == *" $id "* ]] || usage
+  known "$id" || usage
   for t in kitty foot alacritty konsole gnome-terminal xterm; do
     if command -v "$t" >/dev/null; then
       case $t in
@@ -26,65 +56,172 @@ if [[ $1 != --run ]]; then
       esac
     fi
   done
+  echo "No terminal found to run the $id setup in." >&2
   exit 1
 fi
 
 id=$2
+known "$id" || usage
+rm -f -- "$conf"
 bold=$'\e[1m' dim=$'\e[2m' blue=$'\e[38;2;142;197;255m' reset=$'\e[0m'
 
+stamp() {
+  local p
+  p=$1.backup-$(date +%Y%m%d-%H%M%S)
+  while [[ -e $p || -L $p ]]; do
+    p=$p-1
+  done
+  printf '%s' "$p"
+}
+
+pinned_clean() {
+  [[ -d $1/.git && ! -L $1 ]] &&
+    [[ $(git -C "$1" rev-parse HEAD 2>/dev/null) == "$2" ]] &&
+    [[ -z $(git -C "$1" status --porcelain --ignored 2>/dev/null) ]]
+}
+
 checkout() {
-  local repo=$1 rev=$2 dest=$3 stage
-  if [[ -e $dest || -L $dest ]]; then
-    echo "Preserving existing directory: $dest. Move it aside to retry." >&2
+  local key=$1 dest=$2 want=${pin[$1]} stage head old=
+  [[ $want =~ ^[0-9a-f]{40}$ && -n ${url[$key]} ]] || {
+    echo "No reviewed commit is pinned for $key. Nothing was changed." >&2
     return 1
-  fi
-  mkdir -p "$(dirname "$dest")" || return 1
-  stage=$(mktemp -d "${dest}.new.XXXXXXXX") || return 1
-  if git -C "$stage" init -q && git -C "$stage" remote add origin "$repo" &&
-     git -C "$stage" fetch --depth=1 origin "$rev" &&
-     git -C "$stage" checkout -q --detach "$rev" &&
-     git -C "$stage" submodule update --init --recursive &&
-     mv -T --no-clobber "$stage" "$dest" && [[ ! -d $stage ]]; then
+  }
+  if pinned_clean "$dest" "$want"; then
+    echo "Using the existing reviewed copy in $dest"
     return 0
   fi
-  rm -rf -- "$stage"
-  return 1
+  mkdir -p -- "$(dirname -- "$dest")" || return 1
+  stage=$(mktemp -d "$dest.new.XXXXXXXX") || return 1
+  if ! { git -C "$stage" init -q &&
+    git -C "$stage" remote add origin "${url[$key]}" &&
+    git -C "$stage" fetch -q --depth=1 origin "$want" &&
+    git -C "$stage" checkout -q --detach FETCH_HEAD; }; then
+    rm -rf -- "$stage"
+    echo "Couldn't download $key. $dest was not changed." >&2
+    return 1
+  fi
+  head=$(git -C "$stage" rev-parse HEAD 2>/dev/null)
+  if [[ $head != "$want" ]]; then
+    rm -rf -- "$stage"
+    echo "The download of $key is at ${head:-an unknown commit}, not the reviewed $want. $dest was not changed." >&2
+    return 1
+  fi
+  if ! git -C "$stage" submodule update -q --init --recursive; then
+    rm -rf -- "$stage"
+    echo "Couldn't download the submodules of $key. $dest was not changed." >&2
+    return 1
+  fi
+  if [[ -e $dest || -L $dest ]]; then
+    old=$(stamp "$dest")
+    mv -T -- "$dest" "$old" || { rm -rf -- "$stage"; return 1; }
+    echo "Kept your existing $dest as $old"
+  fi
+  if ! mv -T -- "$stage" "$dest"; then
+    [[ -z $old ]] || mv -T -- "$old" "$dest"
+    rm -rf -- "$stage"
+    return 1
+  fi
+}
+
+fetch_file() {
+  local key=$1 out=$2 want=${pin[$1]} got
+  [[ $want =~ ^[0-9a-f]{64}$ && -n ${url[$key]} ]] || {
+    echo "No reviewed checksum is pinned for $key. Nothing was changed." >&2
+    return 1
+  }
+  if ! curl -fsSL --proto '=https' --max-time 120 -o "$out.part" -- "${url[$key]}"; then
+    rm -f -- "$out.part"
+    echo "Couldn't download $key." >&2
+    return 1
+  fi
+  got=$(sha256sum <"$out.part")
+  got=${got%% *}
+  if [[ $got != "$want" ]]; then
+    rm -f -- "$out.part"
+    echo "The download of $key doesn't match its reviewed checksum. Nothing was installed." >&2
+    return 1
+  fi
+  mv -T -- "$out.part" "$out"
+}
+
+caelestia_source() {
+  local src=$1 cfg=$2 tmp
+  git -C "$src" branch -f fiordland-reviewed "${pin[caelestia]}" || return 1
+  mkdir -p -- "$(dirname -- "$cfg")" || return 1
+  tmp=$(mktemp "$cfg.XXXXXXXX") || return 1
+  if ! python3 -I - "$cfg" "$src" "$tmp" <<'EOF'; then
+import json, os, sys
+cfg, src, tmp = sys.argv[1:]
+data = {}
+if os.path.exists(cfg):
+    with open(cfg) as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise SystemExit(cfg + " is not a JSON object")
+dots = data.get("dots")
+data["dots"] = dict(dots) if isinstance(dots, dict) else {}
+data["dots"].update(url=src, branch="fiordland-reviewed")
+with open(tmp, "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+EOF
+    rm -f -- "$tmp"
+    echo "Couldn't update $cfg. Nothing was installed." >&2
+    return 1
+  fi
+  if [[ -e $cfg ]] && ! cmp -s -- "$cfg" "$tmp"; then
+    cp -a -- "$cfg" "$(stamp "$cfg")" || { rm -f -- "$tmp"; return 1; }
+  fi
+  mv -T -- "$tmp" "$cfg"
 }
 
 run() {
   case $id in
     caelestia)
-      sudo pacman -S --needed caelestia-cli && caelestia install ;;
+      local src="${XDG_DATA_HOME:-$HOME/.local/share}/fiordland/dots/caelestia"
+      local cfg="${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/cli.json"
+      local state="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/dots"
+      sudo pacman -S --needed caelestia-cli || return 1
+      checkout caelestia "$src" && caelestia_source "$src" "$cfg" || return 1
+      caelestia install || return 1
+      [[ $(git -C "$state" rev-parse HEAD 2>/dev/null) == "${pin[caelestia]}" ]] || {
+        echo "caelestia installed something other than the reviewed ${pin[caelestia]}." >&2
+        return 1
+      }
+      echo "caelestia updates from the reviewed copy in $src. Remove the \"dots\" entry from $cfg to follow upstream instead." ;;
     illogical-impulse)
-      local p="$HOME/.cache/dots-hyprland" repo=https://github.com/end-4/dots-hyprland
-      checkout "$repo" 21733c3ca7f4edc20faafedea844dc96002c6f7f "$p" &&
-        (cd "$p" && ./setup install) ;;
+      local p="$HOME/.cache/dots-hyprland"
+      checkout illogical-impulse "$p" && (cd "$p" && ./setup install) ;;
     hyde)
-      checkout https://github.com/HyDE-Project/HyDE cc824554ac63417d58253ea6764dc0045d963dce "$HOME/HyDE" &&
-        (cd "$HOME/HyDE/Scripts" && ./install.sh) ;;
+      checkout hyde "$HOME/HyDE" && (cd "$HOME/HyDE/Scripts" && ./install.sh) ;;
     ml4w)
-      local d
+      local d rc
       sudo pacman -S --needed --noconfirm git make curl jq || return 1
-      d=$(mktemp -d) || return 1
-      checkout https://github.com/mylinuxforwork/ml4w-dotfiles-installer 715112aaea5a1aa33a656948a56410c0e9a76606 "$d/installer" &&
+      mkdir -p -- "${XDG_CACHE_HOME:-$HOME/.cache}" || return 1
+      d=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/fiordland-dots-ml4w.XXXXXXXX") || return 1
+      checkout ml4w-installer "$d/installer" &&
+        checkout ml4w-dotfiles "$d/dotfiles" &&
+        fetch_file ml4w-dotinst "$d/upstream.dotinst" &&
+        jq -e --arg src "$d/dotfiles" '.source = $src | del(.tag)' "$d/upstream.dotinst" >"$d/reviewed.dotinst" &&
         (cd "$d/installer" && make install) &&
-        PATH="$HOME/.local/bin:$PATH" ml4w-dotfiles-installer --install \
-          https://raw.githubusercontent.com/mylinuxforwork/dotfiles/c6505852344be629f94bcc8ea6daef6270b4cf8e/hyprland-dotfiles-stable.dotinst
-      local rc=$?
-      rm -rf "$d"
+        PATH="$HOME/.local/bin:$PATH" ml4w-dotfiles-installer --install "$d/reviewed.dotinst"
+      rc=$?
+      rm -rf -- "$d"
       return $rc ;;
     jakoolit)
-      checkout https://github.com/JaKooLit/Arch-Hyprland 7a3d6609b6419527c9ae79399a183b2ec6c1075d "$HOME/Arch-Hyprland" &&
+      checkout jakoolit "$HOME/Arch-Hyprland" &&
+        checkout jakoolit-dots "$HOME/Arch-Hyprland/Hyprland-Dots" &&
         (cd "$HOME/Arch-Hyprland" && bash ./install.sh) ;;
     inir)
-      checkout https://github.com/snowarch/inir 28365436c2a00d083d29503aacfc0b5b321d67c6 "$HOME/.local/src/inir" &&
-        (cd "$HOME/.local/src/inir" && ./setup install) ;;
+      checkout inir "$HOME/.local/src/inir" && (cd "$HOME/.local/src/inir" && ./setup install) ;;
+    *)
+      return 1 ;;
   esac
 }
 
 clear
 echo "${bold}${blue}Setting up $id${reset}"
-echo "${dim}This runs the official installer from the $id project. It asks for your password and may ask a few questions.${reset}"
+echo "${dim}This runs the $id project's installer at a reviewed version. It asks for your password and may ask a few questions.${reset}"
 echo
 until curl -fsI --max-time 5 https://github.com >/dev/null 2>&1; do
   echo "${dim}Waiting for an internet connection...${reset}"
@@ -102,10 +239,13 @@ if [[ $(cat /etc/fiordland/channel 2>/dev/null) == stable ]]; then
   echo
 fi
 if run; then
+  status=0
   echo
   echo "${bold}Done.${reset} Log out and back in, or restart, to load the new setup."
 else
+  status=1
   echo
   echo "${bold}The installer stopped with an error.${reset} Run ${blue}fiordland-dots $id${reset} to try again."
 fi
 read -rp "Press Enter to close. "
+exit $status

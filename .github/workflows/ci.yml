@@ -24,6 +24,7 @@ jobs:
       - run: node tools/test_dashboard.js
       - run: bash tools/test_release_check.sh
       - run: bash tools/test_migrations.sh
+      - run: bash tools/test_dots.sh
       - run: python3 -m pytest -q bot tools/test_discord_notify.py ops/mirrors/test_mirrors.py
       - run: python3 -m py_compile ops/docs/build.py && mkdir -p "$RUNNER_TEMP/site" && python3 ops/docs/build.py "$RUNNER_TEMP/site" 0
   packages:
