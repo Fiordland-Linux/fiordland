@@ -28,7 +28,7 @@ Kererū plays scene and video wallpapers. Web and application wallpapers aren't 
 
 ## Safety
 
-Workshop wallpapers are files made by strangers, so Kererū runs the engine in a [bubblewrap](https://github.com/containers/bubblewrap) sandbox. Inside it the engine has no network access and can't see your home folder. It can only read the wallpapers it is showing, Wallpaper Engine's assets, the system's libraries, and your display. When sound is on, it can also use your sound server.
+Workshop wallpapers are files made by strangers, so Kererū runs the engine in a [bubblewrap](https://github.com/containers/bubblewrap) sandbox. Inside it the engine has no network access and can't see your home folder. It can only read the wallpapers it is showing, Wallpaper Engine's assets, the system's libraries, and your display. When sound is on, it can also use your sound server. It also runs with no special privileges, can't debug other programs or load kernel modules, and only gets the one display connection your session uses (Wayland or X11, not both).
 
 The sandbox can't limit what the engine does with your display. It draws through the same Wayland or X11 connection as your other apps, so a wallpaper that broke out of the engine itself could still ask the compositor for things any app can, such as reading the screen or typing into other windows. Fiordland's Hyprland setup offers no way to take those away from one app. Only use wallpapers from creators you trust if that worries you.
 

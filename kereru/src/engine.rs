@@ -6,6 +6,7 @@ use anyhow::{Context, Result};
 use std::collections::BTreeSet;
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::fs::FileTypeExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -226,15 +227,25 @@ impl Host {
     }
 }
 
-pub fn sandbox_args(bin: &Path, plan: &Plan, host: &Host) -> Vec<OsString> {
+pub fn sandbox_args(
+    bin: &Path,
+    plan: &Plan,
+    host: &Host,
+    seccomp: Option<std::os::fd::RawFd>,
+) -> Vec<OsString> {
     let mut a: Vec<OsString> = Vec::new();
     let mut push = |parts: &[&OsStr]| a.extend(parts.iter().map(|p| p.to_os_string()));
     let s = OsStr::new;
     push(&[
         s("--unshare-all"),
+        s("--unshare-user"),
+        s("--disable-userns"),
         s("--die-with-parent"),
+        s("--new-session"),
         s("--cap-drop"),
         s("ALL"),
+        s("--chdir"),
+        s("/"),
         s("--clearenv"),
         s("--setenv"),
         s("PATH"),
@@ -307,7 +318,11 @@ pub fn sandbox_args(bin: &Path, plan: &Plan, host: &Host) -> Vec<OsString> {
             r.as_os_str(),
         ]);
     }
-    if let Some((name, sock)) = &host.wayland {
+    if let Some((name, sock)) = host
+        .wayland
+        .as_ref()
+        .filter(|_| host.session == Some("wayland"))
+    {
         push(&[
             s("--ro-bind"),
             sock.as_os_str(),
@@ -317,7 +332,7 @@ pub fn sandbox_args(bin: &Path, plan: &Plan, host: &Host) -> Vec<OsString> {
             name,
         ]);
     }
-    if let Some((name, sock)) = &host.x11 {
+    if let Some((name, sock)) = host.x11.as_ref().filter(|_| host.session == Some("x11")) {
         push(&[
             s("--ro-bind"),
             sock.as_os_str(),
@@ -353,7 +368,12 @@ pub fn sandbox_args(bin: &Path, plan: &Plan, host: &Host) -> Vec<OsString> {
     if let Some(lang) = &host.lang {
         push(&[s("--setenv"), s("LANG"), lang]);
     }
-    push(&[s("--"), bin.as_os_str()]);
+    if let Some(fd) = seccomp {
+        a.push("--seccomp".into());
+        a.push(fd.to_string().into());
+    }
+    a.push("--".into());
+    a.push(bin.as_os_str().to_os_string());
     a.extend(plan.args());
     a
 }
@@ -447,25 +467,38 @@ impl Engine {
         if !Path::new(BWRAP).is_file() {
             anyhow::bail!("bubblewrap isn't installed, so the wallpaper can't run safely");
         }
+        let filter = crate::seccomp::filter_file();
+        if cfg!(target_arch = "x86_64") && filter.is_none() {
+            anyhow::bail!("couldn't build the syscall filter, so the wallpaper can't run safely");
+        }
         let mut cmd = Command::new(BWRAP);
-        cmd.args(sandbox_args(bin, plan, &Host::detect()));
-        Engine::launch(cmd, log).with_context(|| format!("couldn't start {BWRAP}"))
+        cmd.args(sandbox_args(
+            bin,
+            plan,
+            &Host::detect(),
+            filter.as_ref().map(|f| f.as_raw_fd()),
+        ));
+        let engine = Engine::launch(cmd, log, false);
+        drop(filter);
+        engine.with_context(|| format!("couldn't start {BWRAP}"))
     }
 
     #[cfg(test)]
     pub fn start_direct(bin: &Path, plan: &Plan, log: Option<&Path>) -> Result<Engine> {
         let mut cmd = Command::new(bin);
         cmd.args(plan.args());
-        Engine::launch(cmd, log)
+        Engine::launch(cmd, log, true)
     }
 
-    fn launch(mut cmd: Command, log: Option<&Path>) -> Result<Engine> {
+    fn launch(mut cmd: Command, log: Option<&Path>, own_group: bool) -> Result<Engine> {
         cmd.env_clear()
             .env("PATH", sys::SAFE_PATH)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .process_group(0);
+            .stderr(Stdio::piped());
+        if own_group {
+            cmd.process_group(0);
+        }
         unsafe {
             cmd.pre_exec(|| {
                 libc::signal(libc::SIGUSR1, libc::SIG_IGN);
@@ -562,7 +595,9 @@ impl Engine {
     pub fn stop(mut self) {
         unsafe {
             libc::kill(-self.pid, libc::SIGCONT);
+            libc::kill(self.pid, libc::SIGCONT);
             libc::kill(-self.pid, libc::SIGTERM);
+            libc::kill(self.pid, libc::SIGTERM);
         }
         let deadline = Instant::now() + Duration::from_secs(4);
         while Instant::now() < deadline {
@@ -573,6 +608,7 @@ impl Engine {
         }
         unsafe {
             libc::kill(-self.pid, libc::SIGKILL);
+            libc::kill(self.pid, libc::SIGKILL);
         }
         let _ = self.child.wait();
     }
@@ -762,7 +798,7 @@ mod tests {
     }
 
     fn sandbox(p: &Plan, h: &Host) -> Vec<String> {
-        sandbox_args(Path::new("/usr/bin/linux-wallpaperengine"), p, h)
+        sandbox_args(Path::new("/usr/bin/linux-wallpaperengine"), p, h, Some(9))
             .into_iter()
             .map(|a| a.into_string().unwrap())
             .collect()
@@ -780,11 +816,35 @@ mod tests {
         let p = plan(&cfg, &f.lib, &mons(&["DP-1"]));
         let a = sandbox(&p, &host());
         let dir = f.root.join("111").to_string_lossy().into_owned();
-        for flag in ["--unshare-all", "--die-with-parent", "--clearenv"] {
+        for flag in [
+            "--unshare-all",
+            "--unshare-user",
+            "--disable-userns",
+            "--die-with-parent",
+            "--new-session",
+            "--clearenv",
+        ] {
             assert!(a.contains(&flag.to_string()), "{flag}");
         }
-        assert!(!a.iter().any(|x| x == "--share-net" || x == "--new-session"));
+        for flag in [
+            "--share-net",
+            "--share-user",
+            "--share-ipc",
+            "--share-pid",
+            "--unshare-net-try",
+            "--bind",
+            "--bind-try",
+            "--dev-bind",
+            "--cap-add",
+        ] {
+            assert!(!a.contains(&flag.to_string()), "{flag}");
+        }
         assert!(has(&a, &["--cap-drop", "ALL"]));
+        assert!(has(&a, &["--chdir", "/"]));
+        assert!(has(
+            &a,
+            &["--seccomp", "9", "--", "/usr/bin/linux-wallpaperengine"]
+        ));
         assert!(has(&a, &["--setenv", "HOME", "/tmp/home"]));
         assert!(has(&a, &["--ro-bind", &dir, &dir]));
         assert!(has(&a, &["--ro-bind", "/s/assets", "/s/assets"]));
@@ -802,7 +862,9 @@ mod tests {
         assert!(!a
             .iter()
             .any(|x| x.starts_with("/run/user/1000/p") || x == "PULSE_SERVER"));
-        assert!(!a.iter().any(|x| x == "--bind" || x == "--dev-bind"));
+        assert!(!a.iter().any(|x| x.contains("dbus") || x.contains("/.ssh")));
+        assert!(!a.iter().any(|x| x == "DISPLAY" || x == "XAUTHORITY"));
+        assert!(!a.iter().any(|x| x.starts_with("/run/user/1000/bus")));
         let home = std::env::var("HOME").unwrap_or_else(|_| "/home".into());
         let binds: Vec<&String> = a
             .windows(2)
@@ -857,6 +919,147 @@ mod tests {
         let tmpfs = a.iter().position(|x| x == "--tmpfs").unwrap();
         let x0 = a.iter().position(|x| x == "/tmp/.X11-unix/X0").unwrap();
         assert!(tmpfs < x0);
+    }
+
+    #[test]
+    fn sandbox_binds_only_the_session_display() {
+        let f = fixture("bwrap-session");
+        let p = plan(
+            &Config::parse("wallpaper = 111\n"),
+            &f.lib,
+            &mons(&["DP-1"]),
+        );
+        let mut h = host();
+        h.x11 = Some((":0".into(), PathBuf::from("/tmp/.X11-unix/X0")));
+        h.xauthority = Some(PathBuf::from("/home/u/.Xauthority"));
+        let a = sandbox(&p, &h);
+        assert!(has(&a, &["--setenv", "WAYLAND_DISPLAY", "wayland-1"]));
+        assert!(!a
+            .iter()
+            .any(|x| x.contains(".X11-unix") || x.contains("Xauthority")));
+        assert!(!a.iter().any(|x| x == "DISPLAY" || x == "XAUTHORITY"));
+        h.session = Some("x11");
+        let a = sandbox(&p, &h);
+        assert!(has(&a, &["--setenv", "DISPLAY", ":0"]));
+        assert!(!a.iter().any(|x| x.contains("wayland-1")));
+        assert!(!a.iter().any(|x| x == "WAYLAND_DISPLAY"));
+    }
+
+    #[test]
+    fn sandbox_binds_are_read_only_apart_from_gpu_nodes() {
+        let f = fixture("bwrap-ro");
+        let cfg = Config::parse("wallpaper = 111\nsound = on\n");
+        let p = plan(&cfg, &f.lib, &mons(&["DP-1"]));
+        let mut h = host();
+        h.x11 = Some((":0".into(), PathBuf::from("/tmp/.X11-unix/X0")));
+        h.session = Some("x11");
+        for a in [sandbox(&p, &h), sandbox(&p, &host())] {
+            for (i, flag) in a.iter().enumerate() {
+                if flag.starts_with("--") && flag.contains("bind") {
+                    match flag.as_str() {
+                        "--ro-bind" | "--ro-bind-try" => {}
+                        "--dev-bind-try" => assert!(a[i + 1].starts_with("/dev/"), "{}", a[i + 1]),
+                        other => panic!("{other}"),
+                    }
+                }
+            }
+            assert!(!a
+                .iter()
+                .any(|x| x.starts_with("/home") && x != "/home/u/.Xauthority"));
+        }
+    }
+
+    #[test]
+    fn sandbox_without_a_filter_has_no_seccomp_flag() {
+        let f = fixture("bwrap-noseccomp");
+        let p = plan(
+            &Config::parse("wallpaper = 111\n"),
+            &f.lib,
+            &mons(&["DP-1"]),
+        );
+        let a = sandbox_args(
+            Path::new("/usr/bin/linux-wallpaperengine"),
+            &p,
+            &host(),
+            None,
+        );
+        assert!(!a.iter().any(|x| x == "--seccomp"));
+    }
+
+    #[test]
+    fn sandbox_blocks_what_it_claims_to() {
+        if !Path::new(BWRAP).is_file() {
+            return;
+        }
+        let f = fixture("bwrap-live");
+        let mut p = plan(
+            &Config::parse("wallpaper = 111\n"),
+            &f.lib,
+            &mons(&["DP-1"]),
+        );
+        p.assets = Some(f.root.clone());
+        let filter = crate::seccomp::filter_file().unwrap();
+        let mut h = host();
+        h.wayland = None;
+        h.session = None;
+        h.devices.clear();
+        let mut argv = sandbox_args(
+            Path::new("/usr/bin/python3"),
+            &p,
+            &h,
+            Some(filter.as_raw_fd()),
+        );
+        let sep = argv.iter().position(|x| x == "--").unwrap();
+        argv.truncate(sep + 1);
+        let code = r#"
+import ctypes, os, socket, sys
+libc = ctypes.CDLL(None, use_errno=True)
+out = {}
+out["ptrace"] = libc.ptrace(0, 0, 0, 0) == -1 and ctypes.get_errno()
+out["userns"] = libc.unshare(0x10000000) == -1 and ctypes.get_errno()
+try:
+    socket.create_connection(("1.1.1.1", 53), 2)
+    out["net"] = "connected"
+except OSError as e:
+    out["net"] = e.errno
+out["home"] = sorted(os.listdir(os.environ["HOME"]))
+out["tmp"] = sorted(os.listdir("/tmp"))
+out["root"] = sorted(os.listdir("/"))
+out["ssh"] = os.path.exists("/root/.ssh") or os.path.exists("/home")
+out["pid"] = os.getpid()
+out["tty"] = os.isatty(0)
+print(repr(out))
+"#;
+        argv.push("/usr/bin/python3".into());
+        argv.push("-c".into());
+        argv.push(code.into());
+        let probe = Command::new(BWRAP)
+            .args(&argv)
+            .env_clear()
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        drop(filter);
+        let text = String::from_utf8_lossy(&probe.stdout).into_owned();
+        let err = String::from_utf8_lossy(&probe.stderr).into_owned();
+        if !probe.status.success()
+            && (err.contains("Operation not permitted") || err.contains("user namespace"))
+        {
+            return;
+        }
+        assert!(probe.status.success(), "{err}");
+        assert!(text.contains("'ptrace': 1"), "{text}");
+        assert!(
+            text.contains("'userns': 28") || text.contains("'userns': 1,"),
+            "{text}"
+        );
+        assert!(!text.contains("connected"), "{text}");
+        assert!(text.contains("'home': []"), "{text}");
+        assert!(text.contains("'ssh': False"), "{text}");
+        assert!(
+            text.contains("'pid': 2") || text.contains("'pid': 1"),
+            "{text}"
+        );
     }
 
     #[test]

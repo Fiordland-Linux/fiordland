@@ -106,10 +106,24 @@ Workshop wallpapers are untrusted files, so Kererū runs the engine inside
 [bubblewrap](https://github.com/containers/bubblewrap). The engine gets no
 network and no home folder. It can read `/usr`, the engine's own folder, a few
 files from `/etc`, the wallpaper folders it is showing and the Wallpaper Engine
-assets. It can also reach the display socket, `/dev/dri` and the GPU devices, and
-the sound server socket when sound is on. Everything else is an empty, private
-`/tmp`. This needs unprivileged user namespaces, which some hardened kernels turn
-off.
+assets, all read-only. It can also reach the one display socket of your session
+(Wayland or X11, never both), `/dev/dri` and the GPU devices, and the sound
+server socket when sound is on. There is no session D-Bus, no Steam folder and
+no `$XDG_RUNTIME_DIR` beyond those sockets. Everything else is an empty, private
+`/tmp`.
+
+It runs with every capability dropped, in its own session, with nested user
+namespaces switched off, and with a seccomp filter that refuses debugging,
+module loading, `bpf`, `perf_event_open`, `io_uring`, the mount family and a few
+dozen other calls it never needs. It dies with Kererū. This needs unprivileged
+user namespaces, which some hardened kernels turn off.
+
+Web wallpapers are never started, because the web browser engine (CEF) they
+need would run untrusted code. The packaged engine bundles a recent CEF anyway,
+and `tools/cef-check.py` in the Fiordland repository fails when the bundled CEF
+falls more than one Chromium major version behind stable. Do not run web
+wallpapers under this sandbox as it is: it turns off nested user namespaces, so
+CEF's own sandbox could not start.
 
 ## License
 
