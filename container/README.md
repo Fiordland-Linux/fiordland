@@ -18,7 +18,9 @@ read -rsp "Desktop password: " PASSWORD; export PASSWORD; echo
 docker run --pull=never -d --shm-size=2g -p 127.0.0.1:8080:8080 -e PASSWORD localhost/fiordland-xfce:latest
 ```
 
-Open `http://localhost:8080` and log in as `fiord` with the password.
+Open `http://localhost:8080` and log in as `fiord` with the password. The desktop user can use `sudo`, so treat the password like a root password and keep the published port on `127.0.0.1` unless something you control sits in front of it.
+
+The container refuses to start without `PASSWORD`. To serve it with no login of its own, for example behind a reverse proxy that already authenticates every request, set `FIORDLAND_PROXY_AUTH=1` explicitly. In that mode the desktop account's password is locked and anyone who can reach the port gets the desktop, so never publish that port directly.
 
 Also published as a rootfs tarball: https://fiordlandlinux.org/iso/container/fiordland-xfce-latest.tar.zst (`.sha256` beside it).
 
@@ -57,6 +59,12 @@ The LinuxServer.io names work, so it drops in where their Selkies images ran.
 | `SELKIES_ENCODER` | `h264enc` | Video encoder; GPU is used for it when present. |
 
 Every other `SELKIES_*` variable is passed to Selkies as-is; `selkies --help` lists them.
+
+## TLS keys
+
+With `SELKIES_ENABLE_HTTPS=1` and no certificate given, a self-signed certificate is generated in `/etc/fiordland/tls`. The private key is created owner-only and then handed to the desktop user's group as mode `0640`; the certificate is `0644`.
+
+Images published before 2026.11.27 and early builds of this script made the key `0644`, readable by every account in the container. Treat those keys as exposed. Current images replace any key that does not carry the `/etc/fiordland/tls/.key-private` marker the first time they start. If you committed or mounted `/etc/fiordland/tls` from an older container, or supplied your own certificate with `SELKIES_HTTPS_CERT`, delete the old files and restart (or reissue the certificate) to rotate them.
 
 ## Persistence
 
