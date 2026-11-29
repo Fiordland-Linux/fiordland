@@ -1,0 +1,9 @@
+
+  Welcome to [1;38;2;255;204;0mFiordland Server[0m
+
+  Update (snapshot first):   sudo tawaki update
+  Automatic updates:         fiordland autoupdate on
+  Snapshots:                 sudo snapper list
+  Firewall:                  sudo ufw status
+  Open a port:               sudo ufw allow 8096/tcp
+

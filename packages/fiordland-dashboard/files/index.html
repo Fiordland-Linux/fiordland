@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fiordland</title>
+<script src="../base1/cockpit.js"></script>
+<link rel="stylesheet" href="fiordland.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Fiordland Server</h1>
+    <p id="version" class="muted"></p>
+  </header>
+
+  <div id="reboot" class="note" hidden>A new kernel is installed. Reboot to start using it. <button class="btn sm" data-reboot>Reboot</button></div>
+
+  <section class="card">
+    <h2>Updates</h2>
+    <p class="muted">Every update takes a btrfs snapshot first. If something breaks, pick the snapshot in the boot menu.</p>
+    <dl>
+      <dt>Channel</dt><dd><select id="channel"><option value="stable">Stable (tested every two weeks)</option><option value="rolling">Rolling (newest Arch packages)</option></select></dd>
+      <dt>Automatic</dt><dd><label class="switch"><input id="auto" type="checkbox"> <span id="autotext">Weekly, Sunday 04:00</span></label></dd>
+      <dt>Last update</dt><dd id="last">-</dd>
+      <dt>Running kernel</dt><dd id="kernel">-</dd>
+    </dl>
+    <div class="row"><button id="check" class="btn ghost">Check for updates</button><button id="update" class="btn">Update now</button></div>
+    <pre id="uplog" hidden></pre>
+  </section>
+
+  <section class="card">
+    <h2>Snapshots</h2>
+    <p class="muted">Snapshots are taken before and after every update and every hour. <b>Roll back</b> makes a snapshot the running system from the next reboot; the current system is kept as a backup.</p>
+    <div class="row"><button id="snap" class="btn ghost">Take a snapshot now</button></div>
+    <table><thead><tr><th>#</th><th>Date</th><th>Type</th><th>Description</th><th></th></tr></thead><tbody id="snaps"></tbody></table>
+  </section>
+
+  <section class="card danger">
+    <h2>Reinstall</h2>
+    <p class="muted">Downloads the newest Fiordland Server installer and boots into it, no USB stick or monitor needed. After the reboot, open <code>http://fiordland-install.local</code> from this browser. Nothing is erased until you confirm there.</p>
+    <p id="rstate" class="muted"></p>
+    <div class="row"><button id="rcancel" class="btn ghost" hidden>Cancel reinstall</button><button id="rprep" class="btn warn">Prepare reinstall</button><button id="rboot" class="btn warn" data-reboot hidden>Reboot into the installer</button></div>
+    <pre id="rlog" hidden></pre>
+  </section>
+</main>
+<script src="fiordland.js"></script>
+</body>
+</html>

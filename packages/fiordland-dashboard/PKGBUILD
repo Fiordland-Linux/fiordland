@@ -1,0 +1,12 @@
+pkgname=fiordland-dashboard
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Fiordland page for the Cockpit web dashboard: updates, snapshots and reinstall"
+arch=('any')
+url='https://fiordlandlinux.org'
+license=('MIT')
+depends=('cockpit' 'cockpit-storaged' 'fiordland-server' 'snapper' 'pacman-contrib')
+
+package() {
+  install -Dm644 -t "$pkgdir/usr/share/cockpit/fiordland" "$startdir"/files/*
+}
