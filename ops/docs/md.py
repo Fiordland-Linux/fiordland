@@ -170,6 +170,9 @@ def lst(lines, i, link):
                     body.append("")
                     i = j
                     continue
+                nxt = ITEM.match(lines[j]) if j < n else None
+                if nxt and len(nxt.group(1)) == base and nxt.group(2)[0].isdigit() == ordered:
+                    i = j
                 break
             if len(cur) - len(cur.lstrip()) >= width:
                 body.append(cur[width:])
