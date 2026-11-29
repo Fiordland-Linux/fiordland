@@ -87,7 +87,7 @@ if [ "$mode" = screen ]; then
 else
   g=$(choose) || exit 2
   [ -n "$g" ] || exit 2
-  sleep 0.05
+  sleep 0.25
   grim -g "$g" "$file" || exit 1
 fi
 wl-copy --type image/png < "$file"
@@ -108,6 +108,7 @@ if [ "$mode" = screen ]; then
 else
   g=$(choose) || exit 2
   [ -n "$g" ] || exit 2
+  sleep 0.25
   set -- -g "$g"
 fi
 if [ "$audio" = 1 ] && command -v pactl >/dev/null; then

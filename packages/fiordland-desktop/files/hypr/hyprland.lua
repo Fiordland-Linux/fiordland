@@ -197,7 +197,8 @@ else
 end
 hl.layer_rule({ match = { namespace = "^crest-(bar|launcher|quicksettings|notifications|session|osd|wallpaper|overview|dashboard|capture)$" }, blur = true, ignore_alpha = 0.3, no_anim = true })
 hl.layer_rule({ match = { namespace = "^crest-background$" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "^(selection|hyprpicker|wayfreeze)$" }, animation = "fade" })
+hl.layer_rule({ match = { namespace = "^selection$" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "^(hyprpicker|wayfreeze)$" }, animation = "fade" })
 hl.layer_rule({ match = { namespace = "^launcher$" }, animation = "popin 80%", blur = true })
 
 hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
