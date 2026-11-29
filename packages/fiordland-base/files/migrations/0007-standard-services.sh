@@ -13,9 +13,23 @@ other_firewall() {
 unit_enabled() {
   [ "$(systemctl is-enabled "$1" 2>/dev/null || true)" = enabled ]
 }
+ssh_ports() {
+  local p s
+  p=$(sshd -T 2>/dev/null | awk '$1 == "port" { print $2 }' || true)
+  if [ -z "$p" ]; then
+    p=$(cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null | awk 'tolower($1) == "port" { print $2 }' || true)
+  fi
+  if unit_enabled sshd.socket; then
+    s=$(systemctl show -P Listen sshd.socket 2>/dev/null | sed -nE 's/^.*:([0-9]+) \(Stream\)$/\1/p' || true)
+    p=$p$'\n'$s
+  fi
+  printf '%s\n' "$p" | grep -E '^[0-9]+$' | sort -un | grep . || echo 22
+}
 if command -v ufw >/dev/null && [ -f /etc/ufw/ufw.conf ] && ! grep -q '^ENABLED=yes' /etc/ufw/ufw.conf && ! other_firewall; then
   if unit_enabled sshd.service || unit_enabled sshd.socket; then
-    ufw limit 22/tcp comment ssh >/dev/null
+    for port in $(ssh_ports); do
+      ufw limit "$port/tcp" comment ssh >/dev/null
+    done
   fi
   if [ -x /usr/bin/kdeconnectd ] || [ -x /usr/lib/kdeconnectd ]; then
     ufw allow 1714:1764/tcp comment kdeconnect >/dev/null

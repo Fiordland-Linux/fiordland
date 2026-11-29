@@ -279,4 +279,39 @@ in_root bash "$R/usr/lib/fiordland/kernel" default > /dev/null
 check "kernel default boots the CachyOS kernel first" "GRUB_TOP_LEVEL=\"$R/boot/vmlinuz-linux-cachyos\"" "$(grep '^GRUB_TOP_LEVEL=' "$R/etc/default/grub")"
 check "kernel default rebuilds the boot menu" "menuentry x {}" "$(cat "$R/boot/grub/grub.cfg")"
 
+mkroot ssh
+relocate "$files/migrations/0007-standard-services.sh" "$T/0007.sh"
+mkdir -p "$T/sshbin" "$R/etc/ssh/sshd_config.d"
+cat > "$T/sshbin/systemctl" <<'EOF'
+#!/bin/sh
+echo "systemctl $*" >> "$CALLS"
+[ "$1 $2" = "is-enabled ${SSHD_UNIT:-sshd.service}" ] && { echo enabled; exit 0; }
+[ "$1 $2 $3 $4" = "show -P Listen sshd.socket" ] && echo "[::]:2022 (Stream)"
+[ "$1" = is-enabled ] && { echo disabled; exit 1; }
+exit 0
+EOF
+cat > "$T/sshbin/sshd" <<'EOF'
+#!/bin/sh
+[ -n "$SSHD_PORTS" ] || exit 255
+for p in $SSHD_PORTS; do echo "port $p"; done
+echo "addressfamily any"
+EOF
+chmod +x "$T/sshbin"/*
+ssh_run() {
+  : > "$CALLS"
+  printf 'ENABLED=no\n' > "$R/etc/ufw/ufw.conf"
+  env -i PATH="$T/sshbin:$R/usr/bin:$sb:/usr/bin:/bin" CALLS="$CALLS" HOME="$T" SSHD_PORTS="$1" SSHD_UNIT="${2:-}" bash "$T/0007.sh"
+  grep '^ufw limit' "$CALLS" | LC_ALL=C sort || true
+}
+check "the firewall keeps ssh open on the port sshd reports" "ufw limit 2222/tcp comment ssh" "$(ssh_run 2222)"
+check "the firewall keeps every ssh port open" "ufw limit 22/tcp comment ssh
+ufw limit 2200/tcp comment ssh" "$(ssh_run "2200 22")"
+printf '# Port 9\nPort 2201\n' > "$R/etc/ssh/sshd_config"
+check "the firewall falls back to the Port in sshd_config" "ufw limit 2201/tcp comment ssh" "$(ssh_run "")"
+rm -f "$R/etc/ssh/sshd_config"
+check "the firewall falls back to port 22" "ufw limit 22/tcp comment ssh" "$(ssh_run "")"
+check "the firewall keeps the sshd.socket port open" "ufw limit 2022/tcp comment ssh
+ufw limit 22/tcp comment ssh" "$(ssh_run 22 sshd.socket)"
+check "the migration still turns the firewall on" ENABLED=yes "$(cat "$R/etc/ufw/ufw.conf")"
+
 exit "$fails"
