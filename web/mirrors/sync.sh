@@ -4,6 +4,7 @@ set -euo pipefail
 SRC="${FIORDLAND_SRC:-https://fiordlandlinux.org}"
 DEST="${1:?usage: fiordland-mirror-sync /path/to/mirror}"
 SKIP_ISO="${FIORDLAND_SKIP_ISO:-0}"
+VERIFY_DAYS="${FIORDLAND_VERIFY_DAYS:-7}"
 
 mkdir -p "$DEST/repo/x86_64" "$DEST/iso"
 exec 9>"$DEST/.sync.lock"
@@ -13,29 +14,53 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 curl -fsS --retry 3 --max-time 60 "$SRC/mirrors/manifest.txt" -o "$work/manifest"
 
-# Cache only verified destination identities; rehash everything at least weekly.
 cache="$DEST/.verified"
 mkdir -p "$cache"
 valid='^(repo/x86_64/[A-Za-z0-9._+@:-]+|repo/lastupdate|iso/[A-Za-z0-9._+-]+)$'
-grep -Eq ' repo/x86_64/fiordland\.db$' "$work/manifest" || { echo "manifest looks wrong, aborting" >&2; exit 1; }
+for need in fiordland.db.tar.gz fiordland.db.tar.gz.sig; do
+  grep -Eq " repo/x86_64/${need//./\\.}\$" "$work/manifest" || { echo "manifest looks wrong, aborting" >&2; exit 1; }
+done
+
+verified_recently() {
+  local stamp="$1" rel="$2" jitter
+  jitter=$(( $(printf '%s' "$rel" | cksum | cut -d' ' -f1) % 1440 ))
+  [[ -n $(find "$stamp" -mmin "-$(( VERIFY_DAYS * 1440 + jitter ))" -print 2>/dev/null) ]]
+}
+
+download() {
+  local sum="$1" rel="$2" target="$DEST/$2" rc
+  for _ in 1 2; do
+    rc=0
+    curl -fsS --retry 3 --connect-timeout 30 --speed-limit 1024 --speed-time 120 -C - "$SRC/$rel" -o "$target.part" || rc=$?
+    if [ "$rc" = 33 ]; then
+      rm -f "$target.part"
+      continue
+    fi
+    [ "$rc" = 0 ] || return "$rc"
+    [ "$(sha256sum "$target.part" | cut -d' ' -f1)" = "$sum" ] && return 0
+    rm -f "$target.part"
+  done
+  echo "checksum mismatch for $rel" >&2
+  return 1
+}
 
 fetch() {
   local sum="$1" size="$2" rel="$3" target="$DEST/$3"
   local stamp="$cache/${rel//\//_}" identity
   if [[ ! -L $target ]] && [ -f "$target" ] && [ "$(stat -c %s "$target")" = "$size" ]; then
-    identity=$(stat -c '%d %i %s %z' "$target")
-    if [[ -f $stamp && $(<"$stamp") == "$sum $identity" ]] &&
-       [[ -n $(find "$stamp" -mtime -7 -print) ]]; then return 0; fi
+    identity=$(stat -c '%d %i %s %Y %Z' "$target")
+    if [[ -f $stamp && $(<"$stamp") == "$sum $identity" ]] && verified_recently "$stamp" "$rel"; then
+      return 0
+    fi
     if [ "$(sha256sum "$target" | cut -d' ' -f1)" = "$sum" ]; then
       printf '%s %s\n' "$sum" "$identity" > "$stamp"
       return 0
     fi
   fi
   echo "fetching $rel"
-  curl -fsS --retry 3 -C - "$SRC/$rel" -o "$target.part"
-  [ "$(sha256sum "$target.part" | cut -d' ' -f1)" = "$sum" ] || { rm -f "$target.part"; echo "checksum mismatch for $rel" >&2; return 1; }
+  download "$sum" "$rel" || return 1
   mv -T "$target.part" "$target"
-  printf '%s %s\n' "$sum" "$(stat -c '%d %i %s %z' "$target")" > "$stamp"
+  printf '%s %s\n' "$sum" "$(stat -c '%d %i %s %Y %Z' "$target")" > "$stamp"
 }
 
 pass() {
@@ -61,6 +86,19 @@ for dir in repo/x86_64 iso; do
     echo "removing $stale"
     rm -f "$DEST/$stale"
   done
+done
+
+for base in db files; do
+  for suffix in "" .sig; do
+    alias="repo/x86_64/fiordland.$base$suffix"
+    source="fiordland.$base.tar.gz$suffix"
+    grep -q " $alias\$" "$work/manifest" && continue
+    [ -f "$DEST/repo/x86_64/$source" ] || continue
+    ln -sfn "$source" "$DEST/$alias"
+  done
+done
+for need in fiordland.db fiordland.db.sig; do
+  [ -s "$DEST/repo/x86_64/$need" ] || { echo "mirror is missing repo/x86_64/$need" >&2; exit 1; }
 done
 
 latest=$(sed -n 's/.*"file": *"\([^"]*\)".*/\1/p' "$DEST/iso/latest.json" 2>/dev/null || true)

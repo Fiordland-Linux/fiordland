@@ -64,7 +64,7 @@ Every other `SELKIES_*` variable is passed to Selkies as-is; `selkies --help` li
 
 With `SELKIES_ENABLE_HTTPS=1` and no certificate given, a self-signed certificate is generated in `/etc/fiordland/tls`. The private key is created owner-only and then handed to the desktop user's group as mode `0640`; the certificate is `0644`.
 
-Images published before 2026.11.27 and early builds of this script made the key `0644`, readable by every account in the container. Treat those keys as exposed. Current images replace any key that does not carry the `/etc/fiordland/tls/.key-private` marker the first time they start. If you committed or mounted `/etc/fiordland/tls` from an older container, or supplied your own certificate with `SELKIES_HTTPS_CERT`, delete the old files and restart (or reissue the certificate) to rotate them.
+Images built before the 2026.11.27 release made the key `0644`, readable by every account in the container. Treat those keys as exposed. Current images replace any key that does not carry the `/etc/fiordland/tls/.key-private` marker the first time they start. If you committed or mounted `/etc/fiordland/tls` from an older container, or supplied your own certificate with `SELKIES_HTTPS_CERT`, delete the old files and restart (or reissue the certificate) to rotate them.
 
 ## Persistence
 
