@@ -228,8 +228,6 @@ def poll(repo, state):
     seen = set(st.get("seen", []))
     first = "seen" not in st
     pushes = dict.fromkeys(st.get("pushes", []))
-    # Migrate existing state from event IDs without replaying a known push
-    # when GitHub includes it again under a different event ID.
     for ev in events:
         key = push_id(ev)
         if ev["id"] in seen and key is not None:
@@ -251,7 +249,6 @@ def poll(repo, state):
         st["pushes"] = list(pushes)[-300:]
         if not first:
             save(state)
-    # An empty first poll still establishes a baseline.
     st["seen"] = sorted(seen, key=int)[-300:]
     st["pushes"] = list(pushes)[-300:]
     st["etag"] = etag

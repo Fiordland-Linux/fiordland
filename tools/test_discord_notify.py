@@ -52,7 +52,6 @@ def test_late_events_and_repeated_push_ids(tmp_path):
                     embed=lambda _, e: {"id": e["id"]}, post=lambda _, e, actor: posted.append(e)):
         poll("repo", state)
         poll("repo", state)
-        # GitHub can return a push under a different event ID on a later page.
         events[:] = [event(7, now, "PushEvent", {"push_id": 44})]
         poll("repo", state)
     assert [e["id"] for e in posted] == ["5", "6"]

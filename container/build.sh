@@ -80,7 +80,6 @@ install -m644 /dev/null /etc/machine-id
 ln -s /etc/machine-id /var/lib/dbus/machine-id
 IN
 cleanup
-# pacstrap can initialize a local signing identity. Each deployed container needs its own.
 sudo rm -rf "$root/etc/pacman.d/gnupg"
 sudo rm -rf "$root"/var/cache/pacman/pkg/* "$root"/var/lib/pacman/sync/* "$root"/var/log/* \
   "$root"/root/.cache "$root"/tmp/* 2>/dev/null || true
