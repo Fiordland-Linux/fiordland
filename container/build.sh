@@ -6,6 +6,7 @@ name=${NAME:-fiordland-xfce}
 date=${DATE:-$(date +%Y.%m.%d)}
 snapshot=${SNAPSHOT:-$(date -u -d '2 days ago' +%Y/%m/%d)}
 selkies=${SELKIES_VERSION:-2.2.1}
+selkies_sha256=${SELKIES_SHA256:-07b1035e99c2857f4d22ebdd16d1934de43b8d2856fabd8a759e8badbacc8573}
 work=$here/work
 root=$work/root
 out=$here/out
@@ -20,9 +21,8 @@ mkdir -p "$work/repo" "$out"
 (cd ../packages/fiordland-container && PKGEXT=.pkg.tar.zst makepkg -fd --noconfirm >/dev/null)
 cp ../packages/fiordland-container/*.pkg.tar.zst "$work/repo/"
 gh=https://github.com/selkies-project/selkies/releases/download/$selkies
-curl -fsSL -o "$work/repo/selkies-$selkies-x86_64.pkg.tar.zst" "$gh/selkies-$selkies-x86_64.pkg.tar.zst"
-curl -fsSL -o "$work/SHA256SUMS" "$gh/SHA256SUMS"
-(cd "$work/repo" && sha256sum -c --ignore-missing "$work/SHA256SUMS")
+curl -fsSL --connect-timeout 30 --max-time 900 -o "$work/repo/selkies-$selkies-x86_64.pkg.tar.zst" "$gh/selkies-$selkies-x86_64.pkg.tar.zst"
+echo "$selkies_sha256  selkies-$selkies-x86_64.pkg.tar.zst" | (cd "$work/repo" && sha256sum -c -)
 echo "Server = https://archive.archlinux.org/repos/$snapshot/\$repo/os/\$arch" > "$work/mirrorlist"
 curl -fsI "https://archive.archlinux.org/repos/$snapshot/core/os/x86_64/core.db" >/dev/null
 repo-add -q "$work/repo/build.db.tar.gz" "$work/repo/"*.pkg.tar.zst
