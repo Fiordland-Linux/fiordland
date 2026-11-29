@@ -262,4 +262,21 @@ check "refused switch leaves pacman.conf alone" same "$(cmp -s "$T/before" "$R/e
 check "refused switch keeps the recorded channel" rolling "$(cat "$R/etc/fiordland/channel")"
 check "fiordland-channel leaves no temp files" "" "$(find "$R/etc" -maxdepth 2 -name '*.??????' -newer "$T/before" || true)"
 
+mkroot kernel
+relocate "$files/kernel" "$R/usr/lib/fiordland/kernel"
+: > "$R/boot/vmlinuz-linux-cachyos"
+printf 'GRUB_TIMEOUT=5\nGRUB_TOP_LEVEL="/boot/vmlinuz-linux-fiord"\n' > "$R/etc/default/grub"
+cp -p "$R/etc/default/grub" "$T/grub.before"
+mkdir -p "$T/failbin"
+printf '#!/bin/sh\nexit 1\n' > "$T/failbin/grub-mkconfig"
+chmod +x "$T/failbin/grub-mkconfig"
+rc=0
+env -i PATH="$T/failbin:$R/usr/bin:$sb:/usr/bin:/bin" CALLS="$CALLS" HOME="$T" bash "$R/usr/lib/fiordland/kernel" default > /dev/null 2>&1 || rc=$?
+check "kernel default fails when grub-mkconfig fails" 1 "$rc"
+check "a failed kernel switch puts /etc/default/grub back" same "$(cmp -s "$T/grub.before" "$R/etc/default/grub" && echo same)"
+check "a failed kernel switch keeps the boot menu" "menuentry old {}" "$(cat "$R/boot/grub/grub.cfg")"
+in_root bash "$R/usr/lib/fiordland/kernel" default > /dev/null
+check "kernel default boots the CachyOS kernel first" "GRUB_TOP_LEVEL=\"$R/boot/vmlinuz-linux-cachyos\"" "$(grep '^GRUB_TOP_LEVEL=' "$R/etc/default/grub")"
+check "kernel default rebuilds the boot menu" "menuentry x {}" "$(cat "$R/boot/grub/grub.cfg")"
+
 exit "$fails"

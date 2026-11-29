@@ -49,14 +49,20 @@ needs_root() {
 }
 
 set_first() {
+  local saved
   [ -f "$GRUB" ] || { echo "no $GRUB, is GRUB the boot loader?" >&2; exit 1; }
-  backup "$GRUB" >/dev/null
+  saved=$(backup "$GRUB")
+  [ -f "$saved" ] || { echo "couldn't back up $GRUB, nothing was changed" >&2; exit 1; }
   if [ -n "$1" ]; then
     set_conf "$GRUB" GRUB_TOP_LEVEL "\"$1\""
   else
     unset_conf "$GRUB" GRUB_TOP_LEVEL
   fi
-  grub_regen || { echo "grub-mkconfig failed, the old boot menu is still in place" >&2; exit 1; }
+  if ! grub_regen; then
+    cp -a "$saved" "$GRUB"
+    echo "grub-mkconfig failed, $GRUB and the boot menu were left as they were" >&2
+    exit 1
+  fi
 }
 
 case ${1:-} in
