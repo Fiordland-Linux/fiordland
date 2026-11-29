@@ -14,6 +14,12 @@ usage: fiordland COMMAND [ARGS]
   kernel [NAME]       show kernels, or boot linux-fiord or the default kernel
   dns [MODE]          DNS mode: tls (encrypted DNS) or default
 USAGE
+  if [ -x /usr/bin/fiordland-autoupdate ]; then
+    cat <<USAGE
+  autoupdate [on|off] weekly automatic updates (servers)
+  reinstall [prepare] reinstall from the network, no USB needed (servers)
+USAGE
+  fi
   exit "${1:-0}"
 }
 
@@ -35,6 +41,8 @@ case $cmd in
   migrate) exec /usr/bin/fiordland-migrate "$@" ;;
   kernel) exec /usr/lib/fiordland/kernel "$@" ;;
   dns) exec /usr/lib/fiordland/dns "$@" ;;
+  autoupdate) [ -x /usr/bin/fiordland-autoupdate ] || usage 2; exec /usr/bin/fiordland-autoupdate "$@" ;;
+  reinstall) [ -x /usr/bin/fiordland-reinstall ] || usage 2; exec /usr/bin/fiordland-reinstall "$@" ;;
   -h|--help|help) usage ;;
   *) usage 2 ;;
 esac

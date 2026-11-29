@@ -1,0 +1,12 @@
+[Unit]
+Description=Fiordland automatic update
+After=network-online.target
+Wants=network-online.target
+ConditionACPower=!false
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/fiordland-autoupdate run
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h

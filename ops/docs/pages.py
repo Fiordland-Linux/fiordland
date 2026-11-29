@@ -13,7 +13,7 @@ FP = "11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200"
 
 SITE_LINKS = {
     "SECURITY.md": "/security/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
-    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "crest/README.md": "/docs/crest/", "live-wallpapers.md": "/docs/live-wallpapers/",
+    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "crest/README.md": "/docs/crest/", "live-wallpapers.md": "/docs/live-wallpapers/", "server.md": "/docs/server/",
 }
 
 
@@ -321,8 +321,9 @@ DOC_META = {
     "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from CachyOS and Arch, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
     "crest": ("The crest shell", "The crest Hyprland shell: what is in it, how its colors and low end mode work, how to run it, its keyboard shortcuts and its IPC commands."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
+    "server": ("Fiordland Server", "Install Fiordland Server on a home server without a monitor, set up updates and manage it from the browser dashboard."),
 }
-DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "crest": "crest/README.md", "live-wallpapers": "docs/live-wallpapers.md"}
+DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "crest": "crest/README.md", "live-wallpapers": "docs/live-wallpapers.md", "server": "docs/server.md"}
 
 
 def first_steps():

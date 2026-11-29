@@ -1,0 +1,7 @@
+#!/bin/sh
+useradd -m -G wheel,video,input,audio,network -s /bin/bash -c "Fiordland Live" fiord
+passwd -d fiord
+chown -R fiord:fiord /home/fiord
+if [ -f /etc/nsswitch.conf ] && ! grep -q mdns_minimal /etc/nsswitch.conf; then
+  sed -i -E '0,/^(hosts:.*)\bresolve\b/s//\1mdns_minimal [NOTFOUND=return] resolve/' /etc/nsswitch.conf
+fi
