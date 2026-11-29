@@ -71,7 +71,7 @@ python3 tools/vmctl.py exec 'uname -r'
 python3 tools/vmctl.py click 800 450 type hello key ret shot screen.png
 ```
 
-`ops/stable/test.sh YYYY/MM/DD` installs into a headless VM from an Arch archive snapshot, updates, and checks that the system boots.
+`ops/stable/test.sh YYYY/MM/DD` installs into a headless VM from an Arch archive snapshot, updates, and checks that the system boots. Given a release directory built by `ops/stable/release.sh` instead of a date, it serves that release to the VM and tests the update to it. `ops/stable/README.md` covers the stable channel's security overlay and how releases are built and deployed.
 
 ## Packages
 
