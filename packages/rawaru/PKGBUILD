@@ -8,7 +8,7 @@ license=('GPL-3.0-only')
 depends=('python' 'pyside6' 'qt6-wayland' 'arch-install-scripts' 'gptfdisk' 'btrfs-progs' 'dosfstools' 'psmisc'
          'parted' 'util-linux' 'ntfs-3g' 'os-prober' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('67d7e4401910bee3911364f3a118dee1828a9c09499ace5a5db55c3bbfe63e4d')
+sha256sums=('b4a63705cbc486bf50d571e0a28bb33d9b2ac67498a67313384e8c07c79a262a')
 
 package() {
   local s="$srcdir/$pkgname-$pkgver"

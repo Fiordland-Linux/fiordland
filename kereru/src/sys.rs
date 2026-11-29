@@ -239,7 +239,9 @@ pub fn covered_in(monitors: &str, clients: &str) -> Option<Covered> {
     for c in clients.as_array()? {
         let visible = c["mapped"].as_bool() != Some(false)
             && c["hidden"].as_bool() != Some(true)
-            && c["workspace"]["id"].as_i64().is_some_and(|id| shown.contains(&id));
+            && c["workspace"]["id"]
+                .as_i64()
+                .is_some_and(|id| shown.contains(&id));
         if visible {
             out.windows = true;
             out.fullscreen |= c["fullscreen"].as_i64().unwrap_or(0) >= 2;
@@ -368,8 +370,17 @@ mod tests {
     #[test]
     fn hypr_covered_only_on_shown_workspaces() {
         let mons = r#"[{"name":"eDP-1","activeWorkspace":{"id":1},"specialWorkspace":{"id":0}},{"name":"HDMI-A-1","disabled":true,"activeWorkspace":{"id":5},"specialWorkspace":{"id":0}}]"#;
-        let c = |ws: i64, fs: i64| format!(r#"[{{"workspace":{{"id":{ws}}},"fullscreen":{fs},"hidden":false,"mapped":true}}]"#);
-        let cov = |f: bool, w: bool| Some(Covered { fullscreen: f, windows: w });
+        let c = |ws: i64, fs: i64| {
+            format!(
+                r#"[{{"workspace":{{"id":{ws}}},"fullscreen":{fs},"hidden":false,"mapped":true}}]"#
+            )
+        };
+        let cov = |f: bool, w: bool| {
+            Some(Covered {
+                fullscreen: f,
+                windows: w,
+            })
+        };
         assert_eq!(covered_in(mons, &c(1, 2)), cov(true, true));
         assert_eq!(covered_in(mons, &c(1, 1)), cov(false, true));
         assert_eq!(covered_in(mons, &c(1, 0)), cov(false, true));

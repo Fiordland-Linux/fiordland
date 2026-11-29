@@ -9,7 +9,7 @@ license=('GPL-3.0-only')
 depends=('python' 'dialog' 'arch-install-scripts' 'gptfdisk' 'btrfs-progs' 'dosfstools' 'psmisc' 'parted'
          'util-linux' 'curl' 'iproute2' 'networkmanager' 'kbd')
 source=("$_name-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('f54cd577975472739fe210e4c10546488194afb58e6f109505126af06201a6dc')
+sha256sums=('ef7051acd8c916589af090ffc8bdfeaa582d22e7d3ce0cab62f115d448a8397e')
 
 package() {
   local s="$srcdir/$_name-$pkgver"

@@ -12,7 +12,7 @@ optdepends=('flatpak: Flathub apps'
 makedepends=('cargo')
 options=('!lto' '!debug')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('cfdcd2ff23be8183a1bb024fec456e2f93fbd3af948f3e4d8a25052d8ba8c040')
+sha256sums=('7714c5941d40a2845975cc5f7daee2084a2b717cf24225bb4786615b33f050a1')
 
 prepare() {
   cd "$pkgname-$pkgver"
