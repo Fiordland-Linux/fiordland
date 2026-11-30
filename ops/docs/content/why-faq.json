@@ -14,7 +14,7 @@
    "name": "Does Fiordland use the CachyOS kernel?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Yes. The CachyOS kernel is the default, and the stock Arch kernel is always installed as a backup. In the installer you can pick the Arch kernel alone instead. linux-fiord is an optional Fiordland kernel forked from the CachyOS kernel packaging, with the BORE scheduler, a 1000 Hz timer, BBRv3 as the default congestion control and an x86-64 baseline build."
+    "text": "Yes. The CachyOS kernel is the default, and the stock Arch kernel is always installed as a backup. In the installer you can pick the Arch kernel alone instead. linux-fiord is an optional Fiordland kernel forked from the CachyOS kernel packaging, with the BORE scheduler, a 1000 Hz timer, BBRv3 as the default congestion control and an x86-64 baseline build. The installer offers it when it is in the repository, and sudo fiordland kernel fiord switches to it later."
    }
   },
   {
