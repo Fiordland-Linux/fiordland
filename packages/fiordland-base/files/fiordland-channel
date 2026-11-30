@@ -9,10 +9,13 @@ usage() {
   cat <<USAGE
 usage: fiordland-channel [stable | rolling]
 
-stable   Arch packages from a tested snapshot, moved forward every two weeks
-         after Fiordland's install, update and boot tests pass. Security fixes
-         arrive sooner. This is the default.
-rolling  Arch packages the day Arch releases them. Newer, less tested.
+stable   Arch core, extra and multilib packages pinned to one Arch Linux
+         Archive date. The date is moved forward by hand, with no fixed
+         schedule, and security fixes wait for the next move.
+rolling  Arch packages the day Arch releases them.
+
+Desktop installs start on rolling. Fiordland Server starts on stable.
+Only core, extra and multilib are pinned.
 
 Without an argument, prints the current channel: stable, rolling, or custom
 when pacman.conf has its own mirrors for the Arch repos.
