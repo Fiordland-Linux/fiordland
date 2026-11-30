@@ -1,10 +1,10 @@
 pkgname=fiordland-dashboard
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Fiordland page for the Cockpit web dashboard: updates, snapshots and reinstall"
 arch=('any')
 url='https://fiordlandlinux.org'
-license=('MIT')
+license=('GPL-3.0-only')
 depends=('cockpit' 'cockpit-storaged' 'fiordland-server' 'snapper' 'pacman-contrib')
 
 package() {

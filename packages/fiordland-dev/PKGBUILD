@@ -1,10 +1,10 @@
 pkgname=fiordland-dev
 pkgver=1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Fiordland developer packages"
 arch=('any')
 url="https://fiordlandlinux.org"
-license=('MIT')
+license=('GPL-3.0-only')
 depends=('base-devel' 'git' 'git-lfs' 'github-cli' 'openssh'
          'cmake' 'meson' 'ninja' 'clang' 'lldb' 'gdb' 'valgrind' 'strace'
          'python' 'python-pip' 'python-pipx' 'nodejs' 'npm' 'rustup' 'go' 'jdk-openjdk'

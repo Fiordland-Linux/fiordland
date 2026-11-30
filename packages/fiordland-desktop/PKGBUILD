@@ -1,10 +1,10 @@
 pkgname=fiordland-desktop
 pkgver=1.0
-pkgrel=29
+pkgrel=30
 pkgdesc="Fiordland Linux desktop defaults and branding"
 arch=('any')
 url='https://fiordlandlinux.org'
-license=('MIT')
+license=('GPL-3.0-only')
 depends=('fiordland-base' 'inter-font' 'ttf-jetbrains-mono' 'fastfetch' 'papirus-icon-theme' 'dconf' 'ttf-nerd-fonts-symbols' 'kuaka' 'weka' 'adw-gtk-theme')
 makedepends=('python' 'papirus-icon-theme')
 install=fiordland-desktop.install

@@ -1,10 +1,10 @@
 pkgname=fiordland-base
 pkgver=1.0.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
 url='https://fiordlandlinux.org'
-license=('MIT')
+license=('GPL-3.0-only')
 depends=('base' 'linux-firmware' 'btrfs-progs' 'dosfstools' 'networkmanager' 'sudo' 'zram-generator'
          'snapper' 'snap-pac' 'pacman-contrib' 'flatpak' 'tawaki' 'fiordland-keyring' 'fiordland-tune'
          'xdg-user-dirs' 'xdg-utils' 'pipewire' 'pipewire-pulse' 'wireplumber' 'ntfs-3g' 'exfatprogs'
