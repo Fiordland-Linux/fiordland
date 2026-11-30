@@ -12,7 +12,7 @@ usage: fiordland kernel [fiord | default]
 Without an argument, shows the installed kernels and which one boots first.
 fiord     install linux-fiord, Fiordland's tuned kernel, and boot it first.
           The other kernels stay in the boot menu.
-default   boot the CachyOS kernel (or Arch's) first again. linux-fiord stays
+default   boot the other installed kernel first again. linux-fiord stays
           installed; remove it with: sudo pacman -Rns linux-fiord linux-fiord-headers
 USAGE
   exit "${1:-0}"

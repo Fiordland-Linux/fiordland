@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Fiordland kernel | Fiordland Linux</title>
-<meta name="description" content="What the Fiordland kernel changes from CachyOS and Arch, why, how to switch to it and back, how to build it and how to change its behaviour at runtime.">
+<meta name="description" content="What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="https://fiordlandlinux.org/docs/kernel/">
 <meta name="theme-color" content="#1c1c1c">
@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fiordlandlinux.org/docs/kernel/">
 <meta property="og:title" content="The Fiordland kernel | Fiordland Linux">
-<meta property="og:description" content="What the Fiordland kernel changes from CachyOS and Arch, why, how to switch to it and back, how to build it and how to change its behaviour at runtime.">
+<meta property="og:description" content="What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime.">
 <meta property="og:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,7 +26,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="The Fiordland kernel | Fiordland Linux">
-<meta name="twitter:description" content="What the Fiordland kernel changes from CachyOS and Arch, why, how to switch to it and back, how to build it and how to change its behaviour at runtime.">
+<meta name="twitter:description" content="What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime.">
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -40,7 +40,7 @@
     <a class="brand" href="/" aria-label="Fiordland Linux home"><img src="/assets/brand/lockup-dark.svg" alt="Fiordland Linux" width="153" height="32"></a>
     <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
     <nav class="menu" aria-label="Main">
-      <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Fiordland<i></i></button><div class="dd-menu"><a href="/about/"><b>About</b><span>What Fiordland is and who makes it</span></a><a href="/software/"><b>Software</b><span>The parts Fiordland is made of</span></a><a href="/why/"><b>Why Fiordland</b><span>What it does differently, compared with CachyOS and Arch</span></a><a href="/low-end/"><b>Low end PCs</b><span>Fiordland on older hardware</span></a><a href="/news/"><b>News</b><span>What changed in each release</span></a></div></div>
+      <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Fiordland<i></i></button><div class="dd-menu"><a href="/about/"><b>About</b><span>What Fiordland is and who makes it</span></a><a href="/software/"><b>Software</b><span>The parts Fiordland is made of</span></a><a href="/why/"><b>Why Fiordland</b><span>What Fiordland is and does</span></a><a href="/low-end/"><b>Low end PCs</b><span>Fiordland on older hardware</span></a><a href="/news/"><b>News</b><span>What changed in each release</span></a></div></div>
       <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Download<i></i></button><div class="dd-menu"><a href="/download/"><b>Download the ISO</b><span>Latest build, checksum and requirements</span></a><a href="/mirrors/"><b>Mirrors</b><span>Servers that carry the repo and the ISOs</span></a><a href="/repo/x86_64/"><b>Package repo</b><span>Browse the signed packages</span></a></div></div>
       <div class="dd cur"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Docs<i></i></button><div class="dd-menu wide"><a href="/docs/install/"><b>Install</b><span>From a download to a working desktop</span></a><a href="/docs/first-steps/"><b>First steps</b><span>What to do after the first boot</span></a><a href="/docs/apps/"><b>Installing apps</b><span>Use tawaki for every source</span></a><a href="/docs/updates/"><b>Updates</b><span>Stay current and know what changed</span></a><a href="/docs/snapshots/"><b>Snapshots</b><span>Undo a bad update</span></a><a href="/docs/kernel/"><b>The kernel</b><span>What the Fiordland kernel sets and why</span></a><a href="/docs/crest/"><b>The crest shell</b><span>The Hyprland shell and its shortcuts</span></a><a href="/docs/live-wallpapers/"><b>Live wallpapers</b><span>Wallpaper Engine on Fiordland</span></a><a href="/docs/help/"><b>Getting help</b><span>Where to ask and what to include</span></a></div></div>
       <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Community<i></i></button><div class="dd-menu"><a href="/wiki/"><b>Wiki</b><span>Community guides and fixes</span></a><a href="https://discord.gg/gy4ANH2Q9V"><b>Discord</b><span>Chat with users and the developer</span></a><a href="https://github.com/Fiordland-Linux/fiordland"><b>GitHub</b><span>Source code and issues</span></a><a href="/contribute/"><b>Contribute</b><span>Reports, docs and code</span></a><a href="/security/"><b>Security</b><span>Report a problem, check signatures</span></a></div></div>
@@ -67,18 +67,17 @@
 <h3 id="changing-behaviour-at-runtime">Changing behaviour at runtime</h3>
 <div class="tbl"><table><thead><tr><th scope="col">What</th><th scope="col">How</th></tr></thead><tbody><tr><td>Preemption model</td><td><code>preempt=none</code>, <code>voluntary</code>, <code>full</code> or <code>lazy</code> on the kernel command line</td></tr><tr><td>BORE</td><td><code>sysctl kernel.sched_bore=0</code> to fall back to plain EEVDF</td></tr><tr><td>sched_ext schedulers</td><td>install <code>scx-scheds</code> and run one, for example <code>sudo scx_lavd</code></td></tr><tr><td>TCP congestion control</td><td><code>sysctl net.ipv4.tcp_congestion_control=cubic</code></td></tr><tr><td>Transparent huge pages</td><td><code>echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled</code></td></tr><tr><td>zswap</td><td><code>zswap.enabled=1</code> on the kernel command line</td></tr></tbody></table></div>
 <h2 id="switching-to-linux-fiord">Switching to <code>linux-fiord</code></h2>
-<p>Keep a second kernel installed (the stock Arch <code>linux</code> or <code>linux-cachyos</code>) so you can boot it if something goes wrong.</p>
-<pre><code>sudo pacman -S linux-fiord linux-fiord-headers
-sudo grub-mkconfig -o /boot/grub/grub.cfg</code></pre>
-<p>mkinitcpio builds the initramfs as part of the install. Reboot and pick <code>linux-fiord</code> under "Advanced options" in GRUB, then check with <code>uname -r</code>. To boot it by default, add <code>GRUB_TOP_LEVEL=&quot;/boot/vmlinuz-linux-fiord&quot;</code> to <code>/etc/default/grub</code> and run <code>grub-mkconfig</code> again.</p>
+<p>New installs boot <code>linux-fiord</code> already, with the stock Arch <code>linux</code> kernel as a backup entry in GRUB. On an older install, one command installs it and boots it first:</p>
+<pre><code>sudo fiordland kernel fiord</code></pre>
+<p>The other kernels stay in the boot menu under "Advanced options". Check with <code>uname -r</code> after a reboot. <code>sudo fiordland kernel default</code> boots the other kernel first again.</p>
 <h3 id="nvidia">NVIDIA</h3>
-<p>The prebuilt <code>linux-cachyos-nvidia-open</code> module only matches the CachyOS kernel. With <code>linux-fiord</code>, use the DKMS module, which builds against <code>linux-fiord-headers</code> on every kernel update:</p>
+<p>The installer sets this up for you. On <code>linux-fiord</code>, NVIDIA uses the DKMS module, which builds against <code>linux-fiord-headers</code> on every kernel update:</p>
 <pre><code>sudo pacman -S nvidia-open-dkms</code></pre>
 <p>Other DKMS modules (<code>virtualbox-host-dkms</code>, <code>zfs-dkms</code>, <code>v4l2loopback-dkms</code>) work the same way. Modules built by DKMS are not signed with the kernel's build key, so they will not load if you enable lockdown or <code>module.sig_enforce=1</code>.</p>
 <h3 id="going-back">Going back</h3>
 <pre><code>sudo pacman -Rns linux-fiord linux-fiord-headers
 sudo grub-mkconfig -o /boot/grub/grub.cfg</code></pre>
-<p>Remove <code>GRUB_TOP_LEVEL</code> from <code>/etc/default/grub</code> first if you set it.</p>
+<p>Run <code>sudo fiordland kernel default</code> first so GRUB boots the Arch kernel.</p>
 <h2 id="building">Building</h2>
 <pre><code>cd packages/linux-fiord
 gpg --import keys/pgp/*.asc
@@ -101,7 +100,7 @@ makepkg -s</code></pre>
 </section>
 <footer class="foot">
   <div class="wrap foot-grid">
-    <div class="foot-brand"><a href="/"><img src="/assets/brand/lockup-dark.svg" alt="Fiordland Linux" width="153" height="32"></a><p>A Linux distribution based on Arch, with its own installer, package manager and desktop shell.</p><a class="btn sm ghost" href="/donate/">Donate</a></div>
+    <div class="foot-brand"><a href="/"><img src="/assets/brand/lockup-dark.svg" alt="Fiordland Linux" width="153" height="32"></a><p>A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell.</p><a class="btn sm ghost" href="/donate/">Donate</a></div>
     <div><h2>Fiordland</h2><a href="/about/">About</a><a href="/software/">Software</a><a href="/why/">Why Fiordland</a><a href="/low-end/">Low end PCs</a><a href="/news/">News</a></div><div><h2>Download</h2><a href="/download/">Download the ISO</a><a href="/mirrors/">Mirrors</a><a href="/repo/x86_64/">Package repo</a></div><div><h2>Docs</h2><a href="/docs/install/">Install</a><a href="/docs/first-steps/">First steps</a><a href="/docs/apps/">Installing apps</a><a href="/docs/updates/">Updates</a><a href="/docs/snapshots/">Snapshots</a><a href="/docs/kernel/">The kernel</a><a href="/docs/crest/">The crest shell</a><a href="/docs/live-wallpapers/">Live wallpapers</a><a href="/docs/help/">Getting help</a></div><div><h2>Community</h2><a href="/wiki/">Wiki</a><a href="https://discord.gg/gy4ANH2Q9V">Discord</a><a href="https://github.com/Fiordland-Linux/fiordland">GitHub</a><a href="/contribute/">Contribute</a><a href="/security/">Security</a></div>
   </div>
   <div class="wrap foot-badge"><span class="badge88"><button type="button" class="badge88-btn" title="Copy the HTML for this button"><img src="/assets/fiordland-88x31.gif" width="88" height="31" alt="Powered by Fiordland Linux"></button><span class="badge88-msg">Use Fiordland? Click to copy our button for your site.</span></span></div>

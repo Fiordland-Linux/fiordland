@@ -3,26 +3,34 @@
  "mainEntity": [
   {
    "@type": "Question",
-   "name": "Why use Fiordland instead of CachyOS?",
+   "name": "What is Fiordland Linux?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Fiordland adds tawaki, one install command that picks the repos, Flathub or the AUR by itself, Flathub set up by the installer, system fixes that arrive with updates as one-time migrations, gaming packages installed by default, automatic tuning for low-end hardware, an optional stable channel pinned to an Arch Linux Archive date, and its own installer, update app and Hyprland shell."
+    "text": "An Arch-based desktop distribution with its own kernel (linux-fiord), installer (rawaru), package manager (tawaki), update app (kuaka), desktop switcher (weka) and Hyprland shell (crest). It takes a Btrfs snapshot before every update, ships system fixes to older installs as one-time migrations, sets up Flathub, tunes itself for weak hardware and installs gaming tools with one command."
    }
   },
   {
    "@type": "Question",
-   "name": "Does Fiordland use the CachyOS kernel?",
+   "name": "Which kernel does Fiordland use?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Yes. The CachyOS kernel is the default, and the stock Arch kernel is always installed as a backup. In the installer you can pick the Arch kernel alone instead. linux-fiord is an optional Fiordland kernel forked from the CachyOS kernel packaging, with the BORE scheduler, a 1000 Hz timer, BBRv3 as the default congestion control and an x86-64 baseline build. The installer offers it when it is in the repository, and sudo fiordland kernel fiord switches to it later."
+    "text": "New installs use linux-fiord, Fiordland's own kernel, with the BORE scheduler, a 1000 Hz timer, BBRv3 as the default congestion control and NTSYNC built in, built for the x86-64 baseline. The stock Arch kernel is always installed as a backup boot entry, and the installer can install the Arch kernel alone. linux-fiord's packaging is forked from the CachyOS kernel packaging."
    }
   },
   {
    "@type": "Question",
-   "name": "What does CachyOS do better than Fiordland?",
+   "name": "Does Fiordland come with Steam?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "CachyOS rebuilds the Arch repositories for x86-64-v3, v4 and Zen 4 CPUs and picks the right set at install, enables ananicy-cpp with a large rules set, offers more kernel variants, ships a Secure Boot signing helper and has a longer track record. Fiordland 1 is the first release out of beta."
+    "text": "The installer has a Gaming tools switch, off by default. On an installed system, sudo fiordland gaming on installs Steam, gamemode, MangoHud, gamescope, umu launcher and tuned Proton and Wine builds."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What does Fiordland not do yet?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "It uses Arch's generic x86-64 packages rather than builds for x86-64-v3, v4 or Zen 4, does not install ananicy-cpp, does not sign its boot files for Secure Boot, and has a short track record: Fiordland 1 is the first release out of beta."
    }
   },
   {

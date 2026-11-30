@@ -1,6 +1,6 @@
 pkgname=fiordland-base
 pkgver=1.0.0
-pkgrel=8
+pkgrel=9
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
 url='https://fiordlandlinux.org'
@@ -35,7 +35,7 @@ package() {
   ln -s ../fiordland-migrate.service "$pkgdir/usr/lib/systemd/system/multi-user.target.wants/fiordland-migrate.service"
   install -Dm755 "$f/fiordland-channel" "$pkgdir/usr/bin/fiordland-channel"
   install -Dm644 "$f/fiordland-stable-mirrorlist" "$pkgdir/etc/pacman.d/fiordland-stable"
-  install -Dm755 "$f/install-gaming" "$pkgdir/usr/lib/fiordland/install-gaming"
+  install -Dm755 "$f/gaming" "$pkgdir/usr/lib/fiordland/gaming"
   install -Dm755 "$f/kernel" "$pkgdir/usr/lib/fiordland/kernel"
   install -Dm755 "$f/dns" "$pkgdir/usr/lib/fiordland/dns"
   install -Dm644 "$f/lib.sh" "$pkgdir/usr/lib/fiordland/lib.sh"

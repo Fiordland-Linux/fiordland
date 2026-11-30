@@ -106,5 +106,5 @@ Older installs use systemd-boot and keep the kernel on the boot partition, so th
 4. Reboot. If a kernel update caused the problem, reinstall the kernels:
 
    ```
-   sudo pacman -S linux-cachyos linux
+   sudo pacman -S linux-fiord linux
    ```

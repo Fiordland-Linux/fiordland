@@ -5,10 +5,12 @@
   </picture>
 </p>
 
-<p align="center">Arch-based, fast and stable, with its own installer, package manager and shell.<br>
+<p align="center">Arch-based, fast and stable, with its own kernel, installer, package manager and shell.<br>
 Named after the Fiordland penguin, the tawaki.</p>
 
 <p align="center"><a href="https://fiordlandlinux.org">fiordlandlinux.org</a></p>
+
+Fiordland is a desktop you install once and keep. It boots its own kernel, `linux-fiord` (BORE, 1000 Hz, BBRv3, built for every x86-64 CPU), with the Arch kernel as a backup. Every update is preceded by a Btrfs snapshot you can boot from GRUB. Fixes to installed systems ship as one-time migrations in `fiordland-base`, so older installs catch up without a reinstall. `tawaki` installs apps from the Arch repos, Flathub or the AUR in one command, `fiordland-tune` picks lighter settings on weak hardware, systemd-oomd stops runaway apps, and `sudo fiordland gaming on` adds Steam and Proton when you want them.
 
 <p align="center">Created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord)</p>
 
@@ -31,7 +33,7 @@ Named after the Fiordland penguin, the tawaki.</p>
 |------|------------|
 | `crest/` | Fiordland's own Hyprland shell, one of the options in the installer. Bar, launcher, notifications, quick settings, lock screen, overview, settings. Plain QML on Quickshell with Material 3 Expressive shapes and glass over Hyprland's blur, no C++ plugin. `crest-greeter/` is its greetd login screen. |
 | [tawaki](https://github.com/Fiordland-Linux/tawaki) | Package manager in Rust, in its own repo. One command that picks the cleanest source: pacman, then Flathub, then AUR. |
-| [rawaru](https://github.com/Fiordland-Linux/rawaru) | Graphical installer, in its own repo (PySide6 + QML). Pick from 11 desktops and 13 window managers, with optional dotfiles (crest, Noctalia, Dux, Caelestia, end-4, HyDE, ML4W, JaKooLit, iNiR). Btrfs with snapper snapshots, zram, GRUB, GPU driver detection, CachyOS, Fiordland or Arch kernel, and a Low-end PC switch. |
+| [rawaru](https://github.com/Fiordland-Linux/rawaru) | Graphical installer, in its own repo (PySide6 + QML). Pick from 11 desktops and 13 window managers, with optional dotfiles (crest, Noctalia, Dux, Caelestia, end-4, HyDE, ML4W, JaKooLit, iNiR). Btrfs with snapper snapshots, zram, GRUB, GPU driver detection, Fiordland, Arch or CachyOS kernel, and Gaming tools and Low-end PC switches. |
 | `packages/` | PKGBUILDs for everything above (tawaki and rawaru build from their tagged GitHub releases), plus `fiordland-desktop` (theme, icons, configs, defaults). |
 | `iso/` | archiso profile for the live ISO. |
 | `web/` | The website. |
@@ -63,13 +65,13 @@ prefer_light = true
 
 ## Kernel and drivers
 
-Installs default to the [CachyOS](https://cachyos.org) kernel (`linux-cachyos`), pulled from CachyOS's baseline `[cachyos]` repo, which sits after the Arch repos so only CachyOS-only packages come from it. The stock Arch `linux` kernel stays installed as a second boot entry. Pick "Arch kernel" in the installer to skip the CachyOS kernel, or "Fiordland" for [linux-fiord](docs/kernel.md), our own kernel built for the x86-64 baseline.
+New installs default to [linux-fiord](docs/kernel.md), Fiordland's own kernel from the `[fiordland]` repo: the BORE scheduler, a 1000 Hz timer, BBRv3 and NTSYNC built in, built for the x86-64 baseline. The stock Arch `linux` kernel stays installed as a second boot entry. The installer can also install the Arch kernel alone, or the CachyOS kernel, which adds CachyOS's `[cachyos]` repo after the Arch repos.
 
-The installer detects the GPU: NVIDIA Turing and newer get `nvidia-open` (plus `linux-cachyos-nvidia-open`), older NVIDIA cards use nouveau, Intel and AMD get the matching Vulkan and VA-API drivers. Multilib is enabled for Steam and Wine.
+The installer detects the GPU: NVIDIA Turing and newer get the open NVIDIA driver (`nvidia-open-dkms` on linux-fiord), older NVIDIA cards use nouveau, Intel and AMD get the matching Vulkan and VA-API drivers. Multilib is enabled for Steam and Wine.
 
 ## Gaming
 
-Every install comes with the `fiordland-gaming` meta package: Steam, proton-cachyos, wine-cachyos, umu-launcher, protontricks, winetricks, gamemode, MangoHud and gamescope. Existing installs get it in the background after updating to fiordland-base 0.9.1. Remove it with `sudo pacman -Rns fiordland-gaming`.
+Gaming tools are opt-in. Turn on the Gaming tools switch in the installer, or run `sudo fiordland gaming on` later. It installs the `fiordland-gaming` meta package: Steam, proton-cachyos, wine-cachyos, umu-launcher, protontricks, winetricks, gamemode, MangoHud and gamescope. The Proton and Wine builds come from CachyOS's repo, which `fiordland gaming on` adds after verifying its signing key. Systems that already have the tools keep them; remove them with `sudo pacman -Rns fiordland-gaming`.
 
 ## Development
 
