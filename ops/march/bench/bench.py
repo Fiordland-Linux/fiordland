@@ -17,7 +17,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIBC = ctypes.CDLL(None, use_errno=True)
 PYPERF = ["chaos", "deltablue", "fannkuch", "float", "go", "hexiom", "json_dumps", "json_loads", "nbody",
-          "nqueens", "pickle", "raytrace", "regex_v8", "richards", "spectral_norm", "deepcopy", "xml_etree",
+          "nqueens", "raytrace", "regex_v8", "richards", "spectral_norm", "deepcopy", "xml_etree",
           "generators", "unpack_sequence"]
 
 
@@ -166,10 +166,15 @@ def counted(argv, env, cpu, capture=False):
 def openssl_rate(args, env, cpu, seconds):
     m = counted(["openssl", "speed", "-mr", "-seconds", str(seconds), "-bytes", "16384", *args], env, cpu, capture=True)
     runs = re.findall(r"^\+R(\d*):(\d+):", m["stdout"], re.M)
-    if not runs:
-        raise RuntimeError(m["stdout"][-400:])
-    count = int(runs[0][1])
-    return count / (m["cycles"] / len(runs) / 1e9)
+    if runs:
+        return int(runs[0][1]) / (m["cycles"] / len(runs) / 1e9)
+    rate = re.search(r"^\+F:\d+:[^:]+:([\d.]+)", m["stdout"], re.M)
+    if rate:
+        return float(rate.group(1)) / 16384 * seconds / (m["cycles"] / 1e9)
+    rate = re.search(r"^\+F\d+:\d+:\d+:([\d.]+)", m["stdout"], re.M)
+    if rate:
+        return float(rate.group(1)) * seconds / (m["cycles"] / 1e9)
+    raise RuntimeError(m["stdout"][-400:])
 
 
 def env_for(libdir):
@@ -251,12 +256,14 @@ def run_pyperf(levels, venv_python, cpu, out_dir, benches, rounds):
         counted(base + ["--loops", "1", "-o", tmp], env_for(levels["generic"]), cpu)
         per_loop = pyperf.Benchmark.load(tmp).get_values()[0]
         loops = max(1, round(0.5 / max(per_loop, 1e-6)))
-        argv = base + ["--loops", str(loops), "-o", os.devnull]
+        argv = base + ["--loops", str(loops), "-o", tmp]
         samples = {lv: [] for lv in levels}
         for r in range(rounds):
             order = list(levels)
             random.shuffle(order)
             for lv in order:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
                 samples[lv].append(counted(argv, env_for(levels[lv]), cpu))
         name = f"python {bm}"
         results[name] = record("python", f"user-space cycles, {loops} loops", True, samples)
