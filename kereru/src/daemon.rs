@@ -24,6 +24,7 @@ const MAX_FAILURES: u32 = 5;
 const INSTANT_CRASH: Duration = Duration::from_secs(4);
 const MAX_INSTANT: u32 = 2;
 const MENU_ITEMS: usize = 40;
+const HYPR_EVERY: Duration = Duration::from_secs(30);
 
 static QUIT: AtomicBool = AtomicBool::new(false);
 
@@ -48,6 +49,8 @@ pub fn stop_wallpaper(c: &mut Config) {
 pub enum Msg {
     Outputs(Vec<Monitor>),
     OutputsDisconnected,
+    Hypr,
+    HyprLost,
     Wake,
     Quit,
 }
@@ -528,6 +531,16 @@ fn spawn_watcher(tx: Sender<Msg>) -> bool {
         .is_ok()
 }
 
+fn spawn_hypr_watcher(tx: Sender<Msg>, pending: Arc<AtomicBool>) -> bool {
+    std::thread::Builder::new()
+        .name("kereru-hypr".into())
+        .spawn(move || {
+            sys::hypr_watch(|| pending.swap(true, Ordering::SeqCst) || tx.send(Msg::Hypr).is_ok());
+            let _ = tx.send(Msg::HyprLost);
+        })
+        .is_ok()
+}
+
 fn refresh_screens(screens: &mut Screens, tx: &Sender<Msg>) {
     match screens.refresh(Instant::now()) {
         Some(Refresh::Watch) => {
@@ -564,6 +577,7 @@ fn first_outputs(rx: &Receiver<Msg>, screens: &mut Screens) -> bool {
                 break;
             }
             Ok(Msg::Wake) => woke = true,
+            Ok(Msg::Hypr | Msg::HyprLost) => {}
             Err(_) => break,
         }
     }
@@ -648,6 +662,10 @@ pub fn run(autostart: bool) -> Result<()> {
     let mut battery = cfg.pause_on_battery && sys::on_battery();
     let mut battery_at = Instant::now();
     let hypr = sys::hyprland();
+    let hypr_pending = Arc::new(AtomicBool::new(false));
+    let mut hypr_live = hypr && spawn_hypr_watcher(tx.clone(), hypr_pending.clone());
+    let mut covered = sys::Covered::default();
+    let mut covered_at: Option<Instant> = None;
     let mut sup = Supervisor {
         start: Engine::start,
         log: engine::log_path(),
@@ -678,6 +696,8 @@ pub fn run(autostart: bool) -> Result<()> {
             Ok(Msg::Wake) => force = true,
             Ok(Msg::Outputs(fresh)) => screens.outputs(fresh),
             Ok(Msg::OutputsDisconnected) => screens.lost(Instant::now()),
+            Ok(Msg::Hypr) => {}
+            Ok(Msg::HyprLost) => hypr_live = false,
             Err(RecvTimeoutError::Timeout) => {}
         }
         let now_stamp = config::stamp();
@@ -703,11 +723,18 @@ pub fn run(autostart: bool) -> Result<()> {
             battery_at = Instant::now();
         }
 
-        let covered = if hypr && (cfg.pause_on_fullscreen || cfg.pause_on_windows) {
-            sys::hypr_covered().unwrap_or_default()
+        if hypr && (cfg.pause_on_fullscreen || cfg.pause_on_windows) {
+            let stale = hypr_pending.swap(false, Ordering::SeqCst)
+                || !hypr_live
+                || covered_at.is_none_or(|t| t.elapsed() >= HYPR_EVERY);
+            if stale {
+                covered = sys::hypr_covered().unwrap_or_default();
+                covered_at = Some(Instant::now());
+            }
         } else {
-            sys::Covered::default()
-        };
+            covered = sys::Covered::default();
+            covered_at = None;
+        }
         let fullscreen = cfg.pause_on_fullscreen && covered.fullscreen;
         let windows = cfg.pause_on_windows && covered.windows;
         let mut want = engine::plan(&cfg, &lib, monitors);

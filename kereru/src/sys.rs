@@ -200,6 +200,45 @@ fn hypr_socket() -> Option<PathBuf> {
     p.exists().then_some(p)
 }
 
+pub fn hypr_event_matters(line: &str) -> bool {
+    let name = line.split_once(">>").map_or(line, |(n, _)| n);
+    !matches!(
+        name,
+        "activewindow"
+            | "activewindowv2"
+            | "windowtitle"
+            | "windowtitlev2"
+            | "activelayout"
+            | "submap"
+            | "screencast"
+            | "bell"
+            | "urgent"
+            | "pin"
+            | "lockgroups"
+            | "ignoregrouplock"
+            | ""
+    )
+}
+
+pub fn hypr_watch(mut changed: impl FnMut() -> bool) {
+    use std::io::BufRead;
+    let Some(dir) = hypr_socket().and_then(|p| p.parent().map(Path::to_path_buf)) else {
+        return;
+    };
+    let Ok(s) = std::os::unix::net::UnixStream::connect(dir.join(".socket2.sock")) else {
+        return;
+    };
+    for line in std::io::BufReader::new(s).split(b'\n') {
+        let Ok(line) = line else { return };
+        if line.len() > 64 << 10 {
+            continue;
+        }
+        if hypr_event_matters(&String::from_utf8_lossy(&line)) && !changed() {
+            return;
+        }
+    }
+}
+
 pub fn hyprland() -> bool {
     hypr_socket().is_some()
 }
@@ -366,6 +405,32 @@ pub fn clean_text(s: &str, max: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn hypr_events_that_cannot_change_coverage_are_ignored() {
+        for l in [
+            "activewindow>>kitty,~",
+            "activewindowv2>>55aa",
+            "windowtitlev2>>55aa,vim",
+            "activelayout>>kb,us",
+            "",
+        ] {
+            assert!(!hypr_event_matters(l), "{l}");
+        }
+        for l in [
+            "workspace>>2",
+            "fullscreen>>1",
+            "openwindow>>55aa,1,kitty,~",
+            "closewindow>>55aa",
+            "movewindowv2>>55aa,2,2",
+            "activespecial>>special:term,DP-1",
+            "monitorremoved>>HDMI-A-1",
+            "minimized>>55aa,1",
+            "configreloaded>>",
+        ] {
+            assert!(hypr_event_matters(l), "{l}");
+        }
+    }
 
     #[test]
     fn hypr_covered_only_on_shown_workspaces() {
