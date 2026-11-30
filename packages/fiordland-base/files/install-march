@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -uo pipefail
+CONF=/etc/pacman.conf
+STATE=/var/lib/fiordland/migrations
+SETTING=/etc/fiordland/march
+LOG=/var/log/fiordland-migrate.log
+. /usr/lib/fiordland/lib.sh
+exec >>"$LOG" 2>&1
+
+retry() {
+  sed -i '/^0011-march$/d' "$STATE" 2>/dev/null
+  echo "$(date -Is) optimized libraries not installed: $1. Retrying on the next update."
+  exit 1
+}
+
+[ "$(head -n1 "$SETTING" 2>/dev/null)" = off ] && exit 0
+level=$(march_level)
+[ "$level" -ge 3 ] || exit 0
+for _ in $(seq 240); do
+  [ -e /var/lib/pacman/db.lck ] || break
+  sleep 5
+done
+[ -e /var/lib/pacman/db.lck ] && retry "pacman stayed busy"
+
+add_march_repo "$CONF"
+mkdir -p "${SETTING%/*}"
+echo "v$level" > "$SETTING"
+pkgs=(fiordland-march-v3)
+[ "$level" -ge 4 ] && pkgs+=(fiordland-march-v4)
+pacman -Sy --noconfirm || retry "could not sync"
+pacman -Su --noconfirm --needed "${pkgs[@]}" || retry "pacman failed"
+echo "$(date -Is) optimized libraries for x86-64-v$level installed: ${pkgs[*]}"

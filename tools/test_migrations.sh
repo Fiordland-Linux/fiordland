@@ -66,6 +66,86 @@ printf 'NUMBER_LIMIT="25"\n' > "$snap"
 bash "$T/0008.sh"
 check "snapper cleanup keeps a custom limit" 'NUMBER_LIMIT="25"' "$(grep '^NUMBER_LIMIT=' "$snap")"
 
+cat > "$T/ldso" <<'SHIM'
+#!/usr/bin/env bash
+[ "$1" = --help ] || exit 1
+for l in 4 3 2; do
+  if [ "$l" -le "$FAKE_LEVEL" ]; then echo "  x86-64-v$l (supported, searched)"; else echo "  x86-64-v$l"; fi
+done
+SHIM
+chmod +x "$T/ldso"
+export LDSO=$T/ldso
+check "march_level reads ld.so" 4 "$(FAKE_LEVEL=4 march_level)"
+check "march_level on a v2 CPU" 2 "$(FAKE_LEVEL=2 march_level)"
+check "march_level without ld.so" 1 "$(LDSO=/nonexistent march_level)"
+
+pc=$T/pacman.conf
+cat > "$pc" <<'CONF'
+[options]
+Architecture = auto
+
+[fiordland]
+SigLevel = Required
+Server = https://fiordlandlinux.org/repo/$arch
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+CONF
+add_march_repo "$pc"
+add_march_repo "$pc"
+check "march repo goes right after [fiordland]" '[fiordland]
+[fiordland-march]
+[core]' "$(grep '^\[' "$pc" | tail -3)"
+check "march repo is added once" 1 "$(grep -c '^\[fiordland-march\]' "$pc")"
+check "march repo requires signatures" 'SigLevel = Required' "$(sed -n '/^\[fiordland-march\]/{n;p}' "$pc")"
+check "march repo server" "Server = https://fiordlandlinux.org/march/\$arch" "$(grep 'march/' "$pc")"
+printf '[options]\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n' > "$pc"
+add_march_repo "$pc"
+check "without [fiordland] the march repo goes before [core]" '[fiordland-march]
+[core]' "$(grep '^\[' "$pc" | tail -2)"
+
+mkdir -p "$T/bin" "$T/etc"
+cat > "$T/bin/stub" <<'SHIM'
+#!/usr/bin/env bash
+echo "$(basename "$0") $*" >> "$CALLS"
+[ "$(basename "$0") $1" != "pacman -Q" ] || [ -n "${HAVE_MARCH:-}" ]
+SHIM
+export CALLS=$T/calls
+chmod +x "$T/bin/stub"
+for c in pacman systemd-run systemctl; do ln -sf stub "$T/bin/$c"; done
+sed -e "s#/etc/fiordland/march#$T/etc/march#" -e "s#^\. /usr/lib/fiordland/lib.sh#. $files/lib.sh#" \
+  -e 's#^booted || exit 0#true#' "$files/migrations/0011-march.sh" > "$T/0011.sh"
+run11() { : > "$T/calls"; PATH=$T/bin:$PATH bash "$T/0011.sh"; grep -c '^systemd-run' "$T/calls" || true; }
+check "0011 schedules the installer on a v3 CPU" 1 "$(FAKE_LEVEL=3 run11)"
+check "0011 skips a v2 CPU" 0 "$(FAKE_LEVEL=2 run11)"
+check "0011 skips when already installed" 0 "$(FAKE_LEVEL=4 HAVE_MARCH=1 run11)"
+echo off > "$T/etc/march"
+check "0011 respects off" 0 "$(FAKE_LEVEL=4 run11)"
+rm "$T/etc/march"
+
+pc=$T/pacman.conf
+printf '[options]\n\n[fiordland]\nServer = x\n\n[core]\nInclude = y\n' > "$pc"
+printf '0010-record-channel\n0011-march\n' > "$T/mstate"
+sed -e "s#^CONF=.*#CONF=$pc#" -e "s#^STATE=.*#STATE=$T/mstate#" -e "s#^SETTING=.*#SETTING=$T/etc/march#" \
+  -e "s#^LOG=.*#LOG=$T/march.log#" -e "s#^\. /usr/lib/fiordland/lib.sh#. $files/lib.sh#" \
+  -e "s#/var/lib/pacman/db.lck#$T/db.lck#g" "$files/install-march" > "$T/install-march"
+: > "$T/calls"
+FAKE_LEVEL=4 PATH=$T/bin:$PATH bash "$T/install-march"
+check "install-march syncs and installs v3 and v4" 'pacman -Sy --noconfirm
+pacman -Su --noconfirm --needed fiordland-march-v3 fiordland-march-v4' "$(cat "$T/calls")"
+check "install-march records the level" v4 "$(cat "$T/etc/march")"
+check "install-march adds the repo" 1 "$(grep -c '^\[fiordland-march\]' "$pc")"
+: > "$T/calls"
+FAKE_LEVEL=3 PATH=$T/bin:$PATH bash "$T/install-march"
+check "install-march on a v3 CPU installs only v3" 'pacman -Su --noconfirm --needed fiordland-march-v3' "$(tail -1 "$T/calls")"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$T/bin/pacman"
+chmod +x "$T/bin/pacman"
+rc=0
+FAKE_LEVEL=3 PATH=$T/bin:$PATH bash "$T/install-march" || rc=$?
+check "install-march failure exits 1" 1 "$rc"
+check "install-march failure lets 0011 run again" 0010-record-channel "$(cat "$T/mstate")"
+ln -sf stub "$T/bin/pacman"
+
 for f in "$files"/migrations/*.sh; do
   if bash -n "$f"; then echo "ok   syntax $(basename "$f")"; else echo "FAIL syntax $f"; fails=1; fi
 done

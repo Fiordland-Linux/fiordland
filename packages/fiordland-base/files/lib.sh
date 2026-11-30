@@ -92,3 +92,28 @@ apply_default_channel() {
     echo "channel: no channel was recorded and the Arch repos were on $now, switched to stable, the default. To go back: fiordland-channel rolling"
   fi
 }
+
+march_level() {
+  local out n=1 l
+  out=$("${LDSO:-/usr/lib/ld-linux-x86-64.so.2}" --help 2>/dev/null) || { echo 1; return; }
+  for l in 2 3 4; do
+    grep -q "x86-64-v$l (supported" <<< "$out" && n=$l
+  done
+  echo "$n"
+}
+
+add_march_repo() {
+  local conf=$1 tmp
+  grep -q '^\[fiordland-march\]' "$conf" && return 0
+  tmp=$(mktemp "$conf.XXXXXX")
+  awk '
+    function emit() { print "[fiordland-march]"; print "SigLevel = Required"; print "Server = https://fiordlandlinux.org/march/$arch"; print ""; done = 1 }
+    /^\[/ && infiord && !done { emit() }
+    /^\[/ { infiord = ($0 == "[fiordland]") }
+    /^\[(core|core-testing)\]$/ && !done { emit() }
+    { print }
+    END { if (!done) { print ""; emit() } }
+  ' "$conf" > "$tmp"
+  chmod --reference="$conf" "$tmp"
+  mv -f "$tmp" "$conf"
+}
