@@ -254,10 +254,6 @@ def sonames(pkgs):
     return out
 
 
-def declares_sonames(p):
-    return any(".so" in parse_dep(d)[0] for d in p.list("DEPENDS"))
-
-
 def short_version(v):
     ver = _evr(v)[1]
     parts = re.findall(r"\d+", ver)
@@ -383,10 +379,14 @@ def resolve(snap, src, requested, max_bases=200, log=None):
                         grew |= add(pick.base, f"{n} needs {d}")
                         continue
                     for q in sats:
-                        if q.origin == "base" and (q.name == dn or ".so" in dn) and newer(q):
-                            added = soname_change(q.base)[1]
-                            if added:
-                                grew |= add(q.base, f"{n} was built against {q.base} {src.base_version(q.base)}, which adds {sorted(added)[0]}")
+                        if q.origin != "base" or not newer(q) or not (q.name == dn or ".so" in dn or len(sats) == 1):
+                            continue
+                        added = soname_change(q.base)[1]
+                        tv = src.base_version(q.base)
+                        if added:
+                            grew |= add(q.base, f"{n} was built against {q.base} {tv}, which adds {sorted(added)[0]}")
+                        elif q.libs:
+                            grew |= add(q.base, f"{n} was built against {q.base} {tv}, base has {q.version}")
         return grew
 
     def broken(m, idx):
@@ -420,9 +420,10 @@ def resolve(snap, src, requested, max_bases=200, log=None):
             if not gone_libs:
                 continue
             lib = sorted(gone_libs)[0]
-            for n in sorted(p.name for p in old):
+            keys = sorted({p.name for p in old} | {parse_dep(x)[0] for p in old for x in p.list("PROVIDES")})
+            for n in keys:
                 for q in revdeps.get(n, []):
-                    if q.base != b and m.get(q.name) is q and not declares_sonames(q):
+                    if q.base != b and m.get(q.name) is q:
                         grew |= pull(q, f"{q.name} links {b}, whose {lib} is gone in {tv}")
         return grew
 
@@ -584,8 +585,12 @@ def load_tracker(spec):
         return []
     if re.match(r"^https?://", spec):
         with urllib.request.urlopen(spec, timeout=60) as r:
-            return json.load(r)
-    return json.loads(Path(spec).read_text())
+            data = json.load(r)
+    else:
+        data = json.loads(Path(spec).read_text())
+    if not isinstance(data, list) or not all(isinstance(x, dict) for x in data):
+        raise ValueError("not a list of advisories")
+    return data
 
 
 def candidates(snap, src, globs, tracker):
@@ -692,6 +697,8 @@ def check_release(root, prev=None, allow_downgrade=()):
     for n, p in pkgs.items():
         if not NAME_RE.match(n) or "/" in p.filename or not p.filename.startswith(p.entry + "-"):
             problems.append(f"{n}: unexpected filename {p.filename}")
+        if not p.list("PGPSIG"):
+            problems.append(f"{n}: no packager signature in the db entry")
     srcset = {n for n, v in man["packages"].items() if v.get("from") == "source"}
     for n in srcset:
         if n not in pkgs or pkgs[n].version != man["packages"][n]["version"]:
@@ -726,7 +733,12 @@ def cmd_propose(a):
         raise Refused("no source date, pass --source")
     a.no_files = True
     snap, src = load_pair(a, chan)
-    found = candidates(snap, src, read_globs(a.always), load_tracker(a.tracker))
+    try:
+        tracker = load_tracker(a.tracker)
+    except (OSError, ValueError) as e:
+        print(f"warning: security tracker {a.tracker} unavailable ({e}), using the always-security list only", file=sys.stderr)
+        tracker = []
+    found = candidates(snap, src, read_globs(a.always), tracker)
     ov = read_overrides(a.overrides)
     new = {b: r for b, r in found.items() if b not in ov}
     for b, r in sorted(found.items()):
@@ -839,6 +851,11 @@ def cmd_check(a):
     print(f"{a.release}: ok, base {man['base']}, {len(man['overrides'])} pkgbases from {man['source']}")
 
 
+def cmd_same(a):
+    files = [json.loads((Path(r) / "manifest.json").read_text())["files"] for r in (a.a, a.b)]
+    sys.exit(0 if files[0] == files[1] else 1)
+
+
 def cmd_prune(a):
     chan = read_channel(a.channel)
     if not DATE_RE.match(a.new_base):
@@ -897,6 +914,10 @@ def main(argv=None):
     s.add_argument("--prev")
     s.add_argument("--allow-downgrade", action="append")
     s.set_defaults(fn=cmd_check)
+    s = sub.add_parser("same")
+    s.add_argument("a")
+    s.add_argument("b")
+    s.set_defaults(fn=cmd_same)
     s = sub.add_parser("prune")
     s.add_argument("new_base")
     s.set_defaults(fn=cmd_prune)

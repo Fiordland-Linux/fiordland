@@ -16,7 +16,7 @@ import stablectl as sc
 
 
 def desc(name, version, base=None, repo_arch="x86_64", **lists):
-    out = {"FILENAME": [f"{name}-{version}-{repo_arch}.pkg.tar.zst"], "NAME": [name], "BASE": [base or name], "VERSION": [version], "ARCH": [repo_arch]}
+    out = {"FILENAME": [f"{name}-{version}-{repo_arch}.pkg.tar.zst"], "NAME": [name], "BASE": [base or name], "VERSION": [version], "ARCH": [repo_arch], "PGPSIG": ["iQ=="]}
     for k, v in lists.items():
         out[k.upper()] = v
     return "".join(f"%{k}%\n" + "".join(x + "\n" for x in v) + "\n" for k, v in out.items()).encode()
@@ -154,12 +154,48 @@ def test_soname_bump_pulls_rebuilds(tmp_path):
     assert "overlay changed" in chosen["newstyle"]
 
 
-def test_minor_lib_update_not_pulled(tmp_path):
-    base = {"core": [pkg("glib2", "2.88.0-1", files=["usr/lib/libglib-2.0.so.0", "usr/lib/libglib-2.0.so.0.8800.0"]), pkg("app", "1-1", depends=["glib2"])]}
-    source = {"core": [pkg("glib2", "2.88.1-1", files=["usr/lib/libglib-2.0.so.0", "usr/lib/libglib-2.0.so.0.8801.0"]), pkg("app", "2-1", depends=["glib2"])]}
+def test_newer_library_dep_is_pulled(tmp_path):
+    base = {"core": [pkg("glib2", "2.88.0-1", files=["usr/lib/libglib-2.0.so.0", "usr/lib/libglib-2.0.so.0.8800.0"]), pkg("app", "1-1", depends=["glib2"]),
+                     pkg("tzdata", "1-1"), pkg("other", "1-1", depends=["glib2"])]}
+    source = {"core": [pkg("glib2", "2.88.1-1", files=["usr/lib/libglib-2.0.so.0", "usr/lib/libglib-2.0.so.0.8801.0"]), pkg("app", "2-1", depends=["glib2", "tzdata"]),
+                       pkg("tzdata", "2-1"), pkg("other", "2-1", depends=["glib2"])]}
+    s, t = snaps(tmp_path, base, source)
+    chosen, m = sc.resolve(s, t, ["app"])
+    assert set(chosen) == {"app", "glib2"}
+    assert "built against glib2 2.88.1-1, base has 2.88.0-1" in chosen["glib2"]
+    assert m["tzdata"].origin == "base" and m["other"].origin == "base"
+
+
+def test_newer_library_via_soname_dep_is_pulled(tmp_path):
+    base = {"core": [pkg("zstd", "1.5-1", files=["usr/lib/libzstd.so.1", "usr/lib/libzstd.so.1.5.7"], provides=["libzstd.so=1-64"]), pkg("ff", "1-1", depends=["libzstd.so=1-64"])]}
+    source = {"core": [pkg("zstd", "1.6-1", files=["usr/lib/libzstd.so.1", "usr/lib/libzstd.so.1.6.0"], provides=["libzstd.so=1-64"]), pkg("ff", "2-1", depends=["libzstd.so=1-64"])]}
+    s, t = snaps(tmp_path, base, source)
+    chosen, _ = sc.resolve(s, t, ["ff"])
+    assert set(chosen) == {"ff", "zstd"}
+
+
+def test_soname_bump_reaches_revdeps_that_declare_other_sonames(tmp_path):
+    base = {"extra": [pkg("libjxl", "0.12-1", files=["usr/lib/libjxl.so.0.12"]),
+                      pkg("viewer", "1-1", depends=["libjxl", "libc.so=6-64"]),
+                      pkg("ffmpeg", "1-1", depends=["libjxl"]), pkg("glibc", "1-1", provides=["libc.so=6-64"])]}
+    source = {"extra": [pkg("libjxl", "0.13-1", files=["usr/lib/libjxl.so.0.13"]),
+                        pkg("viewer", "1-2", depends=["libjxl", "libc.so=6-64"]),
+                        pkg("ffmpeg", "2-1", depends=["libjxl"]), pkg("glibc", "1-1", provides=["libc.so=6-64"])]}
+    s, t = snaps(tmp_path, base, source)
+    chosen, _ = sc.resolve(s, t, ["ffmpeg"])
+    assert set(chosen) == {"ffmpeg", "libjxl", "viewer"}
+    assert "libjxl.so.0.12 is gone" in chosen["viewer"]
+
+
+def test_soname_bump_reaches_revdeps_through_provides(tmp_path):
+    base = {"extra": [pkg("mesa", "1-1", files=["usr/lib/libgbm.so.1"], provides=["libgbm"]),
+                      pkg("compositor", "1-1", depends=["libgbm"]), pkg("app", "1-1", depends=["mesa"])]}
+    source = {"extra": [pkg("mesa", "2-1", files=["usr/lib/libgbm.so.2"], provides=["libgbm"]),
+                        pkg("compositor", "1-2", depends=["libgbm"]), pkg("app", "2-1", depends=["mesa"])]}
     s, t = snaps(tmp_path, base, source)
     chosen, _ = sc.resolve(s, t, ["app"])
-    assert chosen == {"app": "requested"}
+    assert set(chosen) == {"app", "mesa", "compositor"}
+    assert "links mesa" in chosen["compositor"]
 
 
 def test_moved_package(tmp_path):
@@ -247,6 +283,37 @@ def test_build_is_deterministic(tmp_path):
         assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes()
 
 
+def test_check_requires_packager_signatures(tmp_path):
+    args, _, _ = fixture_cache(tmp_path)
+    sc.main(args + ["build", "--out", str(tmp_path / "r")])
+    db = tmp_path / "r" / "core.db"
+    buf = io.BytesIO()
+    with tarfile.open(db) as src, tarfile.open(fileobj=buf, mode="w:gz") as out:
+        for m in src:
+            data = src.extractfile(m).read() if m.isfile() else None
+            if data is not None and m.name == "linux-2-1/desc":
+                data = data.replace(b"%PGPSIG%\niQ==\n\n", b"")
+                m.size = len(data)
+            out.addfile(m, io.BytesIO(data) if data is not None else None)
+    db.write_bytes(buf.getvalue())
+    problems, _ = sc.check_release(tmp_path / "r")
+    assert "linux: no packager signature in the db entry" in problems
+
+
+def test_same(tmp_path):
+    args, _, ov = fixture_cache(tmp_path)
+    sc.main(args + ["build", "--out", str(tmp_path / "a")])
+    sc.main(args + ["build", "--out", str(tmp_path / "b")])
+    with pytest.raises(SystemExit) as e:
+        sc.main(args + ["same", str(tmp_path / "a"), str(tmp_path / "b")])
+    assert e.value.code == 0
+    ov.write_text("linux\t2026-11-29\talways-security\n")
+    sc.main(args + ["build", "--out", str(tmp_path / "c")])
+    with pytest.raises(SystemExit) as e:
+        sc.main(args + ["same", str(tmp_path / "a"), str(tmp_path / "c")])
+    assert e.value.code == 1
+
+
 def test_check_detects_tamper(tmp_path):
     args, _, _ = fixture_cache(tmp_path)
     sc.main(args + ["build", "--out", str(tmp_path / "r")])
@@ -297,6 +364,19 @@ def test_propose(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "new\tlinux\talways-security" in out and "new\tff\ttracker AVG-1" in out
     assert set(sc.read_overrides(ov)) == {"ff", "linux"}
+
+
+def test_propose_without_tracker(tmp_path, capsys):
+    args, chan, ov = fixture_cache(tmp_path)
+    ov.write_text("")
+    g = tmp_path / "globs"
+    g.write_text("linux\n")
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}")
+    for spec in (str(tmp_path / "missing.json"), str(bad), "http://127.0.0.1:9/all.json"):
+        sc.main(args + ["propose", "--always", str(g), "--tracker", spec])
+        cap = capsys.readouterr()
+        assert "unavailable" in cap.err and "new\tlinux" in cap.out
 
 
 def test_issuer():
