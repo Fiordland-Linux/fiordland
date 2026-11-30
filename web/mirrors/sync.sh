@@ -14,6 +14,18 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 curl -fsS --retry 3 --max-time 60 "$SRC/mirrors/manifest.txt" -o "$work/manifest"
 
+want=""
+if [ "$SKIP_ISO" != 1 ] && meta=$(grep -E '^[0-9a-f]{64} [0-9]+ iso/latest\.json$' "$work/manifest"); then
+  curl -fsS --retry 3 --max-time 60 "$SRC/iso/latest.json" -o "$work/latest.json"
+  if [ "$(sha256sum "$work/latest.json" | cut -d' ' -f1)" = "${meta%% *}" ]; then
+    want=$(sed -n 's/.*"file": *"\([^"]*\)".*/\1/p' "$work/latest.json")
+    [[ "$want" =~ ^[A-Za-z0-9._+-]+\.iso$ ]] || want=""
+  fi
+  [ -n "$want" ] || { echo "latest.json changed during sync or is invalid, try again later" >&2; exit 1; }
+fi
+awk -v want="iso/$want" '$3 !~ /^iso\/.*\.iso$/ || $3 == want' "$work/manifest" > "$work/filtered"
+mv "$work/filtered" "$work/manifest"
+
 cache="$DEST/.verified"
 mkdir -p "$cache"
 valid='^(repo/x86_64/[A-Za-z0-9._+@:-]+|repo/lastupdate|iso/[A-Za-z0-9._+-]+)$'
@@ -81,6 +93,11 @@ pass last
 awk '{print $3}' "$work/manifest" | sort > "$work/keep"
 for dir in repo/x86_64 iso; do
   find "$DEST/$dir" -maxdepth 1 -type f ! -name '*.part' -printf "$dir/%f\n" | sort > "$work/have"
+  find "$DEST/$dir" -maxdepth 1 -type f -name '*.part' -printf "$dir/%f\n" | while read -r part; do
+    grep -qxF "${part%.part}" "$work/keep" && continue
+    echo "removing $part"
+    rm -f "$DEST/$part"
+  done
   comm -13 "$work/keep" "$work/have" | while read -r stale; do
     [ "$SKIP_ISO" = 1 ] && [[ "$stale" == iso/* ]] && continue
     echo "removing $stale"
