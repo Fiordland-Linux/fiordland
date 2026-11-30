@@ -1,6 +1,6 @@
 # Signing key
 
-Every package, the `[fiordland]` database and the checksum file of each ISO are signed by:
+Every package, the `[fiordland]` database (and `[fiordland-testing]`, see [testing-repo.md](testing-repo.md)) and the checksum file of each ISO are signed by:
 
 ```
 Fiordland Build Key <build@fiordland.apollo44.lat>
