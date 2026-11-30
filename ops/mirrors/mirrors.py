@@ -8,6 +8,7 @@ import tarfile
 import tempfile
 import time
 import urllib.request
+import zlib
 from pathlib import Path
 
 ROOT = Path(os.environ.get("FIORDLAND_ROOT", "/srv/fiordland"))
@@ -107,8 +108,6 @@ def probe(url):
             content[filename] = get(base + "/repo/x86_64/" + filename, limit, deadline)
             if not content[filename]:
                 return {"ok": False, "error": filename + " is empty"}
-        if not has_entries(content["fiordland.db"]):
-            return {"ok": False, "error": "fiordland.db has no packages"}
         with tempfile.TemporaryDirectory() as tmp:
             for filename, data in content.items():
                 (Path(tmp) / filename).write_bytes(data)
@@ -116,8 +115,10 @@ def probe(url):
                                     cwd=tmp, capture_output=True, timeout=10)
         if verify.returncode:
             return {"ok": False, "error": "fiordland.db signature does not verify"}
+        if not has_entries(content["fiordland.db"]):
+            return {"ok": False, "error": "fiordland.db has no packages"}
         return {"ok": True, "updated": int(body), "ms": int((time.monotonic() - started) * 1000)}
-    except (OSError, ValueError, EOFError, tarfile.TarError, subprocess.TimeoutExpired) as error:
+    except (OSError, ValueError, EOFError, tarfile.TarError, zlib.error, subprocess.TimeoutExpired) as error:
         return {"ok": False, "error": type(error).__name__}
 
 

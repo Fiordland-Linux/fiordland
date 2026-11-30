@@ -7,6 +7,7 @@ import subprocess
 import tarfile
 import threading
 import time
+import zlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -135,6 +136,36 @@ def test_database_without_packages_or_not_an_archive_is_not_healthy(tmp_path, si
     other.mkdir()
     mirror(other, signer, db=b"not a tarball")
     assert run(other, probe[0])["ok"] is False
+
+
+def corrupt_database():
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, format=tarfile.GNU_FORMAT, mode="w") as archive:
+        for i in range(2):
+            data = b"%FILES%\n" * 32768
+            info = tarfile.TarInfo(f"pkg{i}-1.0-1/files")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    deflate = zlib.compressobj(9, zlib.DEFLATED, -15)
+    body = deflate.compress(buffer.getvalue()[:512 + (8 << 15)]) + deflate.flush(zlib.Z_SYNC_FLUSH)
+    return b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff" + body + b"\xff\xff\xff\xff"
+
+
+def test_unsigned_corrupt_database_is_rejected_without_parsing(tmp_path, signer, probe):
+    mirror(tmp_path, signer)
+    (tmp_path / "repo/x86_64/fiordland.db.tar.gz").write_bytes(corrupt_database())
+    module = probe[1]
+    parsed = []
+    original = module.has_entries
+    module.has_entries = lambda content: parsed.append(1) or original(content)
+    result = run(tmp_path, probe[0])
+    assert result == {"ok": False, "error": "fiordland.db signature does not verify"}
+    assert parsed == []
+
+
+def test_signed_corrupt_database_is_not_healthy(tmp_path, signer, probe):
+    mirror(tmp_path, signer, db=corrupt_database())
+    assert run(tmp_path, probe[0])["ok"] is False
 
 
 def test_stalled_response_hits_the_deadline(tmp_path, signer, probe):
