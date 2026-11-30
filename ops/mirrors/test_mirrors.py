@@ -218,6 +218,7 @@ def test_publisher_lists_aliases_and_signatures(tmp_path):
 def test_check_leaves_unhealthy_mirror_out_of_the_mirrorlist(tmp_path, signer):
     module = load()
     module.OUT = tmp_path
+    module.STATE = tmp_path / "state" / "hashes.json"
     (tmp_path / "mirrors.json").write_text(json.dumps({"mirrors": [
         {"url": "https://good.example", "primary": True}, {"url": "https://bad.example"}]}))
     now = int(time.time())
@@ -225,3 +226,49 @@ def test_check_leaves_unhealthy_mirror_out_of_the_mirrorlist(tmp_path, signer):
     module.check(now)
     assert (tmp_path / "mirrorlist").read_text() == "Server = https://good.example/repo/$arch\n"
     assert json.loads((tmp_path / "status.json").read_text())["mirrors"]["https://bad.example"]["ok"] is False
+
+
+def run_check(module, tmp_path, newest, now, updated, monkeypatch):
+    module.OUT = tmp_path
+    module.STATE = tmp_path / "state" / "hashes.json"
+    (tmp_path / "mirrors.json").write_text(json.dumps({"mirrors": [{"url": "https://m.example"}]}))
+    module.probe = lambda url: {"ok": True, "updated": updated, "ms": 5}
+    monkeypatch.setattr(module.time, "time", lambda: now)
+    module.check(newest)
+    return json.loads((tmp_path / "status.json").read_text())["mirrors"]["https://m.example"]
+
+
+def test_mirror_behind_a_fresh_update_stays_healthy(tmp_path, monkeypatch):
+    module = load()
+    old, new, now = 1_000_000, 1_900_000, 2_000_000
+    status = run_check(module, tmp_path, new, now, old, monkeypatch)
+    assert status["ok"] is True and status["lag"] == 0
+    status = run_check(module, tmp_path, new, now + 3600, old, monkeypatch)
+    assert status["ok"] is True and status["lag"] == 3600
+
+
+def test_mirror_behind_for_longer_than_max_lag_is_down(tmp_path, monkeypatch):
+    module = load()
+    old, new, now = 1_000_000, 1_900_000, 2_000_000
+    run_check(module, tmp_path, new, now, old, monkeypatch)
+    status = run_check(module, tmp_path, new, now + module.MAX_LAG + 1, old, monkeypatch)
+    assert status["ok"] is False and status["lag"] == module.MAX_LAG + 1
+    assert (tmp_path / "mirrorlist").read_text() == ""
+
+
+def test_lag_counts_from_the_first_version_the_mirror_missed(tmp_path, monkeypatch):
+    module = load()
+    old, mid, new, now = 1_000_000, 1_500_000, 1_900_000, 2_000_000
+    run_check(module, tmp_path, mid, now, old, monkeypatch)
+    status = run_check(module, tmp_path, new, now + module.MAX_LAG + 1, old, monkeypatch)
+    assert status["ok"] is False
+    status = run_check(module, tmp_path, new, now + module.MAX_LAG + 2, mid, monkeypatch)
+    assert status["ok"] is True and status["lag"] == 1
+
+
+def test_synced_mirror_has_no_lag_and_bad_state_is_ignored(tmp_path, monkeypatch):
+    module = load()
+    (tmp_path / "state").mkdir()
+    (tmp_path / "state" / "versions.json").write_text("not json")
+    status = run_check(module, tmp_path, 1_900_000, 2_000_000, 1_900_000, monkeypatch)
+    assert status["ok"] is True and status["lag"] == 0
