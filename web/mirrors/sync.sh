@@ -48,7 +48,7 @@ fetch() {
   local sum="$1" size="$2" rel="$3" target="$DEST/$3"
   local stamp="$cache/${rel//\//_}" identity
   if [[ ! -L $target ]] && [ -f "$target" ] && [ "$(stat -c %s "$target")" = "$size" ]; then
-    identity=$(stat -c '%d %i %s %Y %Z' "$target")
+    identity=$(stat -c '%d %i %s %.9Y %.9Z' "$target")
     if [[ -f $stamp && $(<"$stamp") == "$sum $identity" ]] && verified_recently "$stamp" "$rel"; then
       return 0
     fi
@@ -60,7 +60,7 @@ fetch() {
   echo "fetching $rel"
   download "$sum" "$rel" || return 1
   mv -T "$target.part" "$target"
-  printf '%s %s\n' "$sum" "$(stat -c '%d %i %s %Y %Z' "$target")" > "$stamp"
+  printf '%s %s\n' "$sum" "$(stat -c '%d %i %s %.9Y %.9Z' "$target")" > "$stamp"
 }
 
 pass() {

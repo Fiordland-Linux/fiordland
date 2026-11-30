@@ -63,9 +63,17 @@ sync "$T/dest"
 direct=$(grep -c "$T/dest" "$T/hashes" || true)
 [ "$direct" = 0 ] || fail "unchanged files were rehashed on a second run ($direct)"
 
-printf 'BADISO22' > "$T/dest/iso/f.iso"
+same=0
+for _ in $(seq 10); do
+  printf 'short' > "$T/dest/iso/f.iso"
+  sync "$T/dest"
+  before=$(stat -c %Z "$T/dest/iso/f.iso")
+  printf 'BADISO22' > "$T/dest/iso/f.iso"
+  [ "$(stat -c %Z "$T/dest/iso/f.iso")" = "$before" ] && { same=1; break; }
+done
+[ "$same" = 1 ] || fail "could not rewrite the iso within the second it was stamped"
 sync "$T/dest"
-cmp "$T/dest/iso/f.iso" iso/f.iso
+cmp "$T/dest/iso/f.iso" iso/f.iso || fail "same-size tamper within the stamp's second kept"
 
 printf 'XXXXXXXX' > "$T/dest/iso/f.iso"
 touch -r iso/f.iso "$T/dest/iso/f.iso"
