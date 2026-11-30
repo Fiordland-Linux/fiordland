@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fiordland Linux</title>
-<meta name="description" content="A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, a tested stable channel and gaming ready.">
+<meta name="description" content="A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, the CachyOS kernel and gaming packages by default.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="https://fiordlandlinux.org/">
 <meta name="theme-color" content="#1c1c1c">
@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fiordlandlinux.org/">
 <meta property="og:title" content="Fiordland Linux">
-<meta property="og:description" content="A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, a tested stable channel and gaming ready.">
+<meta property="og:description" content="A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, the CachyOS kernel and gaming packages by default.">
 <meta property="og:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,11 +26,11 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fiordland Linux">
-<meta name="twitter:description" content="A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, a tested stable channel and gaming ready.">
+<meta name="twitter:description" content="A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, the CachyOS kernel and gaming packages by default.">
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://fiordlandlinux.org/#org","name":"Fiordland Linux","url":"https://fiordlandlinux.org/","logo":"https://fiordlandlinux.org/assets/brand/icon-512.png","founder":{"@type":"Person","name":"Apollo","url":"https://apollo44.lat","sameAs":["https://github.com/3cfl"]},"sameAs":["https://github.com/Fiordland-Linux","https://discord.gg/gy4ANH2Q9V"]},{"@type":"WebSite","@id":"https://fiordlandlinux.org/#site","url":"https://fiordlandlinux.org/","name":"Fiordland Linux","publisher":{"@id":"https://fiordlandlinux.org/#org"}},{"@type":"SoftwareApplication","name":"Fiordland Linux","applicationCategory":"OperatingSystem","operatingSystem":"Linux","softwareVersion":"1.0.0","license":"https://www.gnu.org/licenses/gpl-3.0.html","downloadUrl":"https://fiordlandlinux.org/download/","url":"https://fiordlandlinux.org/","image":"https://fiordlandlinux.org/assets/og.png","description":"A Linux distribution based on Arch, with its own installer, package manager and desktop shell.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
 </head>
 <body>
@@ -55,7 +55,7 @@
     <div class="hero-copy">
       <a class="badge" href="/news/#v1.0.0"><span class="dot"></span><span class="shine">Fiordland 1 &middot; <span id="dl-ver">2026.11.26 build 3</span></span></a>
       <h1>Fiordland Linux</h1>
-      <p class="lede">Based on Arch, with its own installer, package manager and desktop shell. Its own kernel built on CachyOS, Btrfs snapshots and Flathub set up from the start. Steam, MangoHud and gamescope come installed.</p>
+      <p class="lede">Based on Arch, with its own installer, package manager and desktop shell. The CachyOS kernel by default, Btrfs snapshots and Flathub set up from the start. Steam, MangoHud and gamescope come installed unless you pick the low end option.</p>
       <div class="cta"><a class="btn" href="/download/">Download</a><a class="btn ghost" href="/why/">Why Fiordland</a></div>
       <p class="meta" id="dl-meta">x86_64 &middot; about 3 GB</p>
     </div>
@@ -68,7 +68,7 @@
     <h2 id="inside-h">What is inside</h2>
     <p class="sub">Fiordland ships its own installer, package manager and shell. Pick a part to see it.</p>
     <div class="zen-grid">
-      <div class="zen-list" role="tablist" aria-orientation="vertical" aria-label="Parts of Fiordland"><button class="zt" role="tab" id="t-tawaki" aria-controls="p-tawaki" aria-selected="true"><b>tawaki</b><span class="zd"><span class="zi">One command for the Arch repos, Flathub and the AUR. It installs from the cleanest source and skips Flatpaks that would pull in a large runtime.</span></span></button><button class="zt" role="tab" id="t-rawaru" aria-controls="p-rawaru" aria-selected="false" tabindex="-1"><b>rawaru installer</b><span class="zd"><span class="zi">A graphical installer. Choose from 11 desktops and 13 window managers, install next to Windows or on a whole disk, and get Btrfs snapshots, zram and the right GPU driver.</span></span></button><button class="zt" role="tab" id="t-crest" aria-controls="p-crest" aria-selected="false" tabindex="-1"><b>crest</b><span class="zd"><span class="zi">The Fiordland shell for Hyprland, built on Quickshell: bar, dashboard, launcher, lock screen and settings, with colors taken from your wallpaper.</span></span></button><button class="zt" role="tab" id="t-plasma" aria-controls="p-plasma" aria-selected="false" tabindex="-1"><b>KDE Plasma</b><span class="zd"><span class="zi">The default live session and desktop, with Breeze Dark. Pick any of 24 desktops and window managers in the installer, or swap later with the Desktops app.</span></span></button><button class="zt" role="tab" id="t-niri" aria-controls="p-niri" aria-selected="false" tabindex="-1"><b>niri with Noctalia</b><span class="zd"><span class="zi">Scrollable tiling on Wayland with the Noctalia shell, one of the dotfile sets the installer can set up for you.</span></span></button></div>
+      <div class="zen-list" role="tablist" aria-orientation="vertical" aria-label="Parts of Fiordland"><button class="zt" role="tab" id="t-tawaki" aria-controls="p-tawaki" aria-selected="true"><b>tawaki</b><span class="zd"><span class="zi">One command for the Arch repos, Flathub and the AUR. It picks the source by itself, repos first, then Flathub, then the AUR, and skips Flatpaks that would pull in a large runtime.</span></span></button><button class="zt" role="tab" id="t-rawaru" aria-controls="p-rawaru" aria-selected="false" tabindex="-1"><b>rawaru installer</b><span class="zd"><span class="zi">A graphical installer. Choose from 11 desktops and 13 window managers, install next to Windows or on a whole disk, and get Btrfs snapshots, zram and the right GPU driver.</span></span></button><button class="zt" role="tab" id="t-crest" aria-controls="p-crest" aria-selected="false" tabindex="-1"><b>crest</b><span class="zd"><span class="zi">The Fiordland shell for Hyprland, built on Quickshell: bar, dashboard, launcher, lock screen and settings, with colors taken from your wallpaper.</span></span></button><button class="zt" role="tab" id="t-plasma" aria-controls="p-plasma" aria-selected="false" tabindex="-1"><b>KDE Plasma</b><span class="zd"><span class="zi">The default live session and desktop, with Breeze Dark. Pick any of 24 desktops and window managers in the installer, or swap later with the Desktops app.</span></span></button><button class="zt" role="tab" id="t-niri" aria-controls="p-niri" aria-selected="false" tabindex="-1"><b>niri with Noctalia</b><span class="zd"><span class="zi">Scrollable tiling on Wayland with the Noctalia shell, one of the dotfile sets the installer can set up for you.</span></span></button></div>
       <div class="zen-view"><div class="zp on" role="tabpanel" id="p-tawaki" aria-labelledby="t-tawaki" aria-hidden="false"><pre class="term"><code>tawaki install firefox steam
 tawaki search obs
 tawaki update

@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"Install Fiordland","item":"https://fiordlandlinux.org/docs/install/"}]}]}</script>
 </head>
 <body>
@@ -55,7 +55,7 @@
 <h1>Install Fiordland</h1>
 <p class="lede">This guide takes you from a download to a working desktop. It assumes you are coming from Windows or macOS and have not used Linux before.</p>
 <h2 id="what-you-need">What you need</h2>
-<ul><li>A 64 bit PC. UEFI is recommended; older BIOS machines work too.</li><li>4 GB of RAM at least. 8 GB or more is better.</li><li>30 GB of disk. Either a whole disk, which is erased, or room next to Windows on a UEFI computer.</li><li>A USB stick of 4 GB or more, and an internet connection during the install. Packages are downloaded fresh.</li></ul>
+<ul><li>A 64 bit PC. UEFI is recommended; older BIOS machines work too.</li><li>4 GB of RAM recommended, 8 GB or more is better. With about 3 GB or less, the installer turns on its Low end PC option by itself.</li><li>20 GB of disk at least, 30 GB or more is better. Either a whole disk, which is erased, or room next to Windows on a UEFI computer.</li><li>A USB stick of 4 GB or more, and an internet connection during the install. Packages are downloaded fresh.</li></ul>
 <p>Back up anything you want to keep before you start. Installing on a whole disk removes everything on it.</p>
 <h2 id="make-the-usb-stick">Make the USB stick</h2>
 <ol><li><p>Download the ISO from <a href="https://fiordlandlinux.org">fiordlandlinux.org</a>. The SHA256 checksum is listed on the download page. On Linux, check the download with:</p>
@@ -90,13 +90,13 @@
 <h3 id="review">Review</h3>
 <p>The page summarises your language, time zone, keyboard, disk, account and desktop. Click a row to go back and change it. It also shows the graphics setup the installer found. Nothing has been changed yet. Here you choose the kernel:</p>
 <ul><li><strong>CachyOS kernel</strong> (the default): tuned for responsiveness and games. The Arch kernel stays installed as a backup boot option.</li><li><strong>Arch kernel</strong>: the stock Arch Linux kernel, nothing else added.</li></ul>
-<p>If the CachyOS packages cannot be downloaded, the installer falls back to the Arch kernel and carries on.</p>
+<p>If installing the packages fails for a reason other than the network, for example a CachyOS package missing from the mirrors, the installer falls back to the Arch kernel and carries on without the gaming packages and the crest login screen. A download that fails because of the network is retried three times, then the install stops.</p>
 <p>Graphics drivers are picked for you. NVIDIA Turing and newer cards get the open NVIDIA driver, older NVIDIA cards use nouveau, and Intel and AMD get the matching Vulkan and VA API drivers. Multilib is enabled for Steam and Wine.</p>
 <h3 id="install">Install</h3>
-<p>Press <strong>Install</strong> on the Review page. The install takes 5 to 20 minutes depending on your internet speed. <strong>Show details</strong> opens the log. When it finishes, <strong>Restart now</strong> reboots into your new system and <strong>Keep exploring</strong> goes back to the live session. If it fails, <strong>Save log</strong> keeps the log and <strong>Try again</strong> returns to the Review page.</p>
+<p>Press <strong>Install</strong> on the Review page. How long the install takes depends mostly on your internet speed, since packages are downloaded during the install. <strong>Show details</strong> opens the log. When it finishes, <strong>Restart now</strong> reboots into your new system and <strong>Keep exploring</strong> goes back to the live session. If it fails, <strong>Save log</strong> keeps the log and <strong>Try again</strong> returns to the Review page.</p>
 <p>Remove the USB stick when the computer restarts.</p>
 <h2 id="what-you-get">What you get</h2>
-<ul><li>Btrfs with automatic snapshots before every update. See <a href="/docs/snapshots/">snapshots and rollback</a>.</li><li>GRUB on UEFI and BIOS, with other systems found by <code>os-prober</code>. On a dual boot, the GRUB menu lists both Fiordland and Windows.</li><li>zram swap, a firewall (ufw) that blocks incoming connections, Bluetooth, power profiles and Flathub.</li><li>Gaming packages from the <code>fiordland-gaming</code> package: Steam, gamemode, MangoHud and gamescope, plus CachyOS's Proton and Wine builds. Remove them with <code>sudo pacman -Rns fiordland-gaming</code>.</li><li>Arch packages from the stable channel, see <a href="/docs/apps/#update-channel">tawaki guide</a>.</li></ul>
+<ul><li>Btrfs with automatic snapshots before every update. See <a href="/docs/snapshots/">snapshots and rollback</a>.</li><li>GRUB on UEFI and BIOS, with other systems found by <code>os-prober</code>. On a dual boot, the GRUB menu lists both Fiordland and Windows.</li><li>zram swap, a firewall (ufw) that blocks incoming connections, Bluetooth, power profiles and Flathub.</li><li>Gaming packages from the <code>fiordland-gaming</code> package: Steam, gamemode, MangoHud and gamescope, plus CachyOS's Proton and Wine builds. The Low end PC option leaves them out. Remove them with <code>sudo pacman -Rns fiordland-gaming</code>.</li><li>Arch packages from the rolling channel. You can switch to the stable channel later, see <a href="/docs/apps/#update-channel">tawaki guide</a>.</li></ul>
 <h2 id="after-the-first-boot">After the first boot</h2>
 <p>Connect to the internet from the network icon in the panel, then update once, because the ISO may be a few days old:</p>
 <pre><code>tawaki update</code></pre>

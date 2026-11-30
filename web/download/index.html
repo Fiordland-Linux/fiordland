@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Download Fiordland Linux","item":"https://fiordlandlinux.org/download/"}]}]}</script>
 </head>
 <body>
@@ -72,8 +72,8 @@
 <h2>What you need</h2>
 <div class="tbl"><table><tbody>
 <tr><th scope="row">Processor</th><td>Any 64 bit x86 PC. UEFI is recommended, older BIOS machines work too.</td></tr>
-<tr><th scope="row">Memory</th><td>4 GB at least, 8 GB or more is better.</td></tr>
-<tr><th scope="row">Disk</th><td>30 GB, either a whole disk (which is erased) or free room next to Windows on a UEFI computer.</td></tr>
+<tr><th scope="row">Memory</th><td>4 GB recommended, 8 GB or more is better. With about 3 GB or less, the installer turns on its Low end PC option by itself.</td></tr>
+<tr><th scope="row">Disk</th><td>20 GB at least, 30 GB or more is better, either a whole disk (which is erased) or free room next to Windows on a UEFI computer.</td></tr>
 <tr><th scope="row">USB stick</th><td>4 GB or more.</td></tr>
 <tr><th scope="row">Network</th><td>An internet connection during the install. Packages are downloaded fresh, so you get current software.</td></tr>
 <tr><th scope="row">Secure Boot</th><td>Turn it off in the firmware settings first. Fiordland's boot files are not signed yet.</td></tr>
@@ -86,7 +86,7 @@
 <li><b>Write the ISO to a USB stick</b> with <a href="https://rufus.ie">Rufus</a> in DD image mode, <a href="https://etcher.balena.io">balenaEtcher</a>, or <code>dd</code> on Linux.</li>
 <li><b>Boot from the stick.</b> Open the boot menu while the logo shows (usually F12, F11, F8, Esc or F2) and pick Fiordland Linux live.</li>
 <li><b>Try it first if you like.</b> The live session runs KDE Plasma and starts the installer by itself. You are logged in as <code>fiord</code> with no password, and nothing is written to your disks until you press Install on the Review page.</li>
-<li><b>Install.</b> Work through five pages: region, disk, account, desktop and review. It takes 5 to 20 minutes depending on your connection.</li>
+<li><b>Install.</b> Work through five pages: region, disk, account, desktop and review. How long it takes depends mostly on your connection, since packages are downloaded during the install.</li>
 </ol>
 <p>The <a href="/docs/install/">install guide</a> covers every page of the installer, installing next to Windows, and what to do if the disk does not show up.</p>
 </section>
