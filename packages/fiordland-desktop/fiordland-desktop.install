@@ -1,8 +1,24 @@
+_issue() {
+  local stamp=/var/lib/fiordland/issue.installed
+  if [ ! -e "$stamp" ] && cmp -s /etc/issue /usr/share/fiordland/issue; then
+    install -Dm644 /usr/share/fiordland/issue "$stamp"
+  fi
+  if [ "$1" = force ] || [ ! -e /etc/issue ] || cmp -s /etc/issue "$stamp" || { [ ! -e "$stamp" ] && grep -q '^Arch Linux' /etc/issue; }; then
+    install -m644 /usr/share/fiordland/issue /etc/issue
+    install -Dm644 /usr/share/fiordland/issue "$stamp"
+  fi
+}
+
 post_install() {
-  install -m644 /usr/share/fiordland/issue /etc/issue
+  _issue force
   dconf update 2>/dev/null || true
 }
 
 post_upgrade() {
-  post_install
+  _issue
+  dconf update 2>/dev/null || true
+}
+
+post_remove() {
+  rm -f /var/lib/fiordland/issue.installed
 }
