@@ -676,6 +676,28 @@ mod tests {
     }
 
     #[test]
+    fn auto_letterboxes_only_the_screens_it_was_told_to() {
+        let mut p = Plan {
+            screens: vec![("A".into(), "/w/1".into()), ("B".into(), "/w/2".into())],
+            assets: None,
+            fps: 30,
+            sound: false,
+            volume: 0,
+            scaling: "auto",
+            letterbox: vec!["B".into()],
+            fullscreen_pause: true,
+        };
+        let a = strings(&p).join(" ");
+        assert!(a.contains("--screen-root A --bg /w/1 --scaling fill --screen-root B"));
+        assert!(a.ends_with("--bg /w/2 --scaling fit --clamp border"));
+        p.scaling = "fit";
+        p.letterbox.clear();
+        assert_eq!(strings(&p).iter().filter(|x| *x == "border").count(), 2);
+        p.scaling = "stretch";
+        assert!(!strings(&p).iter().any(|x| x == "--clamp"));
+    }
+
+    #[test]
     fn web_wallpapers_never_reach_the_engine() {
         let f = fixture("web");
         let loose = item(&f.root, "loose-web", "web");
