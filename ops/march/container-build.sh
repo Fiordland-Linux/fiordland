@@ -80,7 +80,7 @@ done
 [ "$n" -gt 0 ] || { echo "no packages built" >&2; exit 4; }
 {
   printf 'pkgbase=%s\nversion=%s\nlevel=%s\nmarch=%s\ncheck=%s\n' "$pkgbase" "$version" "$level" "$march" "$check"
-  printf 'commit=%s\n' "$(git -C "$src" rev-parse HEAD)"
+  printf 'commit=%s\n' "$(runuser -u builder -- git -C "$src" rev-parse HEAD)"
   printf 'image=%s\n' "$(paste -sd' ' /etc/fiordland-march-image)"
   printf 'gcc=%s\n' "$(pacman -Q gcc | cut -d' ' -f2)"
   printf 'glibc=%s\n' "$(pacman -Q glibc | cut -d' ' -f2)"
