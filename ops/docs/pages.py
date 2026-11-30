@@ -278,7 +278,15 @@ def download(ctx):
 <tr><th scope="row">macOS</th><td><code>shasum -a 256 fiordland-*.iso</code></td></tr>
 <tr><th scope="row">Windows (PowerShell)</th><td><code>Get-FileHash fiordland-*.iso</code></td></tr>
 </tbody></table></div>
-<p>Packages and the repository database are signed. The signing key is <code>{FP}</code>, and the <a href="/security/#package-signing">security page</a> explains how it is used.</p>
+<h3>Check the signature</h3>
+<p>The checksum is also published in a file signed with the Fiordland build key, so you can confirm the ISO is the one Fiordland released, even when it came from a mirror. On Linux, in the folder with the ISO:</p>
+<pre class="term" tabindex="0"><code>curl -O https://fiordlandlinux.org/fiordland.gpg
+curl -O https://fiordlandlinux.org/iso/<span data-iso-name>fiordland-VERSION-x86_64.iso</span>.sha256
+curl -O https://fiordlandlinux.org/iso/<span data-iso-name>fiordland-VERSION-x86_64.iso</span>.sha256.sig
+gpgv --keyring ./fiordland.gpg <span data-iso-name>fiordland-VERSION-x86_64.iso</span>.sha256.sig <span data-iso-name>fiordland-VERSION-x86_64.iso</span>.sha256
+sha256sum -c <span data-iso-name>fiordland-VERSION-x86_64.iso</span>.sha256</code></pre>
+<p><code>gpgv</code> has to report a good signature from <code>{FP}</code>, and <code>sha256sum</code> has to print OK. The signed file names the dated ISO. If your file is called <code>fiordland-latest.iso</code>, rename it to that name first.</p>
+<p>Packages and the repository database are signed with the same key, and the <a href="/security/#package-signing">security page</a> explains how it is used.</p>
 </section>
 <section class="sec">
 <h2>What you need</h2>

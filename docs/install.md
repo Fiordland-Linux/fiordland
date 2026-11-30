@@ -13,11 +13,17 @@ Back up anything you want to keep before you start. Installing on a whole disk r
 
 ## Make the USB stick
 
-1. Download the ISO from [fiordlandlinux.org](https://fiordlandlinux.org). The SHA-256 checksum is listed on the download page. On Linux, check the download with:
+1. Download the ISO from [fiordlandlinux.org](https://fiordlandlinux.org). The SHA-256 checksum is listed on the download page. On Linux, check the download and its signature in the folder with the ISO, using the ISO's own file name:
 
    ```
-   sha256sum fiordland-*.iso
+   curl -O https://fiordlandlinux.org/fiordland.gpg
+   curl -O https://fiordlandlinux.org/iso/fiordland-VERSION-x86_64.iso.sha256
+   curl -O https://fiordlandlinux.org/iso/fiordland-VERSION-x86_64.iso.sha256.sig
+   gpgv --keyring ./fiordland.gpg fiordland-VERSION-x86_64.iso.sha256.sig fiordland-VERSION-x86_64.iso.sha256
+   sha256sum -c fiordland-VERSION-x86_64.iso.sha256
    ```
+
+   `gpgv` has to report a good signature from `11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200`, and `sha256sum` has to print OK.
 
 2. Write it to the stick:
    - Windows: [Rufus](https://rufus.ie). Pick **DD image mode** when it asks.

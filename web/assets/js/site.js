@@ -6,6 +6,7 @@ fetch("/iso/latest.json", { cache: "no-cache" }).then(r => (r.ok ? r.json() : nu
   const raw = ((d.file.match(/^fiordland-(.+)-x86_64\.iso$/) || [])[1]) || d.date.replaceAll("-", ".");
   const ver = shown(raw);
   document.querySelectorAll("[data-iso]").forEach(a => (a.href = "/iso/" + d.file));
+  document.querySelectorAll("[data-iso-name]").forEach(e => (e.textContent = d.file));
   if ($("dl-sum")) $("dl-sum").textContent = d.sha256;
   if ($("dl-meta")) $("dl-meta").textContent = `x86_64 \u00b7 ${(d.size / 1e9).toFixed(1)} GB \u00b7 ${ver}`;
   if ($("dl-ver")) $("dl-ver").textContent = ver;

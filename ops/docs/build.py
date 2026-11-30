@@ -157,6 +157,7 @@ def build_guides():
     emit("/docs/", shell.docs_page("Documentation", "Official guides for installing and using Fiordland Linux: install, first steps, apps with tawaki, updates, snapshots, the kernel and the crest shell.",
                                    "/docs/", "Guides for installing and using Fiordland Linux. Most of them are also in the repository as plain Markdown.", docs_index()))
 
+    (OUT / "fiordland.gpg").write_bytes((REPO / "ops" / "mirrors" / "fiordland.gpg").read_bytes())
     (OUT / "404.html").write_text(shell.plain_page("Page not found", "That page does not exist on fiordlandlinux.org.", "/404", "Nothing lives at that address.",
                                                    '<ul><li><a href="/">Go to the home page</a></li><li><a href="/docs/">Read the documentation</a></li><li><a href="/download/">Download Fiordland</a></li></ul>',
                                                    noindex=True, cur=""), encoding="utf-8")
