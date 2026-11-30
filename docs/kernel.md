@@ -15,7 +15,7 @@ It ships as two packages:
 
 | Setting | linux-fiord | linux-cachyos PKGBUILD default | Arch `linux` |
 | --- | --- | --- | --- |
-| CPU scheduler | BORE on top of EEVDF | EEVDF (BORE is a build option) | EEVDF |
+| CPU scheduler | BORE on top of EEVDF | EEVDF; BORE in the separate `linux-cachyos-bore` package | EEVDF |
 | sched_ext | on | on | on |
 | Timer | 1000 Hz, tickless | 1000 Hz, tickless | 1000 Hz, tickless |
 | Preemption | full, with `PREEMPT_DYNAMIC` | full | full, with `PREEMPT_DYNAMIC` |
