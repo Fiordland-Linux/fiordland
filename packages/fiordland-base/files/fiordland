@@ -14,6 +14,7 @@ usage: fiordland COMMAND [ARGS]
   migrate [ARGS]      apply or list Fiordland system updates
   kernel [NAME]       show kernels, or boot linux-fiord or the default kernel
   dns [MODE]          DNS mode: tls (encrypted DNS) or default
+  gaming [on]         show or install the gaming tools (Steam, Proton, ...)
 USAGE
   exit "${1:-0}"
 }
@@ -56,6 +57,7 @@ case $cmd in
   migrate) exec /usr/bin/fiordland-migrate "$@" ;;
   kernel) exec /usr/lib/fiordland/kernel "$@" ;;
   dns) exec /usr/lib/fiordland/dns "$@" ;;
+  gaming) exec /usr/lib/fiordland/gaming "$@" ;;
   -h|--help|help) usage ;;
   *) usage 2 ;;
 esac

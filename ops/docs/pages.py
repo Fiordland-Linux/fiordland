@@ -102,7 +102,7 @@ def home(ctx):
     <div class="hero-copy">
       <a class="badge" href="/news/#v{ver}"><span class="dot"></span><span class="shine">Fiordland {shown} &middot; <span id="dl-ver">{dlver}</span></span></a>
       <h1>Fiordland Linux</h1>
-      <p class="lede">Based on Arch, with its own installer, package manager and desktop shell. The CachyOS kernel by default, Btrfs snapshots and Flathub set up from the start. Steam, MangoHud and gamescope come installed unless you pick the low-end option.</p>
+      <p class="lede">An Arch-based desktop you install once and keep. Its own kernel, installer, package manager and Hyprland shell; snapshots that undo a bad update from the boot menu; fixes that reach older installs with updates; and settings that adapt from a ten-year-old laptop to a gaming desktop. Steam and Proton are one command away.</p>
       <div class="cta"><a class="btn" href="/download/">Download</a><a class="btn ghost" href="/why/">Why Fiordland</a></div>
       <p class="meta" id="dl-meta">x86_64 &middot; about 3 GB</p>
     </div>
@@ -121,6 +121,19 @@ def home(ctx):
   </div>
   <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-base" d="M0 80V50L110 34L200 54L330 16L440 46L560 28L690 60L800 24L930 52L1040 20L1170 50L1290 30L1440 56V80Z"/></svg>
 </section>
+<section class="plain-sec" id="does" aria-labelledby="does-h">
+  <div class="wrap split">
+    <div><h2 id="does-h">What Fiordland does</h2><p class="sub">Arch underneath, with the parts a desktop needs set up and kept up to date for you.</p><a class="more" href="/why/">Why Fiordland</a></div>
+    <ul class="news-list">
+<li><b>Its own kernel.</b> linux-fiord, with the BORE scheduler, a 1000 Hz timer and BBRv3, built for every x86-64 CPU. The Arch kernel stays as a backup.</li>
+<li><b>Undo for updates.</b> A Btrfs snapshot before every update, bootable from the GRUB menu.</li>
+<li><b>Fixes that reach older installs.</b> System changes ship as migrations that run once, so you never reinstall for new defaults.</li>
+<li><b>One command for apps.</b> tawaki installs from the Arch repos, Flathub or the AUR, whichever has it first.</li>
+<li><b>Adapts to the hardware.</b> Lighter settings on weak PCs by itself, and systemd-oomd stops a runaway app before the desktop freezes.</li>
+<li><b>Gaming when you want it.</b> <code>sudo fiordland gaming on</code> adds Steam, Proton, gamemode, MangoHud and gamescope.</li>
+    </ul>
+  </div>
+</section>
 <section class="plain-sec" id="latest" aria-labelledby="latest-h">
   <div class="wrap split">
     <div><h2 id="latest-h">{html.escape(latest_title)}</h2><p class="sub"><time datetime="{latest_date}">{latest_date}</time></p><a class="more" href="/news/">Read the release notes</a></div>
@@ -134,7 +147,7 @@ def home(ctx):
         {"@type": "WebSite", "@id": BASE + "/#site", "url": BASE + "/", "name": "Fiordland Linux", "publisher": {"@id": BASE + "/#org"}},
         {"@type": "SoftwareApplication", "name": "Fiordland Linux", "applicationCategory": "OperatingSystem", "operatingSystem": "Linux", "softwareVersion": ctx["ver"],
          "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": BASE + "/download/", "url": BASE + "/", "image": BASE + "/assets/og.png",
-         "description": "A Linux distribution based on Arch, with its own installer, package manager and desktop shell.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
+         "description": "A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
     ]
     return main, ld
 
@@ -154,7 +167,8 @@ def about(ctx):
     inner = f"""
 <section class="sec">
 <h2>What Fiordland is</h2>
-<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, updates from the Arch repos as a rolling release or from an optional stable channel pinned to an Arch snapshot, and takes a Btrfs snapshot before every system update so a bad one can be undone. The installer, the package manager, the update app and the crest desktop shell are Fiordland projects.</p>
+<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, updates from the Arch repos as a rolling release or from an optional stable channel pinned to an Arch snapshot, and takes a Btrfs snapshot before every system update so a bad one can be undone. The kernel, the installer, the package manager, the update app, the desktop switcher and the crest desktop shell are Fiordland projects.</p>
+<p>Fiordland keeps an installed system current on its own. Changes to defaults ship as numbered migrations that run once after an update, so an install from the first ISO ends up the same as a fresh one. <code>fiordland-tune</code> picks lighter memory settings on weak hardware, systemd-oomd stops runaway apps before the desktop freezes, and the gaming tools are one command away with <code>sudo fiordland gaming on</code>.</p>
 <p>It is aimed at people who want Arch packages and a fast kernel without assembling the system by hand: new Linux users coming from Windows, gamers, and anyone with an older machine that deserves a second life. The same install adapts to the hardware it lands on.</p>
 </section>
 <section class="sec">
@@ -169,7 +183,7 @@ def about(ctx):
 <section class="sec">
 <h2>What it is made of</h2>
 <div class="tbl"><table><thead><tr><th scope="col">Part</th><th scope="col">Role</th><th scope="col">What it does</th></tr></thead><tbody>{rows}
-<tr><th scope="row"><a href="/docs/kernel/">The Fiordland kernel</a></th><td>kernel</td><td>An optional kernel forked from the CachyOS kernel packaging, with the BORE scheduler and BBRv3 as the default congestion control, built for the x86_64 baseline.</td></tr></tbody></table></div>
+<tr><th scope="row"><a href="/docs/kernel/">The Fiordland kernel</a></th><td>kernel</td><td>The default kernel, with the BORE scheduler, a 1000 Hz timer and BBRv3 as the default congestion control, built for the x86_64 baseline.</td></tr></tbody></table></div>
 <p>The <a href="/software/">software page</a> has versions, languages and source links for every part.</p>
 </section>
 <section class="sec">
@@ -180,7 +194,7 @@ def about(ctx):
 <h2>Built on the work of others</h2>
 <ul>
 <li><a href="https://archlinux.org">Arch Linux</a> and its package repositories, the base of everything.</li>
-<li><a href="https://cachyos.org">CachyOS</a>, whose <a href="https://github.com/CachyOS/linux-cachyos">kernel packaging</a> the Fiordland kernel is forked from, and whose Proton and Wine builds ship in the gaming package.</li>
+<li><a href="https://cachyos.org">CachyOS</a>, whose <a href="https://github.com/CachyOS/linux-cachyos">kernel packaging</a> the Fiordland kernel is forked from, and whose Proton and Wine builds the optional gaming tools use.</li>
 <li><a href="https://quickshell.org">Quickshell</a> by outfoxxed and contributors, which crest is built on. crest 1 draws on the <a href="https://github.com/end-4/dots-hyprland">Hyprland dotfiles</a> by end 4, and the earlier crest was forked from <a href="https://github.com/caelestia-dots/shell">Caelestia shell</a>. Both are GPL 3.0.</li>
 <li><a href="https://gitlab.archlinux.org/archlinux/archiso">archiso</a>, the base of the live ISO.</li>
 <li>The maintainers of the AUR packages bundled in the repository.</li>
@@ -205,11 +219,11 @@ PROJECTS = [
         ("korimako", "korimako", "Music player", "Streams from YouTube Music without an account, ads or tracking, with synced lyrics, downloads, Last.fm scrobbling and an optional Cloudflare WARP tunnel. Other distros can run it as an AppImage.", "Rust and Slint", ORG + "/korimako", None),
     ]),
     ("System packages", [
-        ("linux-fiord", "The Fiordland kernel", "Kernel", "An optional kernel forked from the CachyOS kernel packaging, with the BORE scheduler, a 1000 Hz timer, BBRv3 as the default congestion control and NTSYNC built in, targeting the x86_64 baseline.", "Arch package", GH + "/tree/main/packages/linux-fiord", "/docs/kernel/"),
+        ("linux-fiord", "The Fiordland kernel", "Kernel", "Fiordland's default kernel, with the BORE scheduler, a 1000 Hz timer, BBRv3 as the default congestion control and NTSYNC built in, targeting the x86_64 baseline. The Arch kernel stays as a backup.", "Arch package", GH + "/tree/main/packages/linux-fiord", "/docs/kernel/"),
         ("fiordland-base", "fiordland base", "Release and migrations", "The release itself: core packages, the fiordland command, release notes and numbered system migrations that bring installed systems up to date without a reinstall.", "Arch package", GH + "/tree/main/packages/fiordland-base", "/docs/updates/"),
         ("fiordland-tune", "fiordland tune", "Hardware profiles", "Picks low end, balanced or performance settings by itself from the memory, CPU threads and graphics of the machine, and lets you choose by hand.", "Arch package", GH + "/tree/main/packages/fiordland-tune", "/low-end/"),
         ("fiordland-desktop", "fiordland desktop", "Defaults and branding", "Desktop defaults and branding for Fiordland.", "Arch package", GH + "/tree/main/packages/fiordland-desktop", None),
-        ("fiordland-gaming", "fiordland gaming", "Gaming packages", "A meta package: Steam, the CachyOS builds of Proton and Wine, umu launcher, protontricks, winetricks, gamemode, MangoHud and gamescope. Remove it in one command if you do not play.", "Arch package", GH + "/tree/main/packages/fiordland-gaming", "/docs/first-steps/"),
+        ("fiordland-gaming", "fiordland gaming", "Gaming packages", "Optional gaming tools: Steam, tuned Proton and Wine builds, umu launcher, protontricks, winetricks, gamemode, MangoHud and gamescope. Install them with sudo fiordland gaming on.", "Arch package", GH + "/tree/main/packages/fiordland-gaming", "/docs/first-steps/"),
         ("fiordland-dev", "fiordland dev", "Developer tools", "An opt in meta package for programming: base-devel, git, github-cli, cmake, meson, clang, gdb, Python with pip, Node.js, Go, OpenJDK, podman and more. Install it with <code>tawaki install fiordland-dev</code>.", "Arch package", GH + "/tree/main/packages/fiordland-dev", None),
         ("fiordland-keyring", "fiordland keyring", "Signing key", "The public key that every package and the repository database are signed with.", "Arch package", GH + "/tree/main/packages/fiordland-keyring", "/security/"),
     ]),
@@ -327,7 +341,7 @@ DOC_META = {
     "install": ("Install Fiordland", "Install Fiordland Linux from a download to a working desktop: the USB stick, booting, every page of the installer, installing next to Windows and fixes."),
     "apps": ("Installing apps", "Install, remove, search and update software with tawaki, which uses pacman, Flathub and the AUR, with its settings, update channels and AUR safety notes."),
     "snapshots": ("Snapshots and rollback", "Undo a bad update on Fiordland Linux with Btrfs snapshots, from a running system or from the GRUB menu when it does not boot."),
-    "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from CachyOS and Arch, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
+    "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
     "crest": ("The crest shell", "The crest Hyprland shell: what is in it, how its colors and low end mode work, how to run it, its keyboard shortcuts and its IPC commands."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
 }
@@ -349,7 +363,7 @@ def first_steps():
 <h2>Already set up for you</h2>
 <ul>
 <li>Graphics drivers for your GPU and Vulkan, plus 32 bit libraries for Steam and Wine unless the Low-end PC option was on.</li>
-<li>Steam, the CachyOS builds of Proton and Wine, umu launcher, gamemode, MangoHud and gamescope, unless the Low-end PC option was on. Remove them with <code>sudo pacman -Rns fiordland-gaming</code> if you do not play.</li>
+<li>The Fiordland kernel, with the Arch kernel as a backup entry in the boot menu.</li>
 <li>Btrfs with automatic snapshots before every system update, so a bad update can be <a href="/docs/snapshots/">undone</a>.</li>
 <li>Printing with network printers found automatically, Bluetooth, power profiles, firmware updates and zram swap.</li>
 <li>A firewall (ufw) that blocks incoming connections, and encrypted DNS one command away with <code>sudo fiordland dns tls</code>.</li>
@@ -360,7 +374,8 @@ def first_steps():
 <h2>Make it yours</h2>
 <ul>
 <li><b>Change desktop.</b> Open Desktops (<code>weka</code>) to add, remove or swap desktops and window managers without reinstalling.</li>
-<li><b>Choose a kernel.</b> The CachyOS kernel is the default and the Arch kernel stays as a backup. To try the <a href="/docs/kernel/">Fiordland kernel</a>, run <code>sudo fiordland kernel fiord</code>.</li>
+<li><b>Play games.</b> If you turned on Gaming tools in the installer, Steam, gamemode, MangoHud and gamescope are already there. If not, <code>sudo fiordland gaming on</code> installs them, with tuned Proton and Wine builds.</li>
+<li><b>Choose a kernel.</b> The <a href="/docs/kernel/">Fiordland kernel</a> is the default and the Arch kernel stays as a backup. <code>sudo fiordland kernel default</code> boots the Arch kernel first instead.</li>
 <li><b>Pick a channel.</b> Desktop installs start on rolling. <code>sudo fiordland-channel stable</code> pins the Arch repos to one Arch Linux Archive date instead.</li>
 <li><b>Tune for the machine.</b> Fiordland picks lighter settings on weak hardware by itself. <code>fiordland-tune status</code> shows what is in use, and <code>sudo fiordland-tune apply low-end</code>, <code>balanced</code> or <code>performance</code> chooses by hand.</li>
 <li><b>Live wallpapers.</b> If you own Wallpaper Engine on Steam, <a href="/docs/live-wallpapers/">Kereru</a> plays your wallpapers.</li>

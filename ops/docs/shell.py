@@ -9,13 +9,13 @@ DONATE = "https://donate.stripe.com/8x25kFfe96fn0WL6X12wU00"
 DISCORD = "https://discord.gg/gy4ANH2Q9V"
 MAIL = "fiordlandlinux@gmail.com"
 CSS_V, JS_V, SITE_JS_V, OG_V = "41", "4", "9", "7"
-TAGLINE = "A Linux distribution based on Arch, with its own installer, package manager and desktop shell."
+TAGLINE = "A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell."
 
 MENUS = [
     ("Fiordland", ("/about/", "/software/", "/why/", "/low-end/", "/news/"), [
         ("/about/", "About", "What Fiordland is and who makes it"),
         ("/software/", "Software", "The parts Fiordland is made of"),
-        ("/why/", "Why Fiordland", "What it does differently, compared with CachyOS and Arch"),
+        ("/why/", "Why Fiordland", "What Fiordland is and does"),
         ("/low-end/", "Low end PCs", "Fiordland on older hardware"),
         ("/news/", "News", "What changed in each release"),
     ]),

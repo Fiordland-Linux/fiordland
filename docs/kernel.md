@@ -60,18 +60,17 @@ Everything above is a config fragment (`packages/linux-fiord/fiord.config`) appl
 
 ## Switching to linux-fiord
 
-Keep a second kernel installed (the stock Arch `linux` or `linux-cachyos`) so you can boot it if something goes wrong.
+New installs boot linux-fiord already, with the stock Arch `linux` kernel as a backup entry in GRUB. On an older install, one command installs it and boots it first:
 
 ```
-sudo pacman -S linux-fiord linux-fiord-headers
-sudo grub-mkconfig -o /boot/grub/grub.cfg
+sudo fiordland kernel fiord
 ```
 
-mkinitcpio builds the initramfs as part of the install. Reboot and pick linux-fiord under "Advanced options" in GRUB, then check with `uname -r`. To boot it by default, add `GRUB_TOP_LEVEL="/boot/vmlinuz-linux-fiord"` to `/etc/default/grub` and run `grub-mkconfig` again.
+The other kernels stay in the boot menu under "Advanced options". Check with `uname -r` after a reboot. `sudo fiordland kernel default` boots the other kernel first again.
 
 ### NVIDIA
 
-The prebuilt `linux-cachyos-nvidia-open` module only matches the CachyOS kernel. With linux-fiord, use the DKMS module, which builds against `linux-fiord-headers` on every kernel update:
+The installer sets this up for you. On linux-fiord, NVIDIA uses the DKMS module, which builds against `linux-fiord-headers` on every kernel update:
 
 ```
 sudo pacman -S nvidia-open-dkms
@@ -86,7 +85,7 @@ sudo pacman -Rns linux-fiord linux-fiord-headers
 sudo grub-mkconfig -o /boot/grub/grub.cfg
 ```
 
-Remove `GRUB_TOP_LEVEL` from `/etc/default/grub` first if you set it.
+Run `sudo fiordland kernel default` first so GRUB boots the Arch kernel.
 
 ## Building
 

@@ -116,7 +116,7 @@ ctx = {"latest": (notes[0][1], notes[0][2], notes[0][3]), "ver": version, "shown
        "history": [(v, title, posted, pages.RELEASE_BLURBS.get(v, "")) for v, title, posted, _ in reversed(notes)]}
 
 main, ld = pages.home(ctx)
-emit("/", shell.document("Fiordland Linux", "A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, the CachyOS kernel and gaming packages by default.",
+emit("/", shell.document("Fiordland Linux", "An Arch-based Linux desktop with its own kernel, installer, package manager and shell. Snapshots to undo updates, fixes that arrive with updates, Flathub and one-command gaming.",
                          "/", main, full_title=True, ld=ld))
 emit("/news/", news_page(notes))
 
@@ -130,7 +130,7 @@ def build_guides():
     compare = re.sub(r'More detail: <a href="/why/">[^<]*</a>\.\s*', "", compare)
     body += f'\n<section class="sec" id="compare"><h2>Compared with CachyOS and Arch</h2><p>{compare_lede}</p>{compare}</section>'
     faq = json.loads((pages.CONTENT / "why-faq.json").read_text(encoding="utf-8"))
-    emit("/why/", shell.plain_page("Why Fiordland", "What Fiordland Linux does differently from CachyOS and Arch, what they all do, what CachyOS does better, and a side by side table.", "/why/",
+    emit("/why/", shell.plain_page("Why Fiordland", "What Fiordland Linux is and does, what it does not do yet, and a side by side table with CachyOS and Arch.", "/why/",
                                    lede, body, ld=[faq, shell.crumbs("/why/", "Why Fiordland")]))
     for url, title, desc, name in (("/low-end/", "Fiordland on older PCs", "How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, kernels that run on any 64 bit CPU and light desktops.", "low-end"),
                                    ("/mirrors/", "Mirrors", "Mirrors that carry the Fiordland Linux package repo and ISOs, how to pick one, and how to host a mirror of your own.", "mirrors")):

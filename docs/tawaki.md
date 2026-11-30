@@ -8,7 +8,7 @@ tawaki looks in three places at once:
 
 | Source | What it is |
 | --- | --- |
-| `pacman` | The system repositories: Arch Linux, Fiordland and CachyOS. Signed packages. |
+| `pacman` | The system repositories: Arch Linux and Fiordland, plus CachyOS when the gaming tools are on. Signed packages. |
 | `flatpak` | Flathub, the app store for Flatpak apps. They run in a sandbox and bring their own runtimes. |
 | `aur` | The Arch User Repository. Build scripts uploaded by users. Nobody at Arch or Fiordland reviews them. |
 

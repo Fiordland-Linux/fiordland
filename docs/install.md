@@ -94,11 +94,13 @@ To add, remove or swap desktops later, open **Desktops** (`weka`), which comes w
 
 The page summarises your language, time zone, keyboard, disk, account and desktop. Click a row to go back and change it. It also shows the graphics setup the installer found. Nothing has been changed yet. Here you choose the kernel:
 
-- **CachyOS kernel** (the default): tuned for responsiveness and games. The Arch kernel stays installed as a backup boot option.
+- **Fiordland kernel** (the default): Fiordland's own kernel, with the BORE scheduler, a 1000 Hz timer and BBRv3 networking. The Arch kernel stays installed as a backup boot option. See [kernel.md](kernel.md).
 - **Arch kernel**: the stock Arch Linux kernel, nothing else added.
-- **Fiordland kernel**, offered when `linux-fiord` is in the repository: Fiordland's own kernel, with the Arch kernel as a backup. See [kernel.md](kernel.md).
+- **CachyOS kernel**: CachyOS's kernel, from CachyOS's repository, which this adds. The Arch kernel stays as a backup.
 
-If installing the packages fails for a reason other than the network, for example a CachyOS package missing from the mirrors, the installer falls back to the Arch kernel and carries on without the gaming packages and the crest login screen. A download that fails because of the network is retried twice, three tries in all, then the install stops.
+The **Gaming tools** switch, off by default, adds Steam, gamemode, MangoHud, gamescope and tuned Proton and Wine builds. You can add them later with `sudo fiordland gaming on`. It is hidden when the Low-end PC option is on.
+
+If installing the packages fails for a reason other than the network, for example a package missing from the mirrors, the installer falls back to the Arch kernel and carries on without the gaming tools and the crest login screen. A download that fails because of the network is retried twice, three tries in all, then the install stops.
 
 Graphics drivers are picked for you. NVIDIA Turing and newer cards get the open NVIDIA driver, older NVIDIA cards use nouveau, and Intel and AMD get the matching Vulkan and VA-API drivers. Multilib is enabled for Steam and Wine.
 
@@ -113,7 +115,8 @@ Remove the USB stick when the computer restarts.
 - Btrfs with automatic snapshots before every system update. See [rollback.md](rollback.md).
 - GRUB on UEFI and BIOS, with other systems found by os-prober. On a dual boot, the GRUB menu lists both Fiordland and Windows.
 - zram swap, a firewall (ufw) that blocks incoming connections, Bluetooth, power profiles and Flathub.
-- Gaming packages from the `fiordland-gaming` package: Steam, gamemode, MangoHud and gamescope, plus CachyOS's Proton and Wine builds. The Low-end PC option leaves them out. Remove them with `sudo pacman -Rns fiordland-gaming`.
+- The Fiordland kernel, with the Arch kernel as a backup.
+- Gaming tools if you turned them on: Steam, gamemode, MangoHud, gamescope and tuned Proton and Wine builds. Otherwise `sudo fiordland gaming on` adds them later.
 - Arch packages from the rolling channel. You can switch to the stable channel later, see [tawaki.md](tawaki.md#update-channel).
 
 ## After the first boot
