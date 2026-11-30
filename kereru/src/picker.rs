@@ -229,6 +229,7 @@ fn refresh(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
     ui.set_sound(cfg.sound);
     ui.set_autostart(cfg.autostart);
     ui.set_fps(cfg.fps as i32);
+    ui.set_fit(cfg.scaling.as_str().into());
 }
 
 fn load_thumbs(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
@@ -700,6 +701,7 @@ pub fn run() -> Result<()> {
         let Some(ui) = weak.upgrade() else { return };
         let lock = ui.get_lock_screen();
         let win = ui.get_pause_windows();
+        let fit = crate::config::Scaling::parse(ui.get_fit().as_str());
         let (fs, bat, snd, auto, fps) = (
             ui.get_pause_fullscreen(),
             ui.get_pause_battery(),
@@ -715,6 +717,9 @@ pub fn run() -> Result<()> {
             c.sound = snd;
             c.autostart = auto;
             c.fps = fps.clamp(5, 240) as u32;
+            if let Some(f) = fit {
+                c.scaling = f;
+            }
         });
         refresh(&ui, &s);
     });

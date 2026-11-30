@@ -388,7 +388,11 @@ struct Supervisor {
 }
 
 impl Supervisor {
-    fn new(start: Starter, log: Option<std::path::PathBuf>, layers: Option<LayerProbe>) -> Supervisor {
+    fn new(
+        start: Starter,
+        log: Option<std::path::PathBuf>,
+        layers: Option<LayerProbe>,
+    ) -> Supervisor {
         Supervisor {
             start,
             layers,
@@ -763,6 +767,7 @@ pub fn run(autostart: bool) -> Result<()> {
     );
     let mut notified: Option<Plan> = None;
     let mut scaler = crate::scale::Scaler::default();
+    let mut fitter = crate::fit::Fitter::default();
     let mut shown = View::default();
     let mut menu = Arc::new(menu_items(&lib, &sup.broken));
     let mut menu_scan = scanned;
@@ -774,7 +779,11 @@ pub fn run(autostart: bool) -> Result<()> {
             break;
         }
         let mut force = std::mem::take(&mut woke);
-        let tick = if sup.handing_over() { HANDOVER_TICK } else { TICK };
+        let tick = if sup.handing_over() {
+            HANDOVER_TICK
+        } else {
+            TICK
+        };
         match rx.recv_timeout(tick) {
             Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Msg::Wake) => force = true,
@@ -825,6 +834,7 @@ pub fn run(autostart: bool) -> Result<()> {
         if hypr {
             want.fullscreen_pause = false;
         }
+        fitter.apply(&mut want, monitors);
         scaler.apply(&mut want, monitors);
         let bin = engine::engine_path();
         let mut problem = sup.step(&want, bin.as_deref());
@@ -1031,6 +1041,7 @@ mod tests {
             sound: false,
             volume: 0,
             scaling: "fill",
+            letterbox: Vec::new(),
             fullscreen_pause: true,
         };
         let bin = std::path::Path::new("/bin/false");
@@ -1054,6 +1065,7 @@ mod tests {
             sound: false,
             volume: 0,
             scaling: "fill",
+            letterbox: Vec::new(),
             fullscreen_pause: true,
         };
         let bin = std::path::Path::new("/bin/false");
@@ -1090,6 +1102,7 @@ mod tests {
             sound: false,
             volume: 0,
             scaling: "fill",
+            letterbox: Vec::new(),
             fullscreen_pause: true,
         }
     }
@@ -1130,7 +1143,13 @@ mod tests {
         s.step(&plan_for("/c"), Some(&bin));
         s.step(&plan_for("/d"), Some(&bin));
         assert!(s.handing_over());
-        s.step(&Plan { screens: Vec::new(), ..plan_for("/d") }, Some(&bin));
+        s.step(
+            &Plan {
+                screens: Vec::new(),
+                ..plan_for("/d")
+            },
+            Some(&bin),
+        );
         assert!(!s.handing_over() && s.engine.is_none());
         let _ = std::fs::remove_file(bin);
     }

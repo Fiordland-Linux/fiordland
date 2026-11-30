@@ -2,6 +2,7 @@ mod colors;
 mod config;
 mod daemon;
 mod engine;
+mod fit;
 mod library;
 mod outputs;
 mod picker;

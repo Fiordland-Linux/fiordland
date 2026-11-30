@@ -49,6 +49,7 @@ pub struct Plan {
     pub sound: bool,
     pub volume: u32,
     pub scaling: &'static str,
+    pub letterbox: Vec<String>,
     pub fullscreen_pause: bool,
 }
 
@@ -67,6 +68,7 @@ pub fn plan(cfg: &Config, lib: &Library, monitors: &[Monitor]) -> Plan {
         sound: cfg.sound,
         volume: cfg.volume.min(100),
         scaling: cfg.scaling.as_str(),
+        letterbox: Vec::new(),
         fullscreen_pause: cfg.pause_on_fullscreen,
     }
 }
@@ -92,8 +94,17 @@ impl Plan {
             a.push(screen.into());
             a.push("--bg".into());
             a.push(dir.clone().into_os_string());
+            let mode = match self.scaling {
+                "auto" if self.letterbox.contains(screen) => "fit",
+                "auto" => "fill",
+                m => m,
+            };
             a.push("--scaling".into());
-            a.push(self.scaling.into());
+            a.push(mode.into());
+            if mode == "fit" {
+                a.push("--clamp".into());
+                a.push("border".into());
+            }
         }
         a
     }

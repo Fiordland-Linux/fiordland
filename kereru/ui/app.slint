@@ -388,6 +388,7 @@ export component App inherits Window {
     in-out property <bool> autostart: true;
     in-out property <bool> show-mature;
     in-out property <int> fps: 30;
+    in-out property <string> fit: "auto";
     in-out property <int> tab: 0;
     in property <[Shop]> shop;
     in-out property <string> shop-query;
@@ -551,9 +552,11 @@ export component App inherits Window {
                         root.tab-changed();
                     }
                 }
-                Rectangle {
-                    width: 16px;
-                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
                 Chip {
                     text: "all screens";
                     icon: "desktop_windows";
@@ -835,6 +838,7 @@ export component App inherits Window {
         Card {
             width: root.side;
             VerticalLayout {
+                width: parent.width;
                 padding: 20px;
                 spacing: 4px;
                 alignment: start;
@@ -940,12 +944,54 @@ export component App inherits Window {
                     }
                 }
                 Rectangle {
+                    height: 12px;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            name: "aspect_ratio";
+                            size: 20px;
+                            tint: Theme.on-surface-variant;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Txt {
+                            text: "fit to screen";
+                            role: "bodyM";
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    padding-top: 8px;
+                    alignment: start;
+                    for m in ["auto", "fill", "fit"]: Chip {
+                        text: m;
+                        interactive: true;
+                        selected: root.fit == m;
+                        clicked => {
+                            root.fit = m;
+                            root.settings-changed();
+                        }
+                    }
+                }
+                Txt {
+                    text: root.fit == "fill" ? "Covers the screen. Wallpapers made for another shape lose their edges." : root.fit == "fit" ? "Shows the whole wallpaper, with black bars where the shapes differ." : "Covers the screen, but shows the whole wallpaper with black bars when covering would cut off too much.";
+                    role: "bodyS";
+                    color: Theme.on-surface-variant;
+                    wrap: word-wrap;
+                }
+                Rectangle {
                     height: 16px;
                 }
                 Txt {
                     text: root.engine-note;
                     role: "bodyS";
                     color: Theme.on-surface-variant;
+                    wrap: char-wrap;
                 }
                 HorizontalLayout {
                     alignment: start;
