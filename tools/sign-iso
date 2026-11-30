@@ -25,8 +25,8 @@ R
 [[ $line =~ ^[0-9a-f]{64}\ \ $name$ ]] || die "unexpected hash output: $line"
 printf '%s\n' "$line" > "$T/$name.sha256"
 gpg -q --batch --yes -u "$key" --detach-sign -o "$T/$name.sha256.sig" "$T/$name.sha256"
-gpgv --keyring "$here/packages/fiordland-keyring/fiordland.gpg" "$T/$name.sha256.sig" "$T/$name.sha256" 2>/dev/null \
-  || die "the new signature does not verify against packages/fiordland-keyring/fiordland.gpg"
+gpgv --keyring "$here/ops/mirrors/fiordland.gpg" "$T/$name.sha256.sig" "$T/$name.sha256" 2>/dev/null \
+  || die "the new signature does not verify against ops/mirrors/fiordland.gpg"
 chmod 644 "$T/$name.sha256" "$T/$name.sha256.sig"
 tar -C "$T" -cf - "$name.sha256" "$name.sha256.sig" | ssh "$host" tar -C "$(printf %q "$dir")" --no-same-owner -xf -
 cat "$T/$name.sha256"
