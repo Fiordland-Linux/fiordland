@@ -10,8 +10,9 @@ usage() {
 usage: fiordland-channel [stable | rolling]
 
 stable   Arch core, extra and multilib packages pinned to one Arch Linux
-         Archive date. The date is moved forward by hand, with no fixed
-         schedule, and security fixes wait for the next move.
+         Archive date, plus security updates from newer dates. Each
+         release is container-tested and done by hand, with no fixed
+         schedule.
 rolling  Arch packages the day Arch releases them.
 
 Desktop installs start on rolling.
