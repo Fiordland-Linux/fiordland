@@ -606,9 +606,14 @@ def candidates(snap, src, globs, tracker):
                 break
     for avg in tracker:
         fixed = avg.get("fixed")
-        if not fixed or avg.get("status") == "Not affected":
+        names = avg.get("packages")
+        if not isinstance(fixed, str) or not fixed or avg.get("status") == "Not affected":
             continue
-        for name in avg.get("packages", []):
+        if not isinstance(names, list):
+            continue
+        for name in names:
+            if not isinstance(name, str):
+                continue
             p = src.pkgs.get(name) or (src.pkgs.get(src.bases[name][0]) if name in src.bases else None)
             if not p:
                 continue
@@ -735,7 +740,7 @@ def cmd_propose(a):
     snap, src = load_pair(a, chan)
     try:
         tracker = load_tracker(a.tracker)
-    except (OSError, ValueError) as e:
+    except Exception as e:
         print(f"warning: security tracker {a.tracker} unavailable ({e}), using the always-security list only", file=sys.stderr)
         tracker = []
     found = candidates(snap, src, read_globs(a.always), tracker)

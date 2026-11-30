@@ -127,6 +127,10 @@ exec 8>&-
 grep -q 'another deploy holds' "$t/out" || { cat "$t/out"; fail "lock message"; }
 [ "$(readlink "$t/srv/current")" = releases/r11 ] || fail "current moved while locked"
 
+mk rlow 1-1 >/dev/null
+tested rlow
+if "$here/deploy.sh" "$t/rlow" >"$t/out" 2>&1; then fail "downgrade from the served release deployed"; else grep -q "backwards" "$t/out" && ok "release older than what the server serves is refused"; fi
+if STABLE_ALLOW_DOWNGRADE=linux "$here/deploy.sh" "$t/rlow" >"$t/out" 2>&1; then ok "STABLE_ALLOW_DOWNGRADE lets a named pkgbase go back"; else cat "$t/out"; fail "allowed downgrade refused"; fi
 mv "$t/bin/ssh" "$t/bin/ssh.off"
 if STABLE_HOST=local "$here/deploy.sh" "$t/r12" >"$t/out" 2>&1 && [ "$(readlink "$t/srv/current")" = releases/r12 ]; then ok "STABLE_HOST=local deploys without ssh"; else cat "$t/out"; fail "local mode"; fi
 mv "$t/bin/ssh.off" "$t/bin/ssh"

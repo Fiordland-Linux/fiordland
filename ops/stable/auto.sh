@@ -51,7 +51,8 @@ echo ":: base $base is $age days old, mode $mode, source $source_date"
 
 promote() {
 	cp "$state/channel" "$state/security-overrides" "$work/"
-	ctl fetch "$base" "$source_date"
+	src=$(sed -n 's/^source=//p' "$work/channel")
+	ctl fetch "$base" "$source_date" ${src:+"$src"}
 	ctl prune "$source_date"
 	mode=promote
 }

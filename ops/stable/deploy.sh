@@ -58,6 +58,9 @@ status)
 		echo "$r checksums $v base $(cat "releases/$r/date" 2>/dev/null || echo ?)"
 	done
 	;;
+current)
+	if [ -e current/core.db ]; then tar -C current -chf - core.db extra.db multilib.db; fi
+	;;
 upload)
 	rm -rf "releases/.incoming-$id"
 	mkdir "releases/.incoming-$id"
@@ -85,7 +88,7 @@ install)
 		mv "$caddyfile.new" "$caddyfile"
 		if ! reload; then
 			if [ -f "$caddyfile.prev" ]; then mv "$caddyfile.prev" "$caddyfile"; else rm -f "$caddyfile"; fi
-			if [ -n "$prev" ]; then point current "$prev"; else rm -f current; fi
+			if [ -n "$prev" ]; then stamp "$prev"; point current "$prev"; else rm -f current; fi
 			if [ -n "$oldprev" ]; then point previous "$oldprev"; else rm -f previous; fi
 			systemctl reload caddy || true
 			rm -rf "releases/$id" ".staging/caddy-$id"
@@ -166,7 +169,13 @@ if [ -z "$untested" ]; then
 fi
 meta=$(mktemp -d)
 trap 'rm -rf "$meta"' EXIT
-mkdir "$meta/.deploy"
+mkdir "$meta/.deploy" "$meta/live"
+remote current | tar --no-same-owner --no-same-permissions -xf - -C "$meta/live" core.db extra.db multilib.db 2>/dev/null || true
+if [ -s "$meta/live/core.db" ]; then
+	allow=()
+	for b in ${STABLE_ALLOW_DOWNGRADE:-}; do allow+=(--allow-downgrade "$b"); done
+	python3 -I "$here/stablectl.py" check "$rel" --prev "$meta/live" "${allow[@]}" || { echo "$id would take packages backwards from what $host serves now, set STABLE_ALLOW_DOWNGRADE to the pkgbases that may go back" >&2; exit 1; }
+fi
 (cd "$rel" && find . -maxdepth 1 -type f ! -name '.*' -printf '%P\n' | sort | xargs sha256sum) >"$meta/.deploy/SHA256SUMS"
 cp "$here/fiordland-stable.caddy" "$meta/.deploy/"
 tar -C "$rel" --exclude='./.*' -cf - . -C "$meta" .deploy | remote upload "$id"

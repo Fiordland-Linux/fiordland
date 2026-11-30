@@ -391,6 +391,22 @@ def test_propose_without_tracker(tmp_path, capsys):
         assert "unavailable" in cap.err and "new\tlinux" in cap.out
 
 
+def test_propose_skips_malformed_advisories(tmp_path, capsys):
+    args, chan, ov = fixture_cache(tmp_path)
+    ov.write_text("")
+    g = tmp_path / "globs"
+    g.write_text("linux\n")
+    tracker = tmp_path / "tracker.json"
+    tracker.write_text(json.dumps([
+        {"name": "AVG-1", "packages": None, "fixed": "2-1", "status": "Fixed"},
+        {"name": "AVG-2", "packages": ["ff"], "fixed": 2, "status": "Fixed"},
+        {"name": "AVG-3", "packages": [None, 5], "fixed": "2-1", "status": "Fixed"},
+    ]))
+    sc.main(args + ["propose", "--always", str(g), "--tracker", str(tracker)])
+    out = capsys.readouterr().out
+    assert "new\tlinux" in out and "AVG" not in out
+
+
 def test_issuer():
     fpr = bytes(range(1, 21))
     sub = bytes([22, 33, 4]) + fpr
