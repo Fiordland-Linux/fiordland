@@ -101,6 +101,26 @@ for name in fiordland.db fiordland.db.sig fiordland.files fiordland.files.sig; d
 done
 cmp "$T/fresh/repo/x86_64/fiordland.db" "$T/src/repo/x86_64/fiordland.db.tar.gz"
 
+printf 'OLDISO11' > "$T/src/iso/old.iso"
+printf 'NEWISO22' > "$T/src/iso/g.iso"
+printf '{"file": "g.iso"}' > "$T/src/iso/latest.json"
+publish "$T/src"
+grep -q ' iso/old.iso$' "$T/src/mirrors/manifest.txt" && fail "publisher listed an iso latest.json does not name"
+grep -q ' iso/f.iso$' "$T/src/mirrors/manifest.txt" && fail "publisher listed the previous iso"
+grep -q ' iso/g.iso$' "$T/src/mirrors/manifest.txt" || fail "publisher omitted the latest iso"
+printf 'OLDISO11 9.9 iso/old.iso\n' | awk '{print "'"$(sha256sum "$T/src/iso/old.iso" | cut -d' ' -f1)"' 8 iso/old.iso"}' >> "$T/src/mirrors/manifest.txt"
+printf 'partial' > "$T/dest/iso/old.iso.part"
+printf 'partial' > "$T/dest/iso/g.iso.part"
+sync "$T/dest"
+[ -e "$T/dest/iso/old.iso" ] && fail "sync fetched an iso that is not the latest"
+[ -e "$T/dest/iso/f.iso" ] && fail "sync kept the previous iso"
+[ -e "$T/dest/iso/old.iso.part" ] && fail "sync kept a partial download of an old iso"
+cmp "$T/dest/iso/g.iso" "$T/src/iso/g.iso" || fail "sync did not fetch the latest iso"
+[ "$(readlink "$T/dest/iso/fiordland-latest.iso")" = g.iso ] || fail "latest link does not point at the new iso"
+printf '{"file": "old.iso"}' > "$T/src/iso/latest.json"
+if sync "$T/dest" 2>/dev/null; then fail "sync accepted a latest.json that does not match the manifest"; fi
+printf '{"file": "g.iso"}' > "$T/src/iso/latest.json"
+
 grep -v 'fiordland.db.tar.gz.sig$' "$T/src/mirrors/manifest.txt" > "$T/src/mirrors/manifest.bad"
 mv "$T/src/mirrors/manifest.bad" "$T/src/mirrors/manifest.txt"
 if sync "$T/bad" 2>/dev/null; then fail "sync accepted a manifest without the database signature"; fi

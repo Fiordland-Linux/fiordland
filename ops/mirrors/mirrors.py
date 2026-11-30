@@ -61,11 +61,15 @@ def build_manifest():
         entries.append(("repo/x86_64/" + path.name, path))
     write(LASTUPDATE, f"{newest}\n")
     entries.append(("repo/lastupdate", LASTUPDATE))
-    for path in sorted(ISO.iterdir()):
-        if path.is_symlink() or not path.is_file() or not NAME.match(path.name):
-            continue
-        if path.suffix == ".iso" or path.name == "latest.json":
-            entries.append(("iso/" + path.name, path))
+    latest = ISO / "latest.json"
+    try:
+        current = json.loads(latest.read_text()).get("file", "")
+    except (OSError, ValueError, AttributeError):
+        current = ""
+    image = ISO / current if NAME.fullmatch(current) and current.endswith(".iso") else None
+    if image and not image.is_symlink() and image.is_file() and latest.is_file() and not latest.is_symlink():
+        entries.append(("iso/" + image.name, image))
+        entries.append(("iso/latest.json", latest))
     lines = [f"{digest(p, cache)} {p.stat().st_size} {rel}" for rel, p in entries]
     live = {f"{p}:{p.stat().st_size}:{p.stat().st_mtime_ns}" for _, p in entries}
     STATE.parent.mkdir(parents=True, exist_ok=True)
