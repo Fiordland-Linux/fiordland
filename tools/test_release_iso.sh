@@ -49,7 +49,15 @@ expect fail "is missing" "$name"
 rm "$iso.sha256.sig"; mv "$T/real.sig" "$iso.sha256.sig"
 expect ok "Dry run" --dry-run "$name"
 [[ ! -e $root/iso/latest.json ]] || { echo "FAIL: dry run wrote latest.json"; fail=1; }
+for o in fiordland-2026.10.01-x86_64.iso fiordland-2026.11.01-x86_64.iso; do
+  echo x > "$root/iso/$o"; echo x > "$root/iso/$o.sha256"; echo x > "$root/iso/$o.sha256.sig"
+done
+touch -d '-30 days' "$root/iso/fiordland-2026.10.01-x86_64.iso"
+touch -d '-3 days' "$root/iso/fiordland-2026.11.01-x86_64.iso"
+echo x > "$root/iso/notes.txt"
 expect ok "Released" "$name"
+[[ ! -e $root/iso/fiordland-2026.10.01-x86_64.iso && ! -e $root/iso/fiordland-2026.10.01-x86_64.iso.sha256.sig ]] || { echo "FAIL: oldest not pruned"; fail=1; }
+[[ -e $root/iso/fiordland-2026.11.01-x86_64.iso && -e $root/iso/fiordland-2026.11.01-x86_64.iso.sha256 && -e $root/iso/notes.txt && -e $iso ]] || { echo "FAIL: pruned too much"; fail=1; }
 grep -q "\"sha256\":\"$sha\"" "$root/iso/latest.json" || { echo "FAIL: latest.json"; fail=1; }
 [[ $(readlink "$root/iso/fiordland-latest.iso") == "$name" ]] || { echo "FAIL: link"; fail=1; }
 grep -q 'dl-ver">2026.11.27<' "$root/site/index.html" || { echo "FAIL: index"; fail=1; }
