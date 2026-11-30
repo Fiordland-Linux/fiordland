@@ -201,13 +201,23 @@ check "chain: fiordland version shows the channel" "channel stable" "$(in_root b
 check "chain: never asks for sudo" 0 "$(grep -c refused "$T/out" || true)"
 
 mkroot stamped
+cp -p "$R/etc/pacman.conf" "$T/before"
 printf '%s\n' 0001-standard-services 0002-memory-tuning 0003-grub-snapshots 0004-stable-channel 0005-gaming > "$R/var/lib/fiordland/migrations"
 in_root bash "$R/usr/bin/fiordland-migrate" > "$T/out" 2>&1
-check "stamped install: 0010 moves the Arch repos to stable" "Include = $R/etc/pacman.d/fiordland-stable" "$(arch_includes)"
-check "stamped install: the channel is recorded" stable "$(cat "$R/etc/fiordland/channel")"
-check "stamped install: 0010 logs the choice" 1 "$(grep -c 'were on rolling, switched to stable' "$R/var/log/fiordland-migrate.log")"
-check "stamped install: 0004 is not run again" 1 "$(grep -c '^0004-' "$R/var/lib/fiordland/migrations")"
-check "stamped install: 0010 is applied" 1 "$(grep -c '^0010-' "$R/var/lib/fiordland/migrations")"
+check "installer chose rolling: 0010 leaves pacman.conf alone" same "$(cmp -s "$T/before" "$R/etc/pacman.conf" && echo same)"
+check "installer chose rolling: the Arch repos stay on rolling" "Include = $R/etc/pacman.d/mirrorlist" "$(arch_includes)"
+check "installer chose rolling: no channel is recorded for it" no "$([ -e "$R/etc/fiordland/channel" ] && echo yes || echo no)"
+check "installer chose rolling: 0010 logs how to switch" 1 "$(grep -c 'fiordland-channel stable' "$R/var/log/fiordland-migrate.log")"
+check "installer chose rolling: 0004 is not run again" 1 "$(grep -c '^0004-' "$R/var/lib/fiordland/migrations")"
+check "installer chose rolling: 0010 is applied" 1 "$(grep -c '^0010-' "$R/var/lib/fiordland/migrations")"
+
+mkroot stamped-stable
+sed -i "s#$R/etc/pacman.d/mirrorlist#$R/etc/pacman.d/fiordland-stable#" "$R/etc/pacman.conf"
+cp -p "$R/etc/pacman.conf" "$T/before"
+printf '%s\n' 0001-standard-services 0002-memory-tuning 0003-grub-snapshots 0004-stable-channel 0005-gaming > "$R/var/lib/fiordland/migrations"
+in_root bash "$R/usr/bin/fiordland-migrate" > "$T/out" 2>&1
+check "stamped stable install: 0010 records stable" stable "$(cat "$R/etc/fiordland/channel" 2>/dev/null)"
+check "stamped stable install: pacman.conf is left alone" same "$(cmp -s "$T/before" "$R/etc/pacman.conf" && echo same)"
 
 mkroot rolling
 mkdir -p "$R/etc/fiordland"
@@ -237,9 +247,10 @@ check "already stable but unrecorded: logged" 1 "$(grep -c 'recorded the stable 
 
 mkroot stamp
 in_root bash "$R/usr/bin/fiordland-migrate" --stamp
-check "--stamp skips the channel when the installer recorded none" "0001-standard-services
+check "--stamp covers the channel the installer chose, rolling included" "0001-standard-services
 0002-memory-tuning
 0003-grub-snapshots
+0004-stable-channel
 0005-gaming" "$(cat "$R/var/lib/fiordland/migrations")"
 mkroot stamp-stable
 mkdir -p "$R/etc/fiordland"

@@ -78,6 +78,10 @@ apply_default_channel() {
     echo "channel: pacman.conf sets its own mirrors for the Arch repos, leaving it as it is"
     return 0
   fi
+  if [ "${1:-switch}" = record ] && [ "$now" != stable ]; then
+    echo "channel: the Arch repos are on $now and no channel was recorded, leaving them as they are. To move to the tested stable snapshot: fiordland-channel stable"
+    return 0
+  fi
   if ! fiordland-channel stable >/dev/null; then
     echo "channel: couldn't switch to stable, staying on $now"
     return 0

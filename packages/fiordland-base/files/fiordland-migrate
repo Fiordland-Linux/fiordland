@@ -34,10 +34,7 @@ done_list() {
 }
 
 covered() {
-  case $1 in
-    0004-*) [ -f /etc/fiordland/channel ] ;;
-    *) (( 10#${1%%-*} <= 10#$INSTALLER_COVERS )) ;;
-  esac
+  (( 10#${1%%-*} <= 10#$INSTALLER_COVERS ))
 }
 
 names() {
