@@ -17,15 +17,15 @@ It ships as two packages:
 | --- | --- | --- | --- |
 | CPU scheduler | BORE on top of EEVDF | EEVDF (BORE is a build option) | EEVDF |
 | sched_ext | on | on | on |
-| Timer | 1000 Hz, tickless | 1000 Hz, tickless | 300 Hz |
-| Preemption | full, with `PREEMPT_DYNAMIC` | full | dynamic |
+| Timer | 1000 Hz, tickless | 1000 Hz, tickless | 1000 Hz, tickless |
+| Preemption | full, with `PREEMPT_DYNAMIC` | full | full, with `PREEMPT_DYNAMIC` |
 | Compiler | GCC, `-O2`, no LTO | Clang ThinLTO, `-O3` | GCC, `-O2` |
-| CPU target | x86-64 baseline (v1) | native for local builds, v3/v4 in the CachyOS repos | x86-64 baseline |
-| TCP congestion control | BBRv3 with the `fq` qdisc | CUBIC | CUBIC |
+| CPU target | x86-64 baseline (v1) | native for local builds; the CachyOS repos carry baseline, v3, v4 and Zen 4 builds | x86-64 baseline |
+| TCP congestion control | BBRv3 with the `fq` qdisc | CUBIC, BBRv3 as a module | CUBIC, BBR as a module |
 | NTSYNC | built in | module | module |
-| Transparent huge pages | `madvise` | `always` | |
-| zswap | built in, off by default, zstd | on by default, zstd | |
-| zram | lz4 and zstd backends, zstd default | same | |
+| Transparent huge pages | `madvise` | `always` | `always` |
+| zswap | built in, off by default, zstd | on by default, zstd | on by default, zstd |
+| zram | lz4 and zstd backends, zstd default | same | lz4, zstd and other backends, zstd default |
 | MGLRU | on | on | on |
 | Module compression | zstd | zstd | zstd |
 
@@ -33,13 +33,13 @@ Security hardening is kept as CachyOS ships it: the lockdown LSM is built in and
 
 ### Why these choices
 
-- **x86-64 v1.** CachyOS's optimised repos need x86-64-v3 or v4, which leaves out older CPUs that are otherwise fine for a desktop. linux-fiord runs on any 64-bit x86 CPU. The kernel itself gains little from v3, because it does not use vector instructions in hot paths.
-- **1000 Hz.** BORE's default minimum slice is 2 ms, and with a 1 ms tick the scheduler can end a slice on time instead of rounding it up to the next tick (3.3 ms at 300 Hz). The idle cost is close to zero, because idle CPUs stop the tick. The extra interrupts on a busy core cost well under 1% even on old dual-core machines, and desktops feel the latency more than the throughput.
+- **x86-64 v1.** One package for every 64-bit x86 CPU, so the same kernel works on an old laptop and a new desktop. CachyOS covers older CPUs with a separate baseline repo next to its v3, v4 and Zen 4 repos. The kernel itself gains little from v3, because it does not use vector instructions in hot paths.
+- **1000 Hz.** BORE's default minimum slice is 2 ms, and with a 1 ms tick the scheduler can end a slice on time instead of rounding it up to the next tick (3.3 ms at 300 Hz). Idle CPUs stop the tick. Arch and CachyOS use 1000 Hz too.
 - **Full preemption with `PREEMPT_DYNAMIC`.** Best latency by default, and anyone who wants throughput can boot with `preempt=voluntary` or `preempt=lazy`, without a different kernel.
-- **GCC `-O2`, no LTO.** The package has to build reliably inside the 6 hour GitHub Actions limit. ThinLTO with Clang is a few percent faster in some benchmarks but much slower and heavier to build, and every DKMS module would then need Clang. GCC also matches what DKMS uses by default.
-- **THP `madvise`.** `always` can waste a lot of memory on machines with 4 to 8 GB. Programs that benefit from huge pages, such as databases, JVMs and some games, ask for them with `madvise`.
+- **GCC `-O2`, no LTO.** The package has to build reliably inside the 6 hour GitHub Actions job limit. A ThinLTO build with Clang takes longer and needs more memory, and every DKMS module would then need Clang. Arch builds its kernel the same way.
+- **THP `madvise`.** `always`, the Arch and CachyOS default, can waste memory on machines with 4 to 8 GB. Programs that benefit from huge pages, such as databases, JVMs and some games, ask for them with `madvise`.
 - **zswap off by default.** Fiordland sets up zram swap, and running zswap in front of zram compresses every page twice. If you use a swap file or partition instead, turn zswap on with `zswap.enabled=1`.
-- **BBRv3 with `fq`.** Better throughput and lower latency on lossy links such as Wi-Fi, and it is fair to CUBIC flows.
+- **BBRv3 with `fq`.** BBR paces traffic from a model of the link instead of backing off on every lost packet, which suits lossy links such as Wi-Fi. CachyOS also builds BBRv3, as a module that is not the default.
 - **NTSYNC built in.** Wine and Proton find `/dev/ntsync` without loading a module.
 - **Debug options.** `SCHEDSTATS`, `PM_DEBUG` and the stack tracer are off. BTF debug info stays, because sched_ext and BPF tools need it.
 
