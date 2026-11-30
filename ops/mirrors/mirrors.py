@@ -126,9 +126,30 @@ def probe(url):
         return {"ok": False, "error": type(error).__name__}
 
 
+def seen_versions(newest, now):
+    path = STATE.with_name("versions.json")
+    try:
+        seen = {int(k): int(v) for k, v in json.loads(path.read_text()).items()}
+    except (OSError, ValueError, AttributeError, TypeError):
+        seen = {}
+    seen.setdefault(newest, now)
+    seen = dict(sorted(seen.items())[-500:])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write(path, json.dumps({str(k): v for k, v in seen.items()}))
+    return seen
+
+
+def lag(updated, newest, seen, now):
+    if updated >= newest:
+        return 0
+    behind_since = min((t for v, t in seen.items() if v > updated), default=now)
+    return max(0, now - behind_since)
+
+
 def check(newest):
     mirrors = json.loads((OUT / "mirrors.json").read_text())["mirrors"]
     now = int(time.time())
+    seen = seen_versions(newest, now)
     status = {}
     up = []
     for m in mirrors:
@@ -137,7 +158,7 @@ def check(newest):
             continue
         result = probe(url)
         if result["ok"]:
-            result["lag"] = max(0, newest - result["updated"])
+            result["lag"] = lag(result["updated"], newest, seen, now)
             result["ok"] = result["lag"] <= MAX_LAG
         result["checked"] = now
         status[url] = result
