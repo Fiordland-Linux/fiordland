@@ -10,6 +10,8 @@ on:
       - packages/kuaka/**
       - packages/weka/**
       - packages/korimako/**
+      - packages/aur/linux-wallpaperengine/**
+      - tools/cef-check.py
 permissions:
   contents: read
 jobs:
@@ -20,3 +22,4 @@ jobs:
         with:
           persist-credentials: false
       - run: tools/release-check.sh
+      - run: python3 tools/cef-check.py

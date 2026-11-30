@@ -7,6 +7,7 @@ mod library;
 mod outputs;
 mod picker;
 mod scale;
+mod seccomp;
 mod steamcmd;
 mod sys;
 mod workshop;
