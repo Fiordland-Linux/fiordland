@@ -16,6 +16,8 @@ const TARBALL_LIMIT: u64 = 64 << 20;
 const OUTPUT_LIMIT: u64 = 4 << 20;
 const DOWNLOAD_FOR: Duration = Duration::from_secs(45 * 60);
 const CHECK_FOR: Duration = Duration::from_secs(5 * 60);
+const NEEDS_LIB32: &str =
+    "steamcmd needs 32-bit libraries. Install them with: sudo pacman -S lib32-gcc-libs";
 const SIGN_IN_FOR: Duration = Duration::from_secs(30 * 60);
 const TERMINALS: [(&str, &[&str]); 12] = [
     ("xdg-terminal-exec", &[]),
@@ -96,11 +98,11 @@ pub fn runnable() -> bool {
 }
 
 pub fn install(root: &Path) -> Result<()> {
-    if !runnable() {
-        bail!("steamcmd needs 32-bit libraries. Install them with: sudo pacman -S lib32-gcc-libs");
-    }
     if installed(root) {
         return Ok(());
+    }
+    if !runnable() {
+        bail!(NEEDS_LIB32);
     }
     if !safe_path(root) {
         bail!("your home folder's path has characters steamcmd can't use");
@@ -205,6 +207,11 @@ fn headless(root: &Path, user: &str) -> Command {
 
 pub fn parse(out: &str, id: Option<&str>) -> Outcome {
     let lower = out.to_ascii_lowercase();
+    if lower.contains("linux32/steamcmd")
+        && (lower.contains("no such file") || lower.contains("cannot execute"))
+    {
+        return Outcome::Failed(NEEDS_LIB32.to_string());
+    }
     if let Some(id) = id {
         if out
             .lines()
@@ -423,6 +430,13 @@ mod tests {
             Outcome::Done
         );
         assert!(matches!(parse("", Some("5")), Outcome::Failed(_)));
+        assert_eq!(
+            parse(
+                "./steamcmd.sh: line 39: /x/linux32/steamcmd: No such file or directory\n",
+                Some("5")
+            ),
+            Outcome::Failed(NEEDS_LIB32.into())
+        );
     }
 
     #[test]
@@ -449,6 +463,9 @@ mod tests {
             &root,
             Path::new("/home/k/.local/share/Steam/steamapps/workshop/content/431960/123")
         ));
+        while busy() {
+            std::thread::sleep(Duration::from_millis(20));
+        }
         assert!(remove(&root, "../..").is_err());
         assert!(remove(&root, "999").is_err());
         let outside = root.join("outside");
@@ -456,6 +473,7 @@ mod tests {
         std::os::unix::fs::symlink(&outside, content(&root).join("777")).unwrap();
         assert!(remove(&root, "777").is_err());
         assert!(outside.is_dir());
+        assert!(item.exists());
         remove(&root, "123").unwrap();
         assert!(!item.exists());
         assert!(!acf.exists());
