@@ -1,10 +1,10 @@
 pkgname=fiordland-server
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Fiordland Linux Server: release files, migrations, SSH hardening, firewall and snapshots without a desktop"
 arch=('any')
 url='https://fiordlandlinux.org'
-license=('MIT')
+license=('GPL-3.0-only')
 depends=('base' 'linux-firmware' 'btrfs-progs' 'dosfstools' 'networkmanager' 'sudo' 'zram-generator'
          'snapper' 'snap-pac' 'pacman-contrib' 'tawaki' 'fiordland-keyring' 'reflector' 'grub' 'grub-btrfs'
          'inotify-tools' 'openssh' 'ufw' 'fail2ban' 'avahi' 'nss-mdns' 'fwupd' 'smartmontools' 'man-db'

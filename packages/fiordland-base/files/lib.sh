@@ -79,7 +79,7 @@ apply_default_channel() {
     return 0
   fi
   if [ "${1:-switch}" = record ] && [ "$now" != stable ]; then
-    echo "channel: the Arch repos are on $now and no channel was recorded, leaving them as they are. To move to the tested stable snapshot: fiordland-channel stable"
+    echo "channel: the Arch repos are on $now and no channel was recorded, leaving them as they are. To pin the Arch repos to the stable snapshot: fiordland-channel stable"
     return 0
   fi
   if ! fiordland-channel stable >/dev/null; then

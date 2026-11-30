@@ -24,6 +24,7 @@ jobs:
       - run: node tools/test_dashboard.js
       - run: bash tools/test_release_check.sh
       - run: bash tools/test_migrations.sh
+      - run: bash tools/test_oomd.sh
       - run: bash tools/test_dots.sh
       - run: bash tools/test_pkgrel_check.sh
       - run: python3 -m pytest -q bot tools/test_discord_notify.py ops/mirrors/test_mirrors.py

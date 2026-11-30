@@ -1,10 +1,10 @@
 pkgname=fiordland-gaming
 pkgver=1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Fiordland gaming packages"
 arch=('any')
 url="https://fiordlandlinux.org"
-license=('MIT')
+license=('GPL-3.0-only')
 depends=('cachyos-gaming-meta' 'steam' 'gamemode' 'lib32-gamemode' 'mangohud' 'lib32-mangohud' 'gamescope')
 
 package() {
