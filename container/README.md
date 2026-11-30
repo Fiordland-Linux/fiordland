@@ -1,6 +1,6 @@
 # Fiordland XFCE container
 
-A Fiordland XFCE desktop streamed to the browser with [Selkies](https://github.com/selkies-project/selkies). Built from a pinned Arch archive snapshot, so every pull of a tag is the same tested image.
+A Fiordland XFCE desktop streamed to the browser with [Selkies](https://github.com/selkies-project/selkies). Built from a pinned Arch archive snapshot, so every pull of a tag is the same image.
 
 Download the public Docker image and load it once. The archive also works with Podman.
 
