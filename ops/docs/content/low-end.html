@@ -7,10 +7,9 @@
     <h2 class="h3">What happens on a weak machine</h2>
   <ul class="dlist">
     <li><strong>A Low-end PC switch in the installer.</strong> It leaves out the gaming packages and 32-bit graphics drivers, and points you to the light desktops.</li>
-    <li><strong>Automatic tuning.</strong> <code>fiordland-tune</code> checks the hardware at boot. With less than 4 GB of memory, two CPU threads or no GPU acceleration it picks the low-end profile: zram swap as large as memory with zstd compression, small write-back buffers so the disk never stalls the desktop, and no proactive memory compaction.</li>
-    <li><strong>Runs on any 64-bit CPU.</strong> Packages are Arch's generic x86-64 builds and the Fiordland kernel targets the x86-64 baseline, so CPUs without AVX2 are fine.</li>
-    <li><strong>A responsive kernel.</strong> The Fiordland kernel uses the BORE scheduler, a 1000 Hz timer and full preemption, and keeps transparent huge pages on <code>madvise</code> so 4 to 8 GB machines don't waste memory.</li>
-    <li><strong>Out-of-memory protection.</strong> systemd-oomd stops a runaway app before the whole system freezes.</li>
+    <li><strong>Automatic tuning.</strong> <code>fiordland-tune</code> checks the hardware at boot. With less than 4 GB of memory, two or fewer CPU threads or no GPU acceleration it picks the low-end profile: zram swap as large as memory with zstd compression, smaller writeback buffers (64 MB, against 256 MB in the other profiles) so less data piles up before it is written to disk, and no proactive memory compaction.</li>
+    <li><strong>Runs on any 64-bit CPU.</strong> Packages come from Arch's generic x86-64 repos and the baseline CachyOS repo, and every kernel the installer offers targets the x86-64 baseline, so CPUs without AVX2 are fine.</li>
+    <li><strong>A responsive kernel.</strong> The default CachyOS kernel uses a 1000 Hz timer and full preemption. The optional Fiordland kernel adds the BORE scheduler and keeps transparent huge pages on <code>madvise</code>, which wastes less memory on 4 to 8 GB machines.</li>
   </ul>
   </section>
   <section class="msec">
@@ -25,8 +24,8 @@
     <h2 class="h3">Requirements</h2>
   <ul class="dlist">
     <li>Any 64-bit x86 PC.</li>
-    <li>4 GB of RAM recommended, 8 GB or more is better.</li>
-    <li>30 GB of disk.</li>
+    <li>4 GB of RAM recommended, 8 GB or more is better. With about 3 GB or less, the installer turns on its Low-end PC option by itself.</li>
+    <li>20 GB of disk at least, 30 GB or more is better.</li>
   </ul>
   </section>
   <p class="note"><a href="/docs/install/">How to install</a> &middot; <a href="/why/">Why Fiordland</a></p>

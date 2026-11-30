@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fiordland on older PCs | Fiordland Linux</title>
-<meta name="description" content="How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, a kernel for any 64 bit CPU and light desktops.">
+<meta name="description" content="How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, kernels that run on any 64 bit CPU and light desktops.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="https://fiordlandlinux.org/low-end/">
 <meta name="theme-color" content="#1c1c1c">
@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fiordlandlinux.org/low-end/">
 <meta property="og:title" content="Fiordland on older PCs | Fiordland Linux">
-<meta property="og:description" content="How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, a kernel for any 64 bit CPU and light desktops.">
+<meta property="og:description" content="How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, kernels that run on any 64 bit CPU and light desktops.">
 <meta property="og:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,11 +26,11 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fiordland on older PCs | Fiordland Linux">
-<meta name="twitter:description" content="How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, a kernel for any 64 bit CPU and light desktops.">
+<meta name="twitter:description" content="How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, kernels that run on any 64 bit CPU and light desktops.">
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Fiordland on older PCs","item":"https://fiordlandlinux.org/low-end/"}]}]}</script>
 </head>
 <body>
@@ -57,10 +57,9 @@
     <h2>What happens on a weak machine</h2>
   <ul class="dlist">
     <li><strong>A Low end PC switch in the installer.</strong> It leaves out the gaming packages and 32 bit graphics drivers, and points you to the light desktops.</li>
-    <li><strong>Automatic tuning.</strong> <code>fiordland-tune</code> checks the hardware at boot. With less than 4 GB of memory, two CPU threads or no GPU acceleration it picks the low end profile: zram swap as large as memory with zstd compression, small <code>write-back</code> buffers so the disk never stalls the desktop, and no proactive memory compaction.</li>
-    <li><strong>Runs on any 64 bit CPU.</strong> Packages are Arch's generic x86_64 builds and the Fiordland kernel targets the x86_64 baseline, so CPUs without AVX2 are fine.</li>
-    <li><strong>A responsive kernel.</strong> The Fiordland kernel uses the BORE scheduler, a 1000 Hz timer and full preemption, and keeps transparent huge pages on <code>madvise</code> so 4 to 8 GB machines don't waste memory.</li>
-    <li><strong>Out of memory protection.</strong> <code>systemd-oomd</code> stops a runaway app before the whole system freezes.</li>
+    <li><strong>Automatic tuning.</strong> <code>fiordland-tune</code> checks the hardware at boot. With less than 4 GB of memory, two or fewer CPU threads or no GPU acceleration it picks the low end profile: zram swap as large as memory with zstd compression, smaller writeback buffers (64 MB, against 256 MB in the other profiles) so less data piles up before it is written to disk, and no proactive memory compaction.</li>
+    <li><strong>Runs on any 64 bit CPU.</strong> Packages come from Arch's generic x86_64 repos and the baseline CachyOS repo, and every kernel the installer offers targets the x86_64 baseline, so CPUs without AVX2 are fine.</li>
+    <li><strong>A responsive kernel.</strong> The default CachyOS kernel uses a 1000 Hz timer and full preemption. The optional Fiordland kernel adds the BORE scheduler and keeps transparent huge pages on <code>madvise</code>, which wastes less memory on 4 to 8 GB machines.</li>
   </ul>
   </section>
   <section class="sec">
@@ -75,8 +74,8 @@
     <h2>Requirements</h2>
   <ul class="dlist">
     <li>Any 64 bit x86 PC.</li>
-    <li>4 GB of RAM recommended, 8 GB or more is better.</li>
-    <li>30 GB of disk.</li>
+    <li>4 GB of RAM recommended, 8 GB or more is better. With about 3 GB or less, the installer turns on its Low end PC option by itself.</li>
+    <li>20 GB of disk at least, 30 GB or more is better.</li>
   </ul>
   </section>
   <p class="note"><a href="/docs/install/">How to install</a> &middot; <a href="/why/">Why Fiordland</a></p>
