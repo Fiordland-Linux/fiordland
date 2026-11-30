@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT=${FIORDLAND_ROOT:-/srv/fiordland}
+KEYRING=${FIORDLAND_KEYRING:-$ROOT/ops/mirrors/fiordland.gpg}
 die() { echo "release-iso: $*" >&2; exit 1; }
 
 dry=0
@@ -23,8 +24,14 @@ age=$(( $(date +%s) - $(stat -c %Y "$iso") ))
 size=$(stat -c %s "$iso")
 (( size > 500000000 )) || die "$name is only $size bytes. That looks like a broken upload."
 
+sums="$iso.sha256"
+[[ -f $sums && ! -L $sums && -f $sums.sig && ! -L $sums.sig ]] \
+  || die "$name.sha256 or $name.sha256.sig is missing. Run tools/sign-iso $name on the build PC first."
+gpgv --keyring "$KEYRING" "$sums.sig" "$sums" >/dev/null 2>&1 || die "$name.sha256.sig does not verify with $KEYRING"
+
 echo "Hashing $name ($(( size / 1000000 )) MB)..."
 sha=$(sha256sum "$iso" | cut -d' ' -f1)
+[[ "$(cat "$sums")" == "$sha  $name" ]] || die "$name.sha256 does not match the ISO. Sign it again."
 json=$(printf '{"file":"%s","size":%s,"date":"%s","sha256":"%s"}' "$name" "$size" "$date" "$sha")
 
 echo "latest.json  -> $json"

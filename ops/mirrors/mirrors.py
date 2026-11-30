@@ -69,6 +69,10 @@ def build_manifest():
     image = ISO / current if NAME.fullmatch(current) and current.endswith(".iso") else None
     if image and not image.is_symlink() and image.is_file() and latest.is_file() and not latest.is_symlink():
         entries.append(("iso/" + image.name, image))
+        for extra in (".sha256", ".sha256.sig"):
+            signed = ISO / (image.name + extra)
+            if signed.is_file() and not signed.is_symlink():
+                entries.append(("iso/" + signed.name, signed))
         entries.append(("iso/latest.json", latest))
     lines = [f"{digest(p, cache)} {p.stat().st_size} {rel}" for rel, p in entries]
     live = {f"{p}:{p.stat().st_size}:{p.stat().st_mtime_ns}" for _, p in entries}

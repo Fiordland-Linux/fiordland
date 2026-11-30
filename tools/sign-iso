@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+host=${FIORD_HOST:-main}
+dir=${FIORD_ISO_DIR:-/srv/fiordland/iso}
+key=${FIORD_SIGN_KEY:-11DC7CDCCFD3CB71196EBEF1FD69DE77164F4200}
+export GNUPGHOME=${FIORD_GNUPGHOME:-$HOME/.local/share/fiordland/signing}
+die() { echo "sign-iso: $*" >&2; exit 1; }
+
+[[ $# -eq 1 ]] || die "usage: sign-iso <iso file name already uploaded to $host:$dir>"
+name=$(basename "$1")
+[[ $name =~ ^fiordland-[0-9]{4}\.[0-9]{2}\.[0-9]{2}(-[0-9]+)?-x86_64\.iso$ ]] \
+  || die "the name should look like fiordland-2026.11.24-x86_64.iso"
+gpg --list-secret-keys "$key" >/dev/null 2>&1 || die "signing key $key not found in $GNUPGHOME"
+
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+
+echo "Hashing $name on $host..."
+line=$(ssh "$host" bash -s -- "$(printf %q "$dir")" "$name" <<'R'
+cd "$1" && test -f "$2" && ! test -L "$2" && sha256sum -- "$2"
+R
+)
+[[ $line =~ ^[0-9a-f]{64}\ \ $name$ ]] || die "unexpected hash output: $line"
+printf '%s\n' "$line" > "$T/$name.sha256"
+gpg -q --batch --yes -u "$key" --detach-sign -o "$T/$name.sha256.sig" "$T/$name.sha256"
+gpgv --keyring "$here/packages/fiordland-keyring/fiordland.gpg" "$T/$name.sha256.sig" "$T/$name.sha256" 2>/dev/null \
+  || die "the new signature does not verify against packages/fiordland-keyring/fiordland.gpg"
+chmod 644 "$T/$name.sha256" "$T/$name.sha256.sig"
+tar -C "$T" -cf - "$name.sha256" "$name.sha256.sig" | ssh "$host" tar -C "$(printf %q "$dir")" --no-same-owner -xf -
+cat "$T/$name.sha256"
+echo "Signed. Now run release-iso $name on $host."

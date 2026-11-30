@@ -58,11 +58,11 @@ Fiordland is rolling. Only the current packages in `[fiordland]` and the latest 
 
 ## Package signing
 
-Packages and the repository database are signed with:
+Packages, the repository database and the checksum file of each ISO (`fiordland-*.iso.sha256.sig`) are signed with:
 
 ```
-Fiordland Build Key <build@fiordlandlinux.org>
+Fiordland Build Key <build@fiordland.apollo44.lat>
 11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200
 ```
 
-The key is shipped in `fiordland-keyring`. A package or database signed by any other key should be treated as compromised and reported.
+The key is shipped in `fiordland-keyring` and published at [fiordlandlinux.org/fiordland.gpg](https://fiordlandlinux.org/fiordland.gpg). The download page shows how to check an ISO with it. A package or database signed by any other key should be treated as compromised and reported.

@@ -201,6 +201,12 @@ def test_publisher_lists_aliases_and_signatures(tmp_path):
     (repo / "fiordland.db").symlink_to("fiordland.db.tar.gz")
     (repo / "fiordland.db.sig").symlink_to("fiordland.db.tar.gz.sig")
     (repo / "escape.db").symlink_to("/etc/hostname")
+    iso = root / "iso"
+    (iso / "f.iso").write_bytes(b"iso")
+    (iso / "latest.json").write_text('{"file": "f.iso"}')
+    (iso / "f.iso.sha256").write_text("sum")
+    (iso / "f.iso.sha256.sig").symlink_to("/etc/hostname")
+    (iso / "g.iso.sha256").write_text("old")
     old = dict(os.environ)
     os.environ.update(FIORDLAND_ROOT=str(root), STATE_DIRECTORY=str(tmp_path / "state"))
     try:
@@ -213,6 +219,8 @@ def test_publisher_lists_aliases_and_signatures(tmp_path):
     assert {"repo/x86_64/fiordland.db", "repo/x86_64/fiordland.db.sig", "repo/x86_64/fiordland.db.tar.gz",
             "repo/x86_64/fiordland.db.tar.gz.sig"} <= listed
     assert "repo/x86_64/escape.db" not in listed
+    assert {"iso/f.iso", "iso/latest.json", "iso/f.iso.sha256"} <= listed
+    assert "iso/f.iso.sha256.sig" not in listed and "iso/g.iso.sha256" not in listed
 
 
 def test_check_leaves_unhealthy_mirror_out_of_the_mirrorlist(tmp_path, signer):
