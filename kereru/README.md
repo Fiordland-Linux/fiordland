@@ -3,7 +3,8 @@
 Live wallpapers for Fiordland Linux. Kererū plays the Wallpaper Engine
 wallpapers you have downloaded from the Steam Workshop on your desktop, with a
 tray icon to pause and switch them and a picker with previews. The picker can
-also browse the Workshop and hand the wallpaper you want to Steam to download.
+also browse the Workshop, and download wallpapers itself with Valve's steamcmd
+once you sign in, or hand them to Steam to download.
 
 Wallpaper Engine is proprietary software. You need to own it on Steam. Kererū
 only plays the wallpapers and assets that Steam has already downloaded to your
@@ -39,10 +40,20 @@ startup.
   screen. Previews of wallpapers marked mature are blurred until you choose to
   show them.
 - **Workshop**: browse trending, most subscribed and newest wallpapers, or
-  search, and filter by scene or video. **get** opens the item in Steam,
-  or on the Workshop website if Kererū finds no Steam library. Kererū never
-  sees your Steam login and never downloads wallpapers itself. Steam does the
-  download, and Kererū watches for it for two hours.
+  search, and filter by scene or video. Without signing in, **get** opens the
+  item in Steam, or on the Workshop website if Kererū finds no Steam library,
+  and Kererū watches for Steam's download for two hours.
+- **One-click installs**: sign in once in the settings. Kererū fetches Valve's
+  steamcmd into `~/.local/share/kereru/steamcmd`, runs it with its own home
+  folder there, and opens a terminal where you sign in. Kererū never sees your
+  password, only steamcmd's output. After that **get** downloads the wallpaper
+  with steamcmd and plays it. Needs `lib32-gcc-libs`.
+- **Remove**: the bin on a wallpaper deletes ones Kererū downloaded. For ones
+  Steam subscribed to it opens the Workshop page in Steam so you can press
+  Unsubscribe, and notices when Steam has removed it.
+- **Fit to screen**: auto covers the screen unless that would cut off too much
+  of a wallpaper made for another shape, then it shows black bars. fill and
+  fit force one or the other.
 - **Tray**: pause and resume, next wallpaper, switch, sound, open the picker,
   quit. Left click opens the picker.
 - **Pausing**: by default the wallpaper pauses while an app is fullscreen and

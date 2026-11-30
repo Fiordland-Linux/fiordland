@@ -52,6 +52,7 @@ pub struct Item {
     pub video: Option<PathBuf>,
     pub mature: bool,
     pub workshop: bool,
+    pub own: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -214,6 +215,7 @@ pub fn read_item(dir: &Path, workshop: bool) -> Option<Item> {
         }),
         dir: dir.to_path_buf(),
         workshop,
+        own: false,
     })
 }
 
@@ -273,6 +275,16 @@ pub fn scan_home(home: &Path, data: Option<&Path>) -> Library {
         );
     }
     if let Some(data) = data {
+        let start = lib.items.len();
+        scan_dir(
+            &crate::steamcmd::content(&data.join("kereru").join("steamcmd")),
+            true,
+            &mut lib,
+            &mut seen,
+        );
+        for item in &mut lib.items[start..] {
+            item.own = true;
+        }
         scan_dir(
             &data.join("kereru").join("wallpapers"),
             false,
@@ -383,6 +395,29 @@ mod tests {
                 PathBuf::from("/mnt/games/Steam \"Library\"")
             ]
         );
+    }
+
+    #[test]
+    fn scans_kererus_own_downloads() {
+        let home = scratch("own");
+        let data = home.join("data");
+        let ws = home.join(".local/share/Steam/steamapps/workshop/content/431960");
+        let own = data.join("kereru/steamcmd/bin/steamapps/workshop/content/431960");
+        project(&ws.join("111"), r#"{"title":"From Steam","type":"scene"}"#);
+        project(&own.join("111"), r#"{"title":"Copy","type":"scene"}"#);
+        project(&own.join("222"), r#"{"title":"Mine","type":"video"}"#);
+        let lib = scan_home(&home, Some(&data));
+        let steam = lib.find("111").unwrap();
+        assert_eq!(steam.title, "From Steam");
+        assert!(steam.workshop && !steam.own);
+        let mine = lib.find("222").unwrap();
+        assert!(mine.workshop && mine.own);
+        assert!(crate::steamcmd::owns(
+            &data.join("kereru/steamcmd"),
+            &mine.dir
+        ));
+        assert_eq!(lib.items.len(), 2);
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

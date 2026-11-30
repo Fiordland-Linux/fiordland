@@ -1,6 +1,6 @@
 pkgname=kereru
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Live Wallpaper Engine wallpapers for Fiordland, with a tray icon and a picker"
 arch=('x86_64')
 url='https://fiordlandlinux.org'
@@ -10,6 +10,7 @@ depends=('linux-wallpaperengine' 'bubblewrap' 'qt6-multimedia' 'qt6-multimedia-f
 makedepends=('cargo')
 options=('!lto' '!debug')
 optdepends=('steam: Wallpaper Engine and its Workshop downloads'
+            'lib32-gcc-libs: one-click Workshop installs with steamcmd'
             'xdg-utils: open the Steam Workshop from the picker'
             'xorg-xrandr: screen names on X11 window managers'
             'ttf-material-symbols-variable: full icon set')

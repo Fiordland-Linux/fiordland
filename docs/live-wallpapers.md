@@ -2,7 +2,7 @@
 
 Kererū plays Wallpaper Engine wallpapers on your Fiordland desktop. It is an optional extra and is not installed by default.
 
-Wallpaper Engine is proprietary Windows software. You need to own it on Steam. Kererū only plays the wallpapers that Steam has downloaded for you. It can browse the Workshop for you, but Steam does the downloading. The drawing is done by the open-source [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
+Wallpaper Engine is proprietary Windows software. You need to own it on Steam. Kererū plays the wallpapers that Steam has downloaded for you, and it can browse the Workshop and download new ones itself once you sign in. The drawing is done by the open-source [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
 
 ## Set it up
 
@@ -22,6 +22,8 @@ The picker shows every wallpaper it finds, with a preview. Click **all screens**
 
 Previews of wallpapers marked mature on the Workshop are blurred. Turn on **show mature previews** in the settings to see them.
 
+Wallpapers made for a different screen shape are fitted by **fit to screen** in the settings. **auto**, the default, covers the screen unless that would cut off too much of the wallpaper, such as a portrait wallpaper on a wide screen; then it shows the whole wallpaper with black bars. **fill** always covers the screen, and **fit** always shows the whole wallpaper.
+
 Kererū plays scene and video wallpapers. Web and application wallpapers aren't supported. Web wallpapers show up greyed out, and you can't pick them.
 
 ## Safety
@@ -36,11 +38,25 @@ Web wallpapers aren't supported because they would need a web browser engine run
 
 The **workshop** tab shows wallpapers from the Steam Workshop: trending, most subscribed or newest. Type in the search box and press Enter to search. The scene and video filters work here too. Web wallpapers are listed but greyed out.
 
+### One-click installs
+
+Sign in once under **one-click installs** in the settings, with a Steam account that owns Wallpaper Engine. A terminal opens where you type your password and, if Steam asks, a Steam Guard code. After that, **get** downloads the wallpaper straight into Kererū and plays it. Steam doesn't need to be open.
+
+Kererū does this with its own copy of Valve's steamcmd, which it fetches from Valve the first time and keeps in `~/.local/share/kereru/steamcmd`, apart from your Steam app. Kererū never sees your password. You type it into steamcmd, and steamcmd keeps its own sign-in token. **sign out** deletes that token. steamcmd is a 32-bit program, so it needs `lib32-gcc-libs`, which Steam installs too.
+
+If steamcmd can't download a wallpaper, or Steam has signed it out, **get** falls back to opening the Workshop page.
+
+### Without signing in
+
 1. Press **get** on a wallpaper. Steam opens its Workshop page.
 2. Press **Subscribe** in Steam.
 3. The button says **waiting for Steam** while Steam downloads it. When it's done, Kererū plays it and the button changes to **use**.
 
-You never sign in to Kererū. Steam handles your account and the download. If Steam isn't installed, **get** opens the page in your web browser instead. Clicking a preview opens the wallpaper's Workshop page.
+If Steam isn't installed, **get** opens the page in your web browser instead. Clicking a preview opens the wallpaper's Workshop page.
+
+### Removing wallpapers
+
+Hover over a wallpaper in **my wallpapers** and press the bin. Wallpapers Kererū downloaded are deleted from your PC. For wallpapers you subscribed to in Steam, Kererū opens the Workshop page in Steam so you can press **Unsubscribe**: Steam has no way for other apps to unsubscribe for you. Kererū notices when Steam has removed it. If the wallpaper was playing, Kererū switches to another one.
 
 The tab reads Steam's public Workshop pages, item details and preview images over HTTPS. It needs no API key.
 

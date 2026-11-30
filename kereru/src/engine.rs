@@ -618,6 +618,7 @@ mod tests {
             video: None,
             mature: false,
             workshop: true,
+            own: false,
         };
         let lib = Library {
             items: vec![
