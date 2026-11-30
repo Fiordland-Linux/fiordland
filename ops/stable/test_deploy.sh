@@ -43,15 +43,28 @@ ov.write_text("linux\t2026-11-29\ttest\n")
 sc.main(["--cache", str(cache), "--channel", str(chan), "--overrides", str(ov), "build", "--out", out])
 PY
 }
+tested() {
+	echo "manifest=$(sha256sum "$t/$1/manifest.json" | cut -d' ' -f1)" >"$t/$1/.tested"
+}
 mk r1 2-1 >/dev/null
 mk r2 3-1 >/dev/null
 
+if "$here/deploy.sh" "$t/r1" >"$t/out" 2>&1; then fail "untested release deployed"; else ok "release without a container-test pass refused"; fi
+mk r0 9-1 >/dev/null
+cp "$t/r0/manifest.json" "$t/r1/x"
+echo "manifest=$(sha256sum "$t/r0/manifest.json" | cut -d' ' -f1)" >"$t/r1/.tested"
+rm "$t/r1/x"
+if "$here/deploy.sh" "$t/r1" >"$t/out" 2>&1; then fail "release with a pass for another manifest deployed"; else ok "pass for a different manifest refused"; fi
+[ ! -e "$t/srv/current" ] || fail "current created by a refused deploy"
+tested r1
+tested r2
 "$here/deploy.sh" "$t/r1" >"$t/out" 2>&1 || { cat "$t/out"; fail "first deploy"; }
 if [ "$(readlink "$t/srv/current")" = releases/r1 ]; then ok "first deploy points current at r1"; else fail "current after first deploy"; fi
 if cmp -s "$here/fiordland-stable.caddy" "$STABLE_CADDY"; then ok "caddy config installed"; else fail "caddy config"; fi
 if grep -q 'reload caddy' "$t/systemctl.log"; then ok "caddy reloaded"; else fail "reload"; fi
 if [ "$(readlink "$t/deployed")" = "$t/r1" ]; then ok "local deployed link updated"; else fail "deployed link"; fi
-if [ ! -e "$t/srv/releases/r1/.deploy" ]; then ok "deploy metadata not served"; else fail "metadata left"; fi
+if [ ! -e "$t/srv/releases/r1/.deploy" ] && [ ! -e "$t/srv/releases/r1/.tested" ]; then ok "deploy metadata and test marker not uploaded"; else fail "metadata left"; fi
+if (cd "$t/srv/releases/r1" && sha256sum --quiet --strict -c .SHA256SUMS) && grep -q ' manifest.json$' "$t/srv/releases/r1/.SHA256SUMS" && grep -q ' extra.files.tar.gz$' "$t/srv/releases/r1/.SHA256SUMS"; then ok "release keeps its checksums on the server"; else fail "server checksums"; fi
 : >"$t/systemctl.log"
 
 "$here/deploy.sh" "$t/r2" >"$t/out" 2>&1 || { cat "$t/out"; fail "second deploy"; }
@@ -67,6 +80,14 @@ touch -d '2026-01-01' "$t/srv/releases/r1"/*.db
 "$here/deploy.sh" --rollback >"$t/out" 2>&1 || { cat "$t/out"; fail rollback; }
 if [ "$(readlink "$t/srv/current")" = releases/r1 ] && [ "$(readlink "$t/srv/previous")" = releases/r2 ]; then ok "rollback swaps current and previous"; else fail "rollback links"; fi
 if [ "$(stat -c %Y "$t/srv/releases/r1/core.db")" -ge "$before" ]; then ok "rollback refreshes db mtimes"; else fail "rollback mtimes"; fi
+
+printf 'x' >>"$t/srv/releases/r2/core.db"
+if "$here/deploy.sh" --rollback r2 >"$t/out" 2>&1; then fail "rollback onto a corrupted release"; else ok "rollback refuses a release that fails its checksums"; fi
+[ "$(readlink "$t/srv/current")" = releases/r1 ] || fail "current moved by a refused rollback"
+if grep -q "^r2 checksums BAD" <<<"$("$here/deploy.sh" --status)"; then ok "status flags the corrupted release"; else fail "status checksums"; fi
+truncate -s -1 "$t/srv/releases/r2/core.db"
+if "$here/deploy.sh" --rollback r1 >"$t/out" 2>&1; then fail "rollback onto current"; else ok "rollback onto the current release refused"; fi
+if "$here/deploy.sh" --rollback ../etc >"$t/out" 2>&1; then fail "rollback to a path"; else ok "rollback id with a slash refused"; fi
 
 cp -a "$t/r2" "$t/r3"
 printf 'x' >>"$t/r3/core.db"
@@ -84,4 +105,29 @@ if [ "$(readlink "$t/srv/current")" = releases/r4 ] && [ "$(readlink "$t/srv/pre
 
 status=$("$here/deploy.sh" --status)
 if grep -q 'current: releases/r4' <<<"$status"; then ok "status shows current"; else fail status; fi
+
+"$here/deploy.sh" --rollback r2 >"$t/out" 2>&1 || { cat "$t/out"; fail "rollback to a named release"; }
+if [ "$(readlink "$t/srv/current")" = releases/r2 ] && [ "$(readlink "$t/srv/previous")" = releases/r4 ]; then ok "rollback to a named older release"; else fail "named rollback links"; fi
+
+if "$here/deploy.sh" --untested "$t/r5" >"$t/out" 2>&1 && [ "$(readlink "$t/srv/current")" = releases/r5 ]; then ok "--untested deploys without a pass"; else cat "$t/out"; fail "--untested"; fi
+
+for i in 6 7 8 9 10 11; do
+	cp -a "$t/r2" "$t/r$i"
+	sleep 1
+	"$here/deploy.sh" "$t/r$i" >"$t/out" 2>&1 || { cat "$t/out"; fail "deploy r$i"; }
+done
+n=$(find "$t/srv/releases" -mindepth 1 -maxdepth 1 | wc -l)
+if [ "$n" = 6 ] && [ "$(cd "$t/srv/releases" && echo *)" = "r10 r11 r6 r7 r8 r9" ]; then ok "keeps six releases including current and previous"; else ls "$t/srv/releases"; fail "pruning kept $n"; fi
+
+exec 8>"$t/srv/.lock"
+flock 8
+cp -a "$t/r2" "$t/r12"
+if STABLE_LOCK_WAIT=1 "$here/deploy.sh" "$t/r12" >"$t/out" 2>&1; then fail "deploy while locked"; else ok "a held lock blocks a second deploy"; fi
+exec 8>&-
+grep -q 'another deploy holds' "$t/out" || { cat "$t/out"; fail "lock message"; }
+[ "$(readlink "$t/srv/current")" = releases/r11 ] || fail "current moved while locked"
+
+mv "$t/bin/ssh" "$t/bin/ssh.off"
+if STABLE_HOST=local "$here/deploy.sh" "$t/r12" >"$t/out" 2>&1 && [ "$(readlink "$t/srv/current")" = releases/r12 ]; then ok "STABLE_HOST=local deploys without ssh"; else cat "$t/out"; fail "local mode"; fi
+mv "$t/bin/ssh.off" "$t/bin/ssh"
 echo "$pass passed"
