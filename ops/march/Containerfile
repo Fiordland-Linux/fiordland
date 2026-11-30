@@ -1,0 +1,15 @@
+FROM docker.io/library/archlinux:latest
+ARG SERVER
+ARG STAMP
+RUN test -n "$SERVER" \
+ && printf 'Server = %s\n' "$SERVER" > /etc/pacman.d/mirrorlist \
+ && pacman-key --init \
+ && pacman-key --populate archlinux \
+ && pacman -Syuu --noconfirm --needed base-devel git binutils \
+ && pacman -Scc --noconfirm \
+ && useradd -m builder \
+ && printf 'builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' > /etc/sudoers.d/builder \
+ && chmod 440 /etc/sudoers.d/builder \
+ && printf '%s\n%s\n' "$SERVER" "$STAMP" > /etc/fiordland-march-image
+COPY container-build.sh /usr/local/bin/march-build
+COPY container-assemble.sh /usr/local/bin/march-assemble
