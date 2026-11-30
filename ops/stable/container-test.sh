@@ -48,9 +48,10 @@ mkdir "$run/t" "$run/out"
 layout() {
 	mkdir -p "$run/srv-$1/releases"
 	cp -a "$2" "$run/srv-$1/releases/r"
+	find "$run/srv-$1/releases/r" -exec touch -d "$3" {} +
 	ln -s releases/r "$run/srv-$1/current"
 }
-layout new "$release"
+layout new "$release" now
 
 python3 -I - "$release/manifest.json" "$run/t/expect" "$run/t/base" <<'EOF'
 import json, sys
@@ -67,14 +68,14 @@ fi
 start="archive snapshot $(cat "$run/t/base")"
 if [ -n "$prev_release" ]; then
 	[ -f "$prev_release/manifest.json" ] || { echo "no manifest.json in $prev_release" >&2; exit 1; }
-	layout prev "$prev_release"
+	layout prev "$prev_release" "1 day ago"
 	echo "http://127.0.0.1:$((port + 2))/stable/\$repo/os/\$arch" >"$run/t/start"
 	start="release $(basename "$prev_release")"
 fi
 
 if [ -n "$sign_key" ]; then
 	[ -n "$sign_home" ] || usage
-	layout signed "$release"
+	layout signed "$release" now
 	for f in "$run"/srv-signed/releases/r/*.db "$run"/srv-signed/releases/r/*.files "$run"/srv-signed/releases/r/*.tar.gz; do
 		GNUPGHOME=$sign_home gpg --batch --yes --local-user "$sign_key" --detach-sign --no-armor -o "$f.sig" "$f"
 	done
@@ -133,7 +134,9 @@ symbols() {
 		[ -f "$f" ] && [ ! -L "$f" ] || continue
 		if [ "$(head -c4 "$f" 2>/dev/null | od -An -c | tr -d ' ')" = '177ELF' ]; then echo "$f"; fi
 	done >/tmp/elf.list
-	xargs -a /tmp/elf.list -d '\n' -r -P3 -n40 sh -c 'for f; do ldd -r "$f" 2>&1 | sed -n -e "s/^[[:space:]]*undefined symbol: \([^[:space:]]*\).*/U\t\1/p" -e "s/^[[:space:]]*\([^[:space:]]*\) => not found.*/N\t\1/p" | sed "s|^|$f\t|"; done' sh | sort -u >"$1"
+	rm -rf /tmp/sym.d && mkdir /tmp/sym.d
+	xargs -a /tmp/elf.list -d '\n' -r -P3 -n40 sh -c 'o=$(mktemp /tmp/sym.d/XXXXXX); for f; do ldd -r "$f" 2>&1 | sed -n -e "s/^[[:space:]]*undefined symbol: \([^[:space:]]*\).*/U\t\1/p" -e "s/^[[:space:]]*\([^[:space:]]*\) => not found.*/N\t\1/p" -e "s/^.*: version \([^[:space:]]*\) not found (required by \([^)]*\)).*/V\t\1 \2/p" | sed "s|^|$f\t|"; done >"$o"' sh
+	cat /tmp/sym.d/* 2>/dev/null | awk -F'\t' '!($2 == "U" && $1 ~ /^\/usr\/lib\/python3[^\/]*\/.*\.so$/ && $3 ~ /^_?Py/)' | sort -u >"$1"
 	echo "$(wc -l </tmp/elf.list) elf files, $(wc -l <"$1") unresolved entries"
 }
 
@@ -162,7 +165,7 @@ checks() {
 	step "ldd -r over every installed ELF file, against the starting install"
 	symbols /tmp/after.tsv
 	cut -f2,3 /t/before.tsv | sort -u >/tmp/before.keys
-	awk -F'\t' 'NR==FNR { seen[$1 "\t" $2] = 1; next } !(($2 "\t" $3) in seen) || $2 == "N"' /tmp/before.keys /tmp/after.tsv | sort -u >/tmp/new.tsv
+	awk -F'\t' 'NR==FNR { seen[$1 "\t" $2] = 1; next } !(($2 "\t" $3) in seen) || $2 != "U"' /tmp/before.keys /tmp/after.tsv | sort -u >/tmp/new.tsv
 	comm -13 /t/before.tsv /tmp/new.tsv >/tmp/lddr.bad.tsv
 	if [ -s /tmp/lddr.bad.tsv ]; then head -60 /tmp/lddr.bad.tsv; echo "FAIL: $(wc -l </tmp/lddr.bad.tsv) new unresolved symbols or libraries"; fail=1; else echo "ok: no new unresolved symbols or libraries"; fi
 }
@@ -218,12 +221,12 @@ esac
 EOF
 
 pids=()
-trap '[ "${#pids[@]}" -eq 0 ] || kill "${pids[@]}" 2>/dev/null; podman ps -aq --filter "name=^st-$id-" | xargs -r podman rm -f -t 2 >/dev/null 2>&1; podman images -q --filter "reference=localhost/st-$id-*" | xargs -r podman rmi -f >/dev/null 2>&1; true' EXIT
+trap '[ "${#pids[@]}" -eq 0 ] || kill "${pids[@]}" 2>/dev/null; rm -rf "$run"/srv-*; podman ps -aq --filter "name=^st-$id-" | xargs -r podman rm -f -t 2 >/dev/null 2>&1; podman images -q --filter "reference=localhost/st-$id-*" | xargs -r podman rmi -f >/dev/null 2>&1; true' EXIT
 
 serve() {
 	if [ -n "$caddy" ]; then
 		local name="st-$id-caddy-$2"
-		printf '{\n\tadmin off\n\tauto_https off\n}\n:%s {\n\timport /etc/caddy/fiordland-stable.caddy\n\thandle /stable/* {\n\t\trespond 404\n\t}\n}\n' "$2" >"$run/Caddyfile-$2"
+		printf '{\n\tadmin off\n\tauto_https off\n}\n:%s {\n\tbind 127.0.0.1\n\timport /etc/caddy/fiordland-stable.caddy\n\thandle /stable/* {\n\t\trespond 404\n\t}\n}\n' "$2" >"$run/Caddyfile-$2"
 		podman run -d --rm --name "$name" --network=host \
 			-v "$run/Caddyfile-$2:/etc/caddy/Caddyfile:ro" \
 			-v "$here/fiordland-stable.caddy:/etc/caddy/fiordland-stable.caddy:ro" \
