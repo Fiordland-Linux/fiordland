@@ -25,3 +25,6 @@ RestrictAddressFamilies=AF_INET AF_INET6
 RestrictNamespaces=true
 LockPersonality=true
 MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target
