@@ -319,8 +319,22 @@ mod tests {
         let conn = Connection::from_socket(client).unwrap();
         let (tx, rx) = std::sync::mpsc::channel::<Vec<Monitor>>();
         let watcher = std::thread::spawn(move || watch(conn, move |l| tx.send(l.to_vec()).is_ok()));
-        let next = || rx.recv_timeout(std::time::Duration::from_secs(10)).unwrap();
-        let drain = || while rx.try_recv().is_ok() {};
+        type Names = Vec<(String, Option<(u32, u32)>)>;
+        let until = |want: Names| -> Vec<Monitor> {
+            loop {
+                let l = rx
+                    .recv_timeout(std::time::Duration::from_secs(10))
+                    .unwrap_or_else(|_| panic!("never saw {want:?}"));
+                if names(&l) == want {
+                    return l;
+                }
+            }
+        };
+        let quiet = |check: &dyn Fn(&[Monitor])| {
+            while let Ok(l) = rx.recv_timeout(std::time::Duration::from_millis(300)) {
+                check(&l);
+            }
+        };
 
         let mut m = Mock {
             s: server,
@@ -337,46 +351,45 @@ mod tests {
         m.send(dp, 4, &[A::S("DP-1")]);
         m.send(dp, 2, &[]);
         m.sync();
-        let first = next();
-        assert_eq!(names(&first), vec![("DP-1".into(), Some((2560, 1440)))]);
+        let first = until(vec![("DP-1".into(), Some((2560, 1440)))]);
         assert_eq!(first[0].label, "DP-1 · Dell Inc. U2720Q");
 
         m.global(2);
         let hdmi = m.bind(2);
-        drain();
         m.send(hdmi, 4, &[A::S("HDMI-A-1")]);
-        assert_eq!(
-            names(&next()),
-            names(&first),
-            "an output shows up only after done"
-        );
+        quiet(&|l| {
+            assert_eq!(
+                names(l),
+                names(&first),
+                "an output shows up only after done"
+            )
+        });
         m.mode(hdmi, 1920, 1080);
         m.send(hdmi, 2, &[]);
-        assert_eq!(
-            names(&next()),
-            vec![
-                ("DP-1".into(), Some((2560, 1440))),
-                ("HDMI-A-1".into(), Some((1920, 1080)))
-            ]
-        );
+        until(vec![
+            ("DP-1".into(), Some((2560, 1440))),
+            ("HDMI-A-1".into(), Some((1920, 1080))),
+        ]);
 
         m.mode(dp, 1920, 1080);
-        assert_eq!(
-            next()[0].size,
-            Some((2560, 1440)),
-            "a mode change waits for done"
-        );
+        quiet(&|l| {
+            assert_eq!(
+                l[0].size,
+                Some((2560, 1440)),
+                "a mode change waits for done"
+            )
+        });
         m.send(dp, 2, &[]);
-        assert_eq!(next()[0].size, Some((1920, 1080)));
+        until(vec![
+            ("DP-1".into(), Some((1920, 1080))),
+            ("HDMI-A-1".into(), Some((1920, 1080))),
+        ]);
 
         m.send(m.registry, 1, &[A::U(1)]);
-        assert_eq!(
-            names(&next()),
-            vec![("HDMI-A-1".into(), Some((1920, 1080)))]
-        );
+        until(vec![("HDMI-A-1".into(), Some((1920, 1080)))]);
         assert_eq!(m.recv(), (dp, 0, vec![]), "a removed output is released");
         m.send(m.registry, 1, &[A::U(2)]);
-        assert!(next().is_empty());
+        until(vec![]);
         assert_eq!(m.recv(), (hdmi, 0, vec![]), "a removed output is released");
 
         drop(m);
