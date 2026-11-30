@@ -743,12 +743,13 @@ def cmd_propose(a):
     new = {b: r for b, r in found.items() if b not in ov}
     for b, r in sorted(found.items()):
         print(f"{'new' if b in new else 'have'}\t{b}\t{r}")
-    if a.write and new:
-        today = time.strftime("%Y-%m-%d", time.gmtime())
-        for b, r in new.items():
-            ov[b] = (today, r.split(" ")[0])
-        write_overrides(a.overrides, ov)
-        if a.source and a.source != read_channel(a.channel).get("source"):
+    if a.write:
+        if new:
+            today = time.strftime("%Y-%m-%d", time.gmtime())
+            for b, r in new.items():
+                ov[b] = (today, r.split(" ")[0])
+            write_overrides(a.overrides, ov)
+        if ov and a.source and a.source != read_channel(a.channel).get("source"):
             write_channel(a.channel, chan)
     if a.exit_code and new:
         sys.exit(3)

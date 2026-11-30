@@ -366,6 +366,18 @@ def test_propose(tmp_path, capsys):
     assert set(sc.read_overrides(ov)) == {"ff", "linux"}
 
 
+def test_propose_advances_source_with_known_overrides(tmp_path, capsys):
+    args, chan, ov = fixture_cache(tmp_path)
+    chan.write_text("base=2026/11/16\nsource=2026/11/20\n")
+    ov.write_text("linux\t2026-11-20\talways-security\n")
+    g = tmp_path / "globs"
+    g.write_text("linux\n")
+    sc.main(args + ["propose", "--source", "2026/11/29", "--always", str(g), "--write"])
+    assert "have\tlinux" in capsys.readouterr().out
+    assert sc.read_channel(chan) == {"base": "2026/11/16", "source": "2026/11/29"}
+    assert set(sc.read_overrides(ov)) == {"linux"}
+
+
 def test_propose_without_tracker(tmp_path, capsys):
     args, chan, ov = fixture_cache(tmp_path)
     ov.write_text("")
