@@ -21,8 +21,8 @@ done
 latest=()
 while IFS= read -r f; do latest+=("$f"); done < <(
   for f in *.pkg.tar.zst; do
-    printf '%s %s\n' "$(bsdtar -xOf "$f" .PKGINFO | awk '$1 == "pkgname" { print $3 }')" "$f"
-  done | sort -k1,1 -k2,2V | awk '{ last[$1] = $2 } END { for (n in last) print last[n] }' | sort)
+    printf '%s %s\n' "$(bsdtar -xOf "$f" .PKGINFO | awk '$1 == "pkgname" { n = $3 } $1 == "pkgver" { v = $3 } END { print n, v }')" "$f"
+  done | sort -k1,1 -k2,2V | awk '{ last[$1] = $3 } END { for (n in last) print last[n] }' | sort)
 [ ${#latest[@]} -gt 0 ] || { echo "nothing to publish in $repo" >&2; exit 1; }
 rm -f fiordland-march.db* fiordland-march.files*
 repo-add -q -s -k "$key" fiordland-march.db.tar.gz "${latest[@]}"

@@ -31,6 +31,7 @@ MENUS = [
         ("/docs/updates/", "Updates", "Stay current and know what changed"),
         ("/docs/snapshots/", "Snapshots", "Undo a bad update"),
         ("/docs/kernel/", "The kernel", "What the Fiordland kernel sets and why"),
+        ("/docs/optimized-libraries/", "Optimized libraries", "v3 and v4 builds of a few Arch libraries"),
         ("/docs/crest/", "The crest shell", "The Hyprland shell and its shortcuts"),
         ("/docs/live-wallpapers/", "Live wallpapers", "Wallpaper Engine on Fiordland"),
         ("/docs/help/", "Getting help", "Where to ask and what to include"),
@@ -47,7 +48,7 @@ MENUS = [
 DOCS_GROUPS = [
     ("Getting started", [("/docs/install/", "Install Fiordland"), ("/docs/first-steps/", "First steps")]),
     ("Using Fiordland", [("/docs/apps/", "Installing apps"), ("/docs/updates/", "Updates"), ("/docs/snapshots/", "Snapshots and rollback"),
-                         ("/docs/kernel/", "The kernel"), ("/docs/crest/", "The crest shell"), ("/docs/live-wallpapers/", "Live wallpapers")]),
+                         ("/docs/kernel/", "The kernel"), ("/docs/optimized-libraries/", "Optimized libraries"), ("/docs/crest/", "The crest shell"), ("/docs/live-wallpapers/", "Live wallpapers")]),
     ("Help", [("/docs/help/", "Getting help"), ("/wiki/", "Community wiki")]),
 ]
 DOCS_ORDER = [h for _, links in DOCS_GROUPS for h, _ in links if h.startswith("/docs/")]

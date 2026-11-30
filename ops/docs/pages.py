@@ -13,7 +13,7 @@ FP = "11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200"
 
 SITE_LINKS = {
     "SECURITY.md": "/security/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
-    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "crest/README.md": "/docs/crest/", "live-wallpapers.md": "/docs/live-wallpapers/",
+    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "optimized-libraries.md": "/docs/optimized-libraries/", "crest/README.md": "/docs/crest/", "live-wallpapers.md": "/docs/live-wallpapers/",
 }
 
 
@@ -27,7 +27,7 @@ def link(u):
 
 
 LINK_NAMES = {"tawaki.md": "tawaki guide", "rollback.md": "snapshots and rollback", "SECURITY.md": "security policy", "CONTRIBUTING.md": "contributing guide",
-              "install.md": "install guide", "kernel.md": "kernel guide"}
+              "install.md": "install guide", "kernel.md": "kernel guide", "optimized-libraries.md": "optimized libraries guide"}
 
 
 def names(text):
@@ -328,10 +328,11 @@ DOC_META = {
     "apps": ("Installing apps", "Install, remove, search and update software with tawaki, which uses pacman, Flathub and the AUR, with its settings, update channels and AUR safety notes."),
     "snapshots": ("Snapshots and rollback", "Undo a bad update on Fiordland Linux with Btrfs snapshots, from a running system or from the GRUB menu when it does not boot."),
     "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from CachyOS and Arch, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
+    "optimized-libraries": ("Optimized libraries", "Which Arch libraries Fiordland also ships as x86-64-v3 and v4 builds, how they are used only on an exact version and CPU match, and how to turn them off."),
     "crest": ("The crest shell", "The crest Hyprland shell: what is in it, how its colors and low end mode work, how to run it, its keyboard shortcuts and its IPC commands."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
 }
-DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "crest": "crest/README.md", "live-wallpapers": "docs/live-wallpapers.md"}
+DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "optimized-libraries": "docs/optimized-libraries.md", "crest": "crest/README.md", "live-wallpapers": "docs/live-wallpapers.md"}
 
 
 def first_steps():
