@@ -1,0 +1,13 @@
+[Unit]
+Description=Rebuild Fiordland optimized libraries for new Arch versions and publish them
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+Environment=FIORDLAND_MARCH_JOBS=3
+ExecStart=-%h/Projects/fiordland/ops/march/release.sh
+ExecStartPost=%h/Projects/fiordland/ops/march/publish.sh
+TimeoutStartSec=6h

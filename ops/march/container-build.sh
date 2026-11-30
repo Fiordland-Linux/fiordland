@@ -18,7 +18,7 @@ case $level in
 esac
 case $check in
   check) nocheck=() ;;
-  nocheck) nocheck=(--nocheck) ;;
+  nocheck|nocheck-host-cpu) nocheck=(--nocheck) ;;
   *) echo "bad check mode $check" >&2; exit 2 ;;
 esac
 tag=${version/:/-}

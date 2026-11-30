@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for new Arch versions of the optimized libraries every two hours
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=2h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

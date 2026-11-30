@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -7,11 +8,14 @@ import random
 import re
 import shutil
 import statistics
+import struct
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+LIBC = ctypes.CDLL(None, use_errno=True)
 PYPERF = ["chaos", "deltablue", "fannkuch", "float", "go", "hexiom", "json_dumps", "json_loads", "nbody",
           "nqueens", "pickle", "raytrace", "regex_v8", "richards", "spectral_norm", "deepcopy", "xml_etree",
           "generators", "unpack_sequence"]
@@ -111,30 +115,61 @@ def resolves(argv, sonames, libdir, env):
     return True
 
 
-def timed(argv, env, cpu):
+PERF_ATTR = "IIQQQQQIIQ"
+
+
+def perf_open(pid, config):
+    flags = (1 << 0) | (1 << 1) | (1 << 5) | (1 << 6) | (1 << 12)
+    buf = ctypes.create_string_buffer(struct.pack(PERF_ATTR, 0, 64, config, 0, 0, 0, flags, 0, 0, 0), 64)
+    fd = LIBC.syscall(298, buf, pid, -1, -1, 0)
+    if fd < 0:
+        e = ctypes.get_errno()
+        raise OSError(e, f"perf_event_open: {os.strerror(e)}")
+    return fd
+
+
+def counted(argv, env, cpu, capture=False):
+    exe = shutil.which(argv[0], path=env.get("PATH")) or argv[0]
+    out = tempfile.TemporaryFile()
+    err = tempfile.TemporaryFile()
+    r, w = os.pipe()
     t0 = time.perf_counter()
-    p = subprocess.Popen(["taskset", "-c", str(cpu), *argv], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=env)
-    _, status, ru = os.wait4(p.pid, 0)
+    pid = os.fork()
+    if pid == 0:
+        try:
+            os.close(w)
+            os.read(r, 1)
+            os.sched_setaffinity(0, {cpu})
+            os.dup2(out.fileno() if capture else os.open(os.devnull, os.O_WRONLY), 1)
+            os.dup2(err.fileno(), 2)
+            os.execve(exe, argv, env)
+        finally:
+            os._exit(127)
+    os.close(r)
+    fds = [perf_open(pid, 0), perf_open(pid, 1)]
+    os.write(w, b"x")
+    os.close(w)
+    _, status, ru = os.wait4(pid, 0)
     wall = time.perf_counter() - t0
-    p.returncode = os.waitstatus_to_exitcode(status)
-    err = p.stderr.read().decode(errors="replace")
-    if p.returncode != 0:
-        raise RuntimeError(f"{argv[0]} failed: {err[-400:]}")
-    return ru.ru_utime + ru.ru_stime, wall
+    cycles, instructions = (struct.unpack("Q", os.read(fd, 8))[0] for fd in fds)
+    for fd in fds:
+        os.close(fd)
+    code = os.waitstatus_to_exitcode(status)
+    err.seek(0)
+    if code != 0:
+        raise RuntimeError(f"{argv[0]} failed ({code}): {err.read().decode(errors='replace')[-400:]}")
+    out.seek(0)
+    return {"cycles": cycles, "instructions": instructions, "cpu": ru.ru_utime + ru.ru_stime, "wall": wall,
+            "stdout": out.read().decode(errors="replace") if capture else ""}
 
 
 def openssl_rate(args, env, cpu, seconds):
-    out = subprocess.run(["taskset", "-c", str(cpu), "openssl", "speed", "-elapsed", "-seconds", str(seconds),
-                          "-bytes", "16384", *args], capture_output=True, text=True, env=env, check=True).stdout
-    lines = [l for l in out.splitlines() if l.strip()]
-    if args[0] == "-evp":
-        v = lines[-1].split()[-1]
-        return float(v.rstrip("k")) * 1000
-    for l in lines:
-        if re.match(r"^\s*(rsa\s+2048|256 bits ecdsa)", l):
-            nums = re.findall(r"[0-9]+\.[0-9]+", l)
-            return float(nums[2])
-    raise RuntimeError(out[-400:])
+    m = counted(["openssl", "speed", "-mr", "-seconds", str(seconds), "-bytes", "16384", *args], env, cpu, capture=True)
+    runs = re.findall(r"^\+R(\d*):(\d+):", m["stdout"], re.M)
+    if not runs:
+        raise RuntimeError(m["stdout"][-400:])
+    count = int(runs[0][1])
+    return count / (m["cycles"] / len(runs) / 1e9)
 
 
 def env_for(libdir):
@@ -150,6 +185,14 @@ def summarize(samples):
     return {"median": statistics.median(s), "min": s[0], "max": s[-1], "q1": q[0], "q3": q[2], "n": len(s)}
 
 
+def record(pkg, metric, lower, samples):
+    return {"package": pkg, "metric": metric, "lower_is_better": lower,
+            "levels": {lv: summarize([x["cycles"] for x in v]) for lv, v in samples.items()},
+            "instructions": {lv: statistics.median(x["instructions"] for x in v) for lv, v in samples.items()},
+            "cpu_seconds": {lv: summarize([x["cpu"] for x in v]) for lv, v in samples.items()},
+            "wall_seconds": {lv: statistics.median(x["wall"] for x in v) for lv, v in samples.items()}}
+
+
 def run_cases(levels, work, tools, codec, rounds, cpu, only):
     results = {}
     todo = [c for c in cases(work, tools, codec) if not only or c[0] in only]
@@ -159,14 +202,13 @@ def run_cases(levels, work, tools, codec, rounds, cpu, only):
             print(f"skip {name}: libraries do not resolve into the level dirs {ok}", file=sys.stderr)
             continue
         samples = {lv: [] for lv in levels}
-        timed(argv, env_for(levels["generic"]), cpu)
+        counted(argv, env_for(levels["generic"]), cpu)
         for r in range(rounds):
             order = list(levels)
             random.shuffle(order)
             for lv in order:
-                samples[lv].append(timed(argv, env_for(levels[lv]), cpu)[0])
-        results[name] = {"package": pkg, "metric": "cpu seconds", "lower_is_better": True,
-                         "levels": {lv: summarize(v) for lv, v in samples.items()}}
+                samples[lv].append(counted(argv, env_for(levels[lv]), cpu))
+        results[name] = record(pkg, "user-space cycles", True, samples)
         print(fmt_row(name, results[name]), flush=True)
     return results
 
@@ -184,44 +226,40 @@ def run_openssl(levels, rounds, cpu, seconds):
             for lv in order:
                 samples[lv].append(openssl_rate(args, env_for(levels[lv]), cpu, seconds))
         name = "openssl " + name
-        results[name] = {"package": "openssl", "metric": "ops or bytes per second", "lower_is_better": False,
+        results[name] = {"package": "openssl", "metric": "operations per billion user-space cycles", "lower_is_better": False,
                          "levels": {lv: summarize(v) for lv, v in samples.items()}}
         print(fmt_row(name, results[name]), flush=True)
     return results
 
 
-def run_pyperf(levels, venv_python, cpu, out_dir, benches):
+def run_pyperf(levels, venv_python, cpu, out_dir, benches, rounds):
     import pyperf
     bmdir = subprocess.run([venv_python, "-c", "import pyperformance, os; print(os.path.join(os.path.dirname(pyperformance.__file__), 'data-files', 'benchmarks'))"],
                            capture_output=True, text=True, check=True).stdout.strip()
     results = {}
+    tmp = os.path.join(out_dir, "py-calibrate.json")
     for bm in benches:
         script = os.path.join(bmdir, f"bm_{bm}", "run_benchmark.py")
         if not os.path.exists(script):
             continue
-        samples = {}
-        order = list(levels)
-        random.shuffle(order)
-        for lv in order:
-            env = env_for(levels[lv])
-            if not resolves([venv_python], ["libpython3.14.so.1.0"], levels[lv], env):
-                print(f"skip pyperf {bm}: libpython does not resolve into {levels[lv]}", file=sys.stderr)
-                samples = None
-                break
-            out = os.path.join(out_dir, f"py-{bm}-{lv}.json")
-            if os.path.exists(out):
-                os.unlink(out)
-            subprocess.run([venv_python, script, "--quiet", "--processes", "12", "--affinity", str(cpu),
-                            "--inherit-environ", "LD_LIBRARY_PATH", "-o", out], env=env, check=True,
-                           stdout=subprocess.DEVNULL)
-            b = pyperf.BenchmarkSuite.load(out).get_benchmarks()
-            vals = [v for x in b for v in x.get_values()]
-            samples[lv] = vals
-        if samples is None:
+        if not all(resolves([venv_python], ["libpython3.14.so.1.0"], d, env_for(d)) for d in levels.values()):
+            print(f"skip pyperf {bm}: libpython does not resolve into the level dirs", file=sys.stderr)
             continue
+        base = [venv_python, script, "--worker", "--worker-task", "0", "--values", "1", "--warmups", "1"]
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        counted(base + ["--loops", "1", "-o", tmp], env_for(levels["generic"]), cpu)
+        per_loop = pyperf.Benchmark.load(tmp).get_values()[0]
+        loops = max(1, round(0.5 / max(per_loop, 1e-6)))
+        argv = base + ["--loops", str(loops), "-o", os.devnull]
+        samples = {lv: [] for lv in levels}
+        for r in range(rounds):
+            order = list(levels)
+            random.shuffle(order)
+            for lv in order:
+                samples[lv].append(counted(argv, env_for(levels[lv]), cpu))
         name = f"python {bm}"
-        results[name] = {"package": "python", "metric": "seconds per loop", "lower_is_better": True,
-                         "levels": {lv: summarize(v) for lv, v in samples.items()}}
+        results[name] = record("python", f"user-space cycles, {loops} loops", True, samples)
         print(fmt_row(name, results[name]), flush=True)
     return results
 
@@ -229,10 +267,10 @@ def run_pyperf(levels, venv_python, cpu, out_dir, benches):
 def fmt_row(name, r):
     g = r["levels"]["generic"]["median"]
     parts = []
-    for lv, s in r["levels"].items():
+    for lv, st in r["levels"].items():
         if lv == "generic":
             continue
-        ratio = (g / s["median"]) if r["lower_is_better"] else (s["median"] / g)
+        ratio = (g / st["median"]) if r["lower_is_better"] else (st["median"] / g)
         parts.append(f"{lv} {100 * (ratio - 1):+.1f}%")
     return f"{name}: " + ", ".join(parts)
 
@@ -268,7 +306,7 @@ def main():
     if not only or "openssl" in only:
         res["results"].update(run_openssl(levels, a.rounds, a.cpu, a.openssl_seconds))
     if a.pyperf_python and (not only or "python" in only):
-        res["results"].update(run_pyperf(levels, a.pyperf_python, a.cpu, a.work, a.pyperf.split(",")))
+        res["results"].update(run_pyperf(levels, a.pyperf_python, a.cpu, a.work, a.pyperf.split(","), a.rounds))
     res["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     with open(a.out, "w") as f:
         json.dump(res, f, indent=1)

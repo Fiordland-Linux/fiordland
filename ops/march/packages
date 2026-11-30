@@ -1,0 +1,13 @@
+zstd
+xz
+lz4
+dav1d
+openssl
+flac
+opus
+sqlite
+libjpeg-turbo
+libwebp
+zlib-ng
+libpng
+python

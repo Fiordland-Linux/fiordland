@@ -3,7 +3,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 channel=rolling
 out=${FIORDLAND_MARCH_OUT:-$HOME/.cache/fiordland-march}
-jobs=4
+jobs=3
 check=check
 refresh=0
 force=0
@@ -48,6 +48,10 @@ case $channel in
   *) usage 2 ;;
 esac
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || usage 2
+if [ "$check" = check ] && [ "$level" != generic ] && ! /usr/lib/ld-linux-x86-64.so.2 --help 2>/dev/null | grep -q "x86-64-$level (supported"; then
+  echo ":: this CPU cannot run x86-64-$level code, building without check(); run the checks on a CPU that can" >&2
+  check=nocheck-host-cpu
+fi
 
 image=localhost/fiordland-march-build:$channel
 age() {
@@ -55,9 +59,11 @@ age() {
   created=$(podman image inspect --format '{{.Created.Unix}}' "$image" 2>/dev/null) || { echo 999999999; return; }
   echo $(( $(date +%s) - created ))
 }
-if [ "$refresh" = 1 ] || [ "$(age)" -gt "$max_age" ]; then
+tools=$(cat "$here/Containerfile" "$here/container-build.sh" "$here/container-assemble.sh" | sha256sum | cut -c1-16)
+have=$(podman image inspect --format '{{index .Labels "fiordland.march.tools"}}' "$image" 2>/dev/null || true)
+if [ "$refresh" = 1 ] || [ "$have" != "$tools" ] || [ "$(age)" -gt "$max_age" ]; then
   echo ":: building $image from $server"
-  podman build --pull=newer -q -t "$image" \
+  podman build --pull=newer -q -t "$image" --label "fiordland.march.tools=$tools" \
     --build-arg "SERVER=$server" --build-arg "STAMP=$(date -u +%Y%m%dT%H%M%SZ)" \
     -f "$here/Containerfile" "$here" >/dev/null
 fi
