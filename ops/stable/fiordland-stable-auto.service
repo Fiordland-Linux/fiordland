@@ -1,0 +1,16 @@
+[Unit]
+Description=Fiordland stable security lane and snapshot promotion
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/fiordland/ops/stable/auto.sh
+Environment=STABLE_HOST=local
+Environment=STABLE_STATE=/var/lib/fiordland-stable
+StateDirectory=fiordland-stable
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=300%
+MemoryMax=6G
+TimeoutStartSec=4h

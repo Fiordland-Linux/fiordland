@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Fiordland stable security lane daily
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

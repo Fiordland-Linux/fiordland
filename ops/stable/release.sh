@@ -5,6 +5,7 @@ here=$(dirname "$(readlink -f "$0")")
 cache=${STABLE_CACHE:-$HOME/.cache/fiordland-stable}
 releases=${STABLE_RELEASES:-$cache/releases}
 source_date=$(date -u -d yesterday +%Y/%m/%d)
+tracker=${STABLE_TRACKER-https://security.archlinux.org/issues/all.json}
 propose=1
 container=1
 sign_key=""
@@ -34,7 +35,7 @@ if [ -n "$propose" ]; then
 	echo ":: fetch $base and $source_date"
 	ctl fetch "$base" "$source_date"
 	echo ":: propose security updates from $source_date"
-	ctl propose --source "$source_date" --write
+	ctl propose --source "$source_date" ${tracker:+--tracker "$tracker"} --write
 else
 	src=$(sed -n 's/^source=//p' "$here/channel")
 	ctl fetch "$base" ${src:+"$src"}
@@ -67,4 +68,5 @@ next:
   1. commit ops/stable/channel and ops/stable/security-overrides
   2. optional VM test: ops/stable/test.sh $out
   3. deploy: ops/stable/deploy.sh $out
+     deploy.sh refuses a release without a container-test PASS unless --untested is given
 EOF
