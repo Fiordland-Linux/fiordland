@@ -1,10 +1,20 @@
-handle /stable/date {
-	header Content-Type text/plain
+@stablemeta path /stable/date /stable/manifest.json
+handle @stablemeta {
+	root * /srv/fiordland/stable/current
+	uri strip_prefix /stable
 	header Cache-Control "no-cache"
-	respond "2026/11/16
-" 200
+	header /stable/date Content-Type text/plain
+	file_server
 }
-@stablefile path_regexp ^/stable(/(core|extra|multilib)/os/x86_64/[A-Za-z0-9@._+:-]+)$
-handle @stablefile {
-	redir https://archive.archlinux.org/repos/2026/11/16{re.stablefile.1} 302
+@stabledb path_regexp stabledb ^/stable/(?:core|extra|multilib)/os/x86_64/((?:core|extra|multilib)\.(?:db|files)(?:\.tar\.gz)?(?:\.sig)?)$
+handle @stabledb {
+	root * /srv/fiordland/stable/current
+	rewrite * /{re.stabledb.1}
+	header Cache-Control "no-cache"
+	header Content-Type application/octet-stream
+	file_server
+}
+@stablepkg path_regexp stablepkg ^/stable/(?:core|extra|multilib)/os/x86_64/((([a-z0-9@_+])[a-z0-9@._+-]*)-[^-/]+-[^-/]+-[^-/]+\.pkg\.tar\.(?:zst|xz)(?:\.sig)?)$
+handle @stablepkg {
+	redir https://archive.archlinux.org/packages/{re.stablepkg.3}/{re.stablepkg.2}/{re.stablepkg.1} 302
 }
