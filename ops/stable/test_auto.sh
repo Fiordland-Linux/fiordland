@@ -99,4 +99,6 @@ if run 2026/11/21 && grep -q 'another auto.sh run' "$t/out" && [ -z "$(calls)" ]
 exec 8>&-
 
 if [ -z "$(find "$STABLE_STATE" -maxdepth 1 -name '.run-*')" ]; then ok "work dirs cleaned up"; else fail "run dirs left"; fi
+noexec=$(cd "$here" && for f in *.sh; do [ -x "$f" ] || echo "$f"; done)
+if [ -z "$noexec" ]; then ok "every script in ops/stable is executable"; else fail "not executable: $noexec"; fi
 echo "$pass passed"
