@@ -3,7 +3,7 @@ set -uo pipefail
 CONF=/etc/pacman.conf
 STATE=/var/lib/fiordland/migrations
 LOG=/var/log/fiordland-migrate.log
-KEY=F3B607488DB35A47
+CACHYOS_FPR=882DCFE48E2051D48E2562ABF3B607488DB35A47
 MIRROR=https://mirror.cachyos.org/repo/x86_64/cachyos
 exec >>"$LOG" 2>&1
 
@@ -30,11 +30,12 @@ if ! grep -q '^\[multilib\]' "$CONF"; then
 fi
 
 if ! grep -q '^\[cachyos\]' "$CONF"; then
-  pacman-key --recv-keys "$KEY" --keyserver hkps://keyserver.ubuntu.com || retry "could not fetch the CachyOS key"
-  pacman-key --lsign-key "$KEY" || retry "could not sign the CachyOS key"
-  pacman -Sy --noconfirm || retry "could not sync"
-  kr=$(curl -fsL "$MIRROR/" | grep -o 'cachyos-keyring-[^"]*-any\.pkg\.tar\.zst' | sort -V | tail -1)
-  ml=$(curl -fsL "$MIRROR/" | grep -o 'cachyos-mirrorlist-[^"]*-any\.pkg\.tar\.zst' | sort -V | tail -1)
+  pacman-key --recv-keys "$CACHYOS_FPR" --keyserver hkps://keyserver.ubuntu.com || retry "could not fetch the CachyOS key"
+  gpg --homedir /etc/pacman.d/gnupg --no-permission-warning --with-colons --list-keys "$CACHYOS_FPR" 2>/dev/null | grep -qx "fpr:::::::::$CACHYOS_FPR:" || retry "the fetched CachyOS key has the wrong fingerprint"
+  pacman-key --lsign-key "$CACHYOS_FPR" || retry "could not sign the CachyOS key"
+  index=$(curl -fsL --max-time 60 "$MIRROR/") || retry "could not reach the CachyOS mirror"
+  kr=$(grep -oE 'cachyos-keyring-[0-9][A-Za-z0-9._+:-]*-any\.pkg\.tar\.zst' <<<"$index" | sort -uV | tail -1)
+  ml=$(grep -oE 'cachyos-mirrorlist-[0-9][A-Za-z0-9._+:-]*-any\.pkg\.tar\.zst' <<<"$index" | sort -uV | tail -1)
   if [ -z "$kr" ] || [ -z "$ml" ]; then
     retry "could not reach the CachyOS mirror"
   fi
@@ -42,9 +43,8 @@ if ! grep -q '^\[cachyos\]' "$CONF"; then
   printf '\n[cachyos]\nInclude = /etc/pacman.d/cachyos-mirrorlist\n' >> "$CONF"
 fi
 
-pacman -Sy --noconfirm || retry "could not sync"
 pkgs=(fiordland-gaming)
 pacman -T vulkan-driver >/dev/null || pkgs+=(vulkan-swrast)
 pacman -T lib32-vulkan-driver >/dev/null || pkgs+=(lib32-vulkan-swrast)
-pacman -Su --noconfirm --needed "${pkgs[@]}" || retry "pacman failed"
+pacman -Syu --noconfirm --needed "${pkgs[@]}" || retry "pacman failed"
 echo "$(date -Is) gaming packages installed"
