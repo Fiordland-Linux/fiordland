@@ -33,14 +33,14 @@ Back up anything you want to keep before you start. Installing on a whole disk r
 ## Boot from it
 
 1. Restart and open the boot menu while the logo shows. The key is usually F12, F11, F8, Esc or F2.
-2. Turn off **Secure Boot** in the firmware settings first. Fiordland's boot files are not signed yet.
+2. Turn off **Secure Boot** in the firmware settings first. Fiordland's boot files are not signed.
 3. Pick the USB stick, then **Fiordland Linux live** from the menu. The entry marked "with speech" starts the same session with a screen reader.
 
 If the disk does not show up later in the installer, change the SATA mode in the firmware settings from RAID or Intel RST to AHCI.
 
 ## The live session
 
-The live session starts on the default desktop, KDE Plasma, and opens the installer by itself. It also has an icon on the desktop, so you can start it again if you close it. You are logged in as `fiord` with no password, and nothing is written to your disks until you press Install on the Review page.
+The live session starts on the default desktop, KDE Plasma, and opens the installer by itself. It also has an icon on the desktop, so you can start it again if you close it. You are logged in as `fiord` with no password, and nothing is written to your disks until you press Install on the Summary page.
 
 The first page offers **Install** and **Keep trying it**. Choose the second to explore the live desktop first.
 
@@ -84,26 +84,27 @@ Pick the desktop or window manager. KDE Plasma is the default and the easiest sw
 
 To add, remove or swap desktops later, open **Desktops** (`weka`), which comes with the Fiordland desktop.
 
-### Review
+### Summary
 
 The page summarises your language, time zone, keyboard, disk, account and desktop. Click a row to go back and change it. It also shows the graphics setup the installer found. Nothing has been changed yet. Here you choose the kernel:
 
 - **CachyOS kernel** (the default): tuned for responsiveness and games. The Arch kernel stays installed as a backup boot option.
 - **Arch kernel**: the stock Arch Linux kernel, nothing else added.
+- **Fiordland kernel**, offered when `linux-fiord` is in the repository: Fiordland's own kernel, with the Arch kernel as a backup. See [kernel.md](kernel.md).
 
-If installing the packages fails for a reason other than the network, for example a CachyOS package missing from the mirrors, the installer falls back to the Arch kernel and carries on without the gaming packages and the crest login screen. A download that fails because of the network is retried three times, then the install stops.
+If installing the packages fails for a reason other than the network, for example a CachyOS package missing from the mirrors, the installer falls back to the Arch kernel and carries on without the gaming packages and the crest login screen. A download that fails because of the network is retried twice, three tries in all, then the install stops.
 
 Graphics drivers are picked for you. NVIDIA Turing and newer cards get the open NVIDIA driver, older NVIDIA cards use nouveau, and Intel and AMD get the matching Vulkan and VA-API drivers. Multilib is enabled for Steam and Wine.
 
 ### Install
 
-Press **Install** on the Review page. How long the install takes depends mostly on your internet speed, since packages are downloaded during the install. **Show details** opens the log. When it finishes, **Restart now** reboots into your new system and **Keep exploring** goes back to the live session. If it fails, **Save log** keeps the log and **Try again** returns to the Review page.
+Press **Install** on the Summary page. How long the install takes depends mostly on your internet speed, since packages are downloaded during the install. **Show details** opens the log. When it finishes, **Restart now** reboots into your new system and **Keep exploring** goes back to the live session. If it fails, **Save log** keeps the log and **Try again** returns to the Summary page.
 
 Remove the USB stick when the computer restarts.
 
 ## What you get
 
-- Btrfs with automatic snapshots before every update. See [rollback.md](rollback.md).
+- Btrfs with automatic snapshots before every system update. See [rollback.md](rollback.md).
 - GRUB on UEFI and BIOS, with other systems found by os-prober. On a dual boot, the GRUB menu lists both Fiordland and Windows.
 - zram swap, a firewall (ufw) that blocks incoming connections, Bluetooth, power profiles and Flathub.
 - Gaming packages from the `fiordland-gaming` package: Steam, gamemode, MangoHud and gamescope, plus CachyOS's Proton and Wine builds. The Low-end PC option leaves them out. Remove them with `sudo pacman -Rns fiordland-gaming`.

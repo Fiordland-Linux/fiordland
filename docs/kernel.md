@@ -18,14 +18,14 @@ It ships as two packages:
 | CPU scheduler | BORE on top of EEVDF | EEVDF; BORE in the separate `linux-cachyos-bore` package | EEVDF |
 | sched_ext | on | on | on |
 | Timer | 1000 Hz, tickless | 1000 Hz, tickless | 1000 Hz, tickless |
-| Preemption | full, with `PREEMPT_DYNAMIC` | full | full, with `PREEMPT_DYNAMIC` |
+| Preemption | full, with `PREEMPT_DYNAMIC` | same | same |
 | Compiler | GCC, `-O2`, no LTO | Clang ThinLTO, `-O3` | GCC, `-O2` |
 | CPU target | x86-64 baseline (v1) | native for local builds; the CachyOS repos carry baseline, v3, v4 and Zen 4 builds | x86-64 baseline |
 | TCP congestion control | BBRv3 with the `fq` qdisc | CUBIC, BBRv3 as a module | CUBIC, BBR as a module |
 | NTSYNC | built in | module | module |
 | Transparent huge pages | `madvise` | `always` | `always` |
 | zswap | built in, off by default, zstd | on by default, zstd | on by default, zstd |
-| zram | lz4 and zstd backends, zstd default | same | lz4, zstd and other backends, zstd default |
+| zram | lz4, zstd and other backends, zstd default | same | same |
 | MGLRU | on | on | on |
 | Module compression | zstd | zstd | zstd |
 

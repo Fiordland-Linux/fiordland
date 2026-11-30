@@ -154,7 +154,7 @@ def about(ctx):
     inner = f"""
 <section class="sec">
 <h2>What Fiordland is</h2>
-<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, updates from the Arch repos as a rolling release or from an optional stable channel pinned to an Arch snapshot, and takes a Btrfs snapshot before every update so a bad one can be undone. The installer, the package manager, the update app and the crest desktop shell are Fiordland projects.</p>
+<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, updates from the Arch repos as a rolling release or from an optional stable channel pinned to an Arch snapshot, and takes a Btrfs snapshot before every system update so a bad one can be undone. The installer, the package manager, the update app and the crest desktop shell are Fiordland projects.</p>
 <p>It is aimed at people who want Arch packages and a fast kernel without assembling the system by hand: new Linux users coming from Windows, gamers, and anyone with an older machine that deserves a second life. The same install adapts to the hardware it lands on.</p>
 </section>
 <section class="sec">
@@ -174,7 +174,7 @@ def about(ctx):
 </section>
 <section class="sec">
 <h2>Who makes it</h2>
-<p>Fiordland Linux was created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It is developed in the open: every package, the installer, the website and the build scripts live in the <a href="{GH}">Fiordland repository</a>, and the license is GPL 3.0. See <a href="/contribute/">how to contribute</a> if you want to help. The website was designed by taz (<a href="https://github.com/jaxsonbunch">jaxsonbunch</a> on GitHub).</p>
+<p>Fiordland Linux was created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It is developed in the open under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub: the <a href="{GH}">main repository</a> holds the packaging, crest, Kereru, the ISO profile, the website and the build scripts, and tawaki, rawaru, kuaka, weka and korimako have their own repositories. Each repository carries the GPL 3.0 license. See <a href="/contribute/">how to contribute</a> if you want to help. The website was designed by taz (<a href="https://github.com/jaxsonbunch">jaxsonbunch</a> on GitHub).</p>
 </section>
 <section class="sec">
 <h2>Built on the work of others</h2>
@@ -228,7 +228,7 @@ def software(ctx):
     inner = "".join(out) + f"""
 <section class="sec">
 <h2>Licenses and source</h2>
-<p>Each Fiordland repository carries the GPL 3.0 license. The kernel and other upstream software keep their own licenses. The main repository holds crest, the packaging, the ISO profile, the website and the build tools. tawaki, rawaru, kuaka and weka live in their own repositories under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub, and the main repository packages their tagged releases. Versions above are read from the package build files, so they match what is in the repo.</p>
+<p>Each Fiordland repository carries the GPL 3.0 license. The kernel and other upstream software keep their own licenses. The main repository holds crest, Kereru, the packaging, the ISO profile, the website and the build tools. tawaki, rawaru, kuaka, weka and korimako live in their own repositories under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub, and the main repository packages their tagged releases. Versions above are read from the package build files, so they match what is in the repo.</p>
 </section>
 <section class="sec">
 <h2>Desktops and window managers</h2>
@@ -252,7 +252,7 @@ def donate(ctx):
 <p>Money is not the only thing that helps.</p>
 <ul>
 <li><b>Test and report.</b> Run Fiordland on a real machine and fill in the <a href="{GH}/issues/new?template=hardware.yml">hardware report</a>.</li>
-<li><b>Improve the docs.</b> The guides are plain Markdown in the repository, and this site is generated from them.</li>
+<li><b>Improve the docs.</b> Most guides are plain Markdown in the repository, and this site is generated from them.</li>
 <li><b>Send code.</b> Start with the <a href="/contribute/">contributing guide</a>.</li>
 <li><b>Report a security problem</b> privately, following the <a href="/security/">security policy</a>.</li>
 <li><b>Tell someone</b> who might like Fiordland about it.</li>
@@ -284,11 +284,11 @@ def download(ctx):
 <h2>What you need</h2>
 <div class="tbl"><table><tbody>
 <tr><th scope="row">Processor</th><td>Any 64 bit x86 PC. UEFI is recommended, older BIOS machines work too.</td></tr>
-<tr><th scope="row">Memory</th><td>4 GB recommended, 8 GB or more is better. With about 3 GB or less, the installer turns on its Low-end PC option by itself.</td></tr>
+<tr><th scope="row">Memory</th><td>4 GB recommended, 8 GB or more is better. With about 3 GB or less, or without graphics acceleration, the installer turns on its Low-end PC option by itself.</td></tr>
 <tr><th scope="row">Disk</th><td>20 GB at least, 30 GB or more is better, either a whole disk (which is erased) or free room next to Windows on a UEFI computer.</td></tr>
 <tr><th scope="row">USB stick</th><td>4 GB or more.</td></tr>
 <tr><th scope="row">Network</th><td>An internet connection during the install. Packages are downloaded fresh, so you get current software.</td></tr>
-<tr><th scope="row">Secure Boot</th><td>Turn it off in the firmware settings first. Fiordland's boot files are not signed yet.</td></tr>
+<tr><th scope="row">Secure Boot</th><td>Turn it off in the firmware settings first. Fiordland's boot files are not signed.</td></tr>
 </tbody></table></div>
 <p>Back up anything you want to keep before you start. Installing on a whole disk removes everything on it.</p>
 </section>
@@ -297,8 +297,8 @@ def download(ctx):
 <ol class="steps">
 <li><b>Write the ISO to a USB stick</b> with <a href="https://rufus.ie">Rufus</a> in DD image mode, <a href="https://etcher.balena.io">balenaEtcher</a>, or <code>dd</code> on Linux.</li>
 <li><b>Boot from the stick.</b> Open the boot menu while the logo shows (usually F12, F11, F8, Esc or F2) and pick Fiordland Linux live.</li>
-<li><b>Try it first if you like.</b> The live session runs KDE Plasma and starts the installer by itself. You are logged in as <code>fiord</code> with no password, and nothing is written to your disks until you press Install on the Review page.</li>
-<li><b>Install.</b> Work through five pages: region, disk, account, desktop and review. How long it takes depends mostly on your connection, since packages are downloaded during the install.</li>
+<li><b>Try it first if you like.</b> The live session runs KDE Plasma and starts the installer by itself. You are logged in as <code>fiord</code> with no password, and nothing is written to your disks until you press Install on the Summary page.</li>
+<li><b>Install.</b> Work through five pages: region, disk, account, desktop and summary. How long it takes depends mostly on your connection, since packages are downloaded during the install.</li>
 </ol>
 <p>The <a href="/docs/install/">install guide</a> covers every page of the installer, installing next to Windows, and what to do if the disk does not show up.</p>
 </section>
@@ -343,7 +343,7 @@ def first_steps():
 <ul>
 <li>Graphics drivers for your GPU and Vulkan, plus 32 bit libraries for Steam and Wine unless the Low-end PC option was on.</li>
 <li>Steam, the CachyOS builds of Proton and Wine, umu launcher, gamemode, MangoHud and gamescope, unless the Low-end PC option was on. Remove them with <code>sudo pacman -Rns fiordland-gaming</code> if you do not play.</li>
-<li>Btrfs with automatic snapshots before every update, so a bad update can be <a href="/docs/snapshots/">undone</a>.</li>
+<li>Btrfs with automatic snapshots before every system update, so a bad update can be <a href="/docs/snapshots/">undone</a>.</li>
 <li>Printing with network printers found automatically, Bluetooth, power profiles, firmware updates and zram swap.</li>
 <li>A firewall (ufw) that blocks incoming connections, and encrypted DNS one command away with <code>sudo fiordland dns tls</code>.</li>
 <li>GRUB, with other systems found by os-prober. On a dual boot, the menu lists both Fiordland and Windows.</li>
@@ -394,7 +394,7 @@ def updates():
 <li>Updates to the kernel, firmware, systemd, glibc, Mesa and NVIDIA drivers need a restart to take effect. Until then, new USB devices and some drivers may not load.</li>
 </ul>
 <h2>When an update goes wrong</h2>
-<p>A snapshot is taken before every update, so you can go back. See <a href="/docs/snapshots/">snapshots and rollback</a>. If the desktop does not start, pick the Arch kernel or safe graphics in the boot menu first, or boot an older snapshot from the Fiordland snapshots entry. Each snapshot includes its own kernel, so this also undoes a bad kernel update.</p>
+<p>A snapshot is taken before every system update (pacman and AUR packages, not Flatpaks), so you can go back. See <a href="/docs/snapshots/">snapshots and rollback</a>. If the desktop does not start, pick the Arch kernel or safe graphics in the boot menu first, or boot an older snapshot from the Fiordland snapshots entry. Each snapshot includes its own kernel, so this also undoes a bad kernel update.</p>
 <h2>Clean up</h2>
 <p>Old package downloads are cleared every week automatically, keeping the last three versions. To remove packages nothing uses any more:</p>
 {term("sudo pacman -Rns $(pacman -Qdtq)")}
@@ -420,7 +420,7 @@ def helping():
 <p>To print a hardware summary you can paste, or the errors from the current boot:</p>
 {term("inxi -Fxz\njournalctl -b -p err --no-pager | tail -50")}
 <h2>If the installer fails</h2>
-<p>Press Save log on the failure page, then try again from the Review page. Attach the log to a bug report. Other install problems are covered at the end of the <a href="/docs/install/">install guide</a>.</p>
+<p>Press Save log on the failure page, then try again from the Summary page. Attach the log to a bug report. Other install problems are covered at the end of the <a href="/docs/install/">install guide</a>.</p>
 <h2>Do not paste</h2>
 <p>Passwords, WiFi keys or anything from <code>/etc/shadow</code>. <code>inxi -z</code> already hides serial numbers and IP addresses. For a security problem, do not open a public issue: follow the <a href="/security/">security policy</a>.</p>"""
     return ("Getting help", "Where to ask for help with Fiordland Linux, what to include in a question, the fiordland report command and what not to paste.",
