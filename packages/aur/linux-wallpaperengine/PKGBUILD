@@ -57,7 +57,7 @@ prepare() {
   sed -i "s|^set(CEF_VERSION .*|set(CEF_VERSION \"$_cef\")|" CMakeLists.txt
   grep -qF "set(CEF_VERSION \"$_cef\")" CMakeLists.txt
   grep -qx 'target_link_libraries (linux-wallpaperengine PUBLIC linux-wallpaperengine-lib)' CMakeLists.txt
-  printf '%s\n' 'target_link_options (linux-wallpaperengine BEFORE PRIVATE "LINKER:--no-as-needed" "${CEF_LIB_RELEASE}" "LINKER:--as-needed")' >> CMakeLists.txt
+  printf '%s\n' "target_link_options (linux-wallpaperengine BEFORE PRIVATE \"LINKER:--no-as-needed\" \"\${CEF_LIB_RELEASE}\" \"LINKER:--as-needed\")" >> CMakeLists.txt
   patch -Np1 -i "$srcdir/pause-signals.patch"
   patch -Np1 -i "$srcdir/media-without-dbus.patch"
   mkdir -p "$srcdir/build/cef"
