@@ -26,6 +26,7 @@ jobs:
           grep -q '"primary_container"' "$RUNNER_TEMP/scheme.json"
       - run: tools/crest-qml.sh unit
       - run: tools/crest-qml.sh lint
+      - run: tools/crest-qml.sh clip
       - run: tools/crest-qml.sh render "$GITHUB_WORKSPACE/render-out"
         if: always()
         env:

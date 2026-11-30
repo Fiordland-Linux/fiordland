@@ -1,11 +1,14 @@
 import hashlib
+import io
 import json
 import os
 import re
 import subprocess
+import tarfile
 import tempfile
 import time
 import urllib.request
+import zlib
 from pathlib import Path
 
 ROOT = Path(os.environ.get("FIORDLAND_ROOT", "/srv/fiordland"))
@@ -15,6 +18,8 @@ ISO = ROOT / "iso"
 OUT = ROOT / "site" / "mirrors"
 STATE = Path(os.environ.get("STATE_DIRECTORY", "/var/lib/fiordland-mirrors")) / "hashes.json"
 MAX_LAG = 6 * 3600
+KEYRING = Path(__file__).resolve().with_name("fiordland.gpg")
+PROBE_BUDGET = 30
 NAME = re.compile(r"^[A-Za-z0-9._+@:-]+$")
 
 
@@ -70,28 +75,51 @@ def build_manifest():
     return newest
 
 
+def get(url, limit, deadline):
+    request = urllib.request.Request(url, headers={"User-Agent": "fiordland-mirror-check"})
+    chunks = []
+    size = 0
+    with urllib.request.urlopen(request, timeout=8) as response:
+        while True:
+            if time.monotonic() > deadline:
+                raise TimeoutError(url)
+            block = response.read1(min(65536, limit + 1 - size))
+            if not block:
+                return b"".join(chunks)
+            chunks.append(block)
+            size += len(block)
+            if size > limit:
+                raise ValueError("response too large")
+
+
+def has_entries(content):
+    with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as archive:
+        return any(member.name.endswith("/desc") for member in archive)
+
+
 def probe(url):
     started = time.monotonic()
+    deadline = started + PROBE_BUDGET
+    base = url.rstrip("/")
     try:
-        request = urllib.request.Request(url.rstrip("/") + "/repo/lastupdate", headers={"User-Agent": "fiordland-mirror-check"})
-        with urllib.request.urlopen(request, timeout=8) as response:
-            body = response.read(64).decode().strip()
+        body = get(base + "/repo/lastupdate", 64, deadline).decode().strip()
+        content = {}
+        for filename, limit in (("fiordland.db", 16 << 20), ("fiordland.db.sig", 64 << 10)):
+            content[filename] = get(base + "/repo/x86_64/" + filename, limit, deadline)
+            if not content[filename]:
+                return {"ok": False, "error": filename + " is empty"}
         with tempfile.TemporaryDirectory() as tmp:
-            for filename, limit in (("fiordland.db", 16 << 20), ("fiordland.db.sig", 64 << 10)):
-                req = urllib.request.Request(url.rstrip("/") + "/repo/x86_64/" + filename,
-                                             headers={"User-Agent": "fiordland-mirror-check"})
-                with urllib.request.urlopen(req, timeout=8) as response:
-                    content = response.read(limit + 1)
-                if not content or len(content) > limit:
-                    return {"ok": False}
-                (Path(tmp) / filename).write_bytes(content)
-            verify = subprocess.run(["gpgv", "--keyring", str(Path(__file__).resolve().with_name("fiordland.gpg")),
-                                     "fiordland.db.sig", "fiordland.db"], cwd=tmp, capture_output=True, timeout=10)
-            if verify.returncode:
-                return {"ok": False}
+            for filename, data in content.items():
+                (Path(tmp) / filename).write_bytes(data)
+            verify = subprocess.run(["gpgv", "--keyring", str(KEYRING), "fiordland.db.sig", "fiordland.db"],
+                                    cwd=tmp, capture_output=True, timeout=10)
+        if verify.returncode:
+            return {"ok": False, "error": "fiordland.db signature does not verify"}
+        if not has_entries(content["fiordland.db"]):
+            return {"ok": False, "error": "fiordland.db has no packages"}
         return {"ok": True, "updated": int(body), "ms": int((time.monotonic() - started) * 1000)}
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return {"ok": False}
+    except (OSError, ValueError, EOFError, tarfile.TarError, zlib.error, subprocess.TimeoutExpired) as error:
+        return {"ok": False, "error": type(error).__name__}
 
 
 def check(newest):

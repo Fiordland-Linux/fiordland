@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-. /usr/lib/fiordland/lib.sh
+# shellcheck disable=SC1090
+. "${FIORDLAND_LIB:-/usr/lib/fiordland/lib.sh}"
 BASE=${FIORDLAND_ISO_BASE:-https://fiordlandlinux.org/iso}
-DIR=/var/lib/fiordland/reinstall
+DIR=${FIORDLAND_REINSTALL_DIR:-/var/lib/fiordland/reinstall}
 ISO=$DIR/fiordland-server.iso
 ARMED=$DIR/armed
-GRUBD=/etc/grub.d/09_fiordland_reinstall
+CLAIM=$DIR/claim-code
+GRUBD=${FIORDLAND_REINSTALL_GRUBD:-/etc/grub.d/09_fiordland_reinstall}
 
 usage() {
   cat <<USAGE
-usage: fiordland reinstall [prepare | status | cancel]
+usage: fiordland reinstall [prepare | status | claim | cancel]
 
 Reinstalls this computer without a USB stick or a monitor. prepare downloads
 the newest Fiordland Server ISO, checks it, and makes the next boot start the
@@ -17,6 +19,7 @@ installer. Then reboot, and finish in a browser at http://fiordland-install.loca
 The disk is only erased once you confirm in the installer.
   prepare   download and check the ISO, then boot the installer next time
   status    show whether a reinstall is ready
+  claim     show the claim code the installer needs, as root
   cancel    boot this system normally again and delete the ISO
 USAGE
   exit "${1:-0}"
@@ -40,15 +43,38 @@ status() {
   fi
 }
 
+new_claim() {
+  python3 -c 'import secrets
+a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+c = "".join(secrets.choice(a) for _ in range(12))
+print(c[:4] + "-" + c[4:8] + "-" + c[8:])'
+}
+
+claim() {
+  if [ -f "$ARMED" ] && [ -s "$CLAIM" ]; then
+    cat "$CLAIM"
+  elif [ -f "$ARMED" ]; then
+    echo "no claim code yet, run prepare again" >&2
+    exit 1
+  else
+    echo "not prepared" >&2
+    exit 1
+  fi
+}
+
 write_grubd() {
-  cat > "$GRUBD" <<'GRUB'
+  sed "s|@DIR@|$DIR|g" > "$GRUBD" <<'GRUB'
 #!/bin/sh
 set -e
-iso=/var/lib/fiordland/reinstall/fiordland-server.iso
+iso=@DIR@/fiordland-server.iso
 [ -f "$iso" ] || exit 0
 uuid=$(grub-probe --target=fs_uuid "$iso")
 rel=$(grub-mkrelpath "$iso")
-armed=$(grub-mkrelpath /var/lib/fiordland/reinstall)/armed
+armed=$(grub-mkrelpath @DIR@)/armed
+claim=
+if [ -s @DIR@/claim-code ]; then
+  claim=" fiordland.claim=$(cat @DIR@/claim-code)"
+fi
 cat <<CFG
 insmod part_gpt
 insmod part_msdos
@@ -63,7 +89,7 @@ fi
 menuentry "Reinstall Fiordland Server (erases this disk after you confirm)" --class arch --id fiordland-reinstall {
   set root=\$fiordland_reinstall_root
   loopback loop $rel
-  linux (loop)/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch img_dev=UUID=$uuid img_loop=$rel copytoram=y fiordland.reinstall=1
+  linux (loop)/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch img_dev=UUID=$uuid img_loop=$rel copytoram=y fiordland.reinstall=1$claim
   initrd (loop)/arch/boot/x86_64/initramfs-linux.img
 }
 CFG
@@ -72,7 +98,7 @@ GRUB
 }
 
 cancel() {
-  rm -f "$ARMED" "$ISO" "$ISO.part" "$GRUBD"
+  rm -f "$ARMED" "$CLAIM" "$ISO" "$ISO.part" "$GRUBD"
   grub_regen >/dev/null 2>&1 || true
   echo "Reinstall cancelled. This system boots normally."
 }
@@ -97,7 +123,7 @@ prepare() {
     [ -f "$DIR/name" ] && [ "$(cat "$DIR/name")" != "$file" ] && rm -f "$ISO.part"
     echo "$file" > "$DIR/name"
     echo "downloading $file"
-    curl -fL --retry 3 -C - -o "$ISO.part" "$BASE/$file"
+    curl -fL --retry 3 --connect-timeout 30 --speed-limit 1024 --speed-time 120 -C - -o "$ISO.part" "$BASE/$file"
     echo "checking it"
     if [ "$(sha256sum "$ISO.part" | cut -d' ' -f1)" != "$sum" ]; then
       rm -f "$ISO.part"
@@ -107,20 +133,23 @@ prepare() {
     mv -f "$ISO.part" "$ISO"
     echo "$sum" > "$DIR/sha256"
   fi
+  (umask 077; new_claim > "$CLAIM")
   write_grubd
   date '+%Y-%m-%d %H:%M' > "$ARMED"
   if ! grub_regen; then
-    rm -f "$ARMED" "$GRUBD"
+    rm -f "$ARMED" "$CLAIM" "$GRUBD"
     grub_regen || true
     echo "couldn't update the boot menu" >&2
     exit 1
   fi
   echo "Ready. Reboot, then open http://fiordland-install.local from another computer."
+  echo "The installer needs this claim code: $(cat "$CLAIM")"
 }
 
 case ${1:-status} in
   -h|--help|help) usage ;;
   status) status ;;
+  claim) root "$@"; claim ;;
   prepare) root "$@"; prepare ;;
   cancel) root "$@"; cancel ;;
   *) usage 2 ;;

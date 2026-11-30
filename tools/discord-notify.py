@@ -14,6 +14,9 @@ HOOK = os.environ.get("DISCORD_WEBHOOK", "")
 STATE = os.environ.get("STATE_FILE", "/var/lib/fiordland-discord/state.json")
 
 MAX_EVENT_AGE = 3600
+DEFAULT_PAUSE = 60
+LOW_WATER = 1
+RATE = {"remaining": None, "reset": 0, "interval": 60}
 
 COLOURS = {"opened": 0x8EC5FF, "reopened": 0x8EC5FF, "merged": 0xA78BFA, "closed": 0x6B7280, "published": 0x34D399,
            "push": 0x60A5FA, "create": 0x34D399, "delete": 0x6B7280, "fork": 0xF59E0B, "star": 0xFBBF24}
@@ -29,18 +32,78 @@ def load():
 
 def save(state):
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    tmp = STATE + ".tmp"
+    tmp = f"{STATE}.{os.getpid()}.tmp"
     with open(tmp, "w") as f:
         json.dump(state, f)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, STATE)
+
+
+class RateLimited(Exception):
+    def __init__(self, until):
+        super().__init__(f"GitHub rate limit until {until}")
+        self.until = until
+
+
+def token():
+    value = os.environ.get("FIORD_GITHUB_TOKEN", "").strip()
+    path = os.environ.get("FIORD_GITHUB_TOKEN_FILE", "")
+    if not value and path:
+        try:
+            with open(path) as f:
+                value = f.read().strip()
+        except OSError:
+            value = ""
+    return value
 
 
 def api(repo, path):
     request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}",
                                   headers={"User-Agent": "fiordland-discord", "Accept": "application/vnd.github+json"})
-    if token := os.environ.get("FIORD_GITHUB_TOKEN"):
-        request.add_header("Authorization", f"Bearer {token}")
+    if value := token():
+        request.add_header("Authorization", f"Bearer {value}")
     return request
+
+
+def whole(value):
+    return int(value) if value is not None and value.strip().isdigit() else None
+
+
+def note(headers):
+    remaining, reset, interval = (whole(headers.get(k)) for k in ("X-RateLimit-Remaining", "X-RateLimit-Reset", "X-Poll-Interval"))
+    if remaining is not None:
+        RATE["remaining"] = remaining
+    if reset is not None:
+        RATE["reset"] = reset
+    if interval is not None:
+        RATE["interval"] = interval
+
+
+def resume_at(headers):
+    now = int(time.time())
+    retry, reset = whole(headers.get("Retry-After")), whole(headers.get("X-RateLimit-Reset"))
+    return max(now + (retry if retry is not None else DEFAULT_PAUSE), reset or 0)
+
+
+def limited(e):
+    if e.code == 429:
+        return True
+    return e.code == 403 and (e.headers.get("X-RateLimit-Remaining") == "0" or "Retry-After" in e.headers)
+
+
+def gh_open(request):
+    if RATE["remaining"] is not None and RATE["remaining"] <= LOW_WATER and RATE["reset"] > time.time():
+        raise RateLimited(RATE["reset"])
+    try:
+        response = urllib.request.urlopen(request, timeout=20)
+    except urllib.error.HTTPError as e:
+        note(e.headers)
+        if limited(e):
+            raise RateLimited(resume_at(e.headers)) from None
+        raise
+    note(response.headers)
+    return response
 
 
 def commits(repo, p):
@@ -51,10 +114,10 @@ def commits(repo, p):
         return []
     try:
         if before and set(before) != {"0"}:
-            with urllib.request.urlopen(api(repo, f"compare/{before}...{head}"), timeout=20) as r:
+            with gh_open(api(repo, f"compare/{before}...{head}")) as r:
                 data = json.load(r)["commits"]
         else:
-            with urllib.request.urlopen(api(repo, f"commits/{head}"), timeout=20) as r:
+            with gh_open(api(repo, f"commits/{head}")) as r:
                 data = [json.load(r)]
     except (urllib.error.URLError, ValueError, KeyError):
         return [(head, "", "")]
@@ -66,7 +129,7 @@ def fetch(repo, etag):
     if etag:
         req.add_header("If-None-Match", etag)
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with gh_open(req) as r:
             return json.load(r), r.headers.get("ETag")
     except urllib.error.HTTPError as e:
         if e.code == 304:
@@ -80,7 +143,7 @@ def embed(repo, ev):
         pr = p["pull_request"]
         if "title" not in pr:
             try:
-                with urllib.request.urlopen(api(repo, f"pulls/{pr['number']}"), timeout=20) as r:
+                with gh_open(api(repo, f"pulls/{pr['number']}")) as r:
                     pr = json.load(r)
             except (urllib.error.URLError, ValueError):
                 pr = {**pr, "title": "", "html_url": f"https://github.com/{repo}/pull/{pr['number']}"}
@@ -95,7 +158,7 @@ def embed(repo, ev):
         issue = p["issue"]
         if "title" not in issue:
             try:
-                with urllib.request.urlopen(api(repo, f"issues/{issue['number']}"), timeout=20) as r:
+                with gh_open(api(repo, f"issues/{issue['number']}")) as r:
                     issue = json.load(r)
             except (urllib.error.URLError, ValueError):
                 issue = {**issue, "title": "", "html_url": f"https://github.com/{repo}/issues/{issue['number']}"}
@@ -165,8 +228,6 @@ def poll(repo, state):
     seen = set(st.get("seen", []))
     first = "seen" not in st
     pushes = dict.fromkeys(st.get("pushes", []))
-    # Migrate existing state from event IDs without replaying a known push
-    # when GitHub includes it again under a different event ID.
     for ev in events:
         key = push_id(ev)
         if ev["id"] in seen and key is not None:
@@ -188,10 +249,17 @@ def poll(repo, state):
         st["pushes"] = list(pushes)[-300:]
         if not first:
             save(state)
-    # An empty first poll still establishes a baseline.
     st["seen"] = sorted(seen, key=int)[-300:]
     st["pushes"] = list(pushes)[-300:]
     st["etag"] = etag
+
+
+def ordered(state):
+    first = state.pop("resume", None)
+    if first in REPOS:
+        i = REPOS.index(first)
+        return REPOS[i:] + REPOS[:i]
+    return REPOS
 
 
 def main():
@@ -206,26 +274,29 @@ def main():
     state.pop("next", None)
     failed = False
     try:
-        for repo in REPOS:
+        for repo in ordered(state):
+            if state["repos"].get(repo, {}).get("next_at", 0) > time.time():
+                continue
             try:
                 poll(repo, state)
+            except RateLimited as e:
+                state["github_retry_at"] = e.until
+                state["resume"] = repo
+                print(f"{repo}: GitHub rate limit; resuming after {e.until}", file=sys.stderr)
+                break
             except (urllib.error.URLError, OSError, ValueError) as e:
-                if isinstance(e, urllib.error.HTTPError) and e.url.startswith("https://api.github.com/"):
-                    if e.code == 429 or (e.code == 403 and
-                                         (e.headers.get("X-RateLimit-Remaining") == "0" or "Retry-After" in e.headers)):
-                        now = int(time.time())
-                        retry = e.headers.get("Retry-After", "")
-                        reset = e.headers.get("X-RateLimit-Reset", "")
-                        state["github_retry_at"] = max(now + (int(retry) if retry.isdigit() else 60),
-                                                       int(reset) if reset.isdigit() else 0)
-                        print(f"{repo}: GitHub rate limit; resuming after {state['github_retry_at']}", file=sys.stderr)
-                        break
                 print(f"{repo}: {e}", file=sys.stderr)
                 failed = True
+            else:
+                state["repos"][repo]["next_at"] = time.time() + max(RATE["interval"], 1) - 5
+        if "github_retry_at" not in state and RATE["remaining"] is not None \
+                and RATE["remaining"] <= LOW_WATER and RATE["reset"] > time.time():
+            state["github_retry_at"] = RATE["reset"]
     finally:
         save(state)
     if failed:
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

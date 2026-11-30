@@ -78,6 +78,11 @@ async function reinstallState() {
   $("#rboot").hidden = !ready;
   $("#rcancel").hidden = s === "not prepared";
   $("#rprep").hidden = ready;
+  let code = "";
+  if (ready) code = (await run(["fiordland-reinstall", "claim"], root).catch(() => "")).trim();
+  $("#rcode").textContent = code;
+  $("#rclaim").hidden = !code;
+  if (ready && !code) $("#rstate").textContent += " It has no claim code yet, press Cancel reinstall and prepare again.";
 }
 
 $("#channel").onchange = async e => {

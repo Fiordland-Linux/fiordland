@@ -1,6 +1,6 @@
 pkgname=fiordland-server
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Fiordland Linux Server: release files, migrations, SSH hardening, firewall and snapshots without a desktop"
 arch=('any')
 url='https://fiordlandlinux.org'
