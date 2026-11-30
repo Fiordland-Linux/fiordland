@@ -2,7 +2,7 @@ use crate::config::Config;
 use crate::library::{self, Item, Library};
 use crate::outputs::{self, Monitor};
 use crate::workshop::{self, Query, Sort};
-use crate::{daemon, engine, sys, App, Screen, Shop, Theme, Wall};
+use crate::{daemon, engine, steamcmd, sys, App, Screen, Shop, Theme, Wall};
 use anyhow::Result;
 use slint::{ComponentHandle, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 use std::collections::HashMap;
@@ -108,6 +108,8 @@ struct State {
     shop_gen: u64,
     shop_loaded: bool,
     pending: Vec<(String, Instant)>,
+    downloading: Vec<String>,
+    leaving: Vec<(String, Instant)>,
 }
 
 const PENDING_FOR: Duration = Duration::from_secs(2 * 60 * 60);
@@ -160,6 +162,8 @@ fn refresh(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
                 hidden,
                 selected: current.as_deref() == Some(i.key.as_str()),
                 unsupported: !i.kind.playable(),
+                removable: i.own || i.workshop,
+                own: i.own,
             }
         })
         .collect();
@@ -229,6 +233,7 @@ fn refresh(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
     ui.set_sound(cfg.sound);
     ui.set_autostart(cfg.autostart);
     ui.set_fps(cfg.fps as i32);
+    ui.set_fit(cfg.scaling.as_str().into());
 }
 
 fn load_thumbs(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
@@ -286,11 +291,18 @@ fn load_thumbs(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
     }
 }
 
-pub fn shop_state(playable: bool, installed: bool, waiting: bool) -> &'static str {
+pub fn shop_state(
+    playable: bool,
+    installed: bool,
+    downloading: bool,
+    waiting: bool,
+) -> &'static str {
     if !playable {
         "unsupported"
     } else if installed {
         "installed"
+    } else if downloading {
+        "downloading"
     } else if waiting {
         "waiting"
     } else {
@@ -319,6 +331,7 @@ fn shop_rows(ui: &App, st: &State) -> Vec<Shop> {
                 state: shop_state(
                     e.kind.playable(),
                     st.lib.find(&e.id).is_some(),
+                    st.downloading.contains(&e.id),
                     st.pending.iter().any(|(p, _)| *p == e.id),
                 )
                 .into(),
@@ -520,6 +533,217 @@ fn check_pending(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
     }
 }
 
+fn with_state(f: impl FnOnce(&App, &Rc<std::cell::RefCell<State>>)) -> impl FnOnce(App) {
+    move |ui| {
+        if let Some(st) = STATE.with(|c| c.borrow().clone()) {
+            f(&ui, &st);
+        }
+    }
+}
+
+fn open_in_steam(ui: &App, st: &Rc<std::cell::RefCell<State>>, id: &str, why: &str) {
+    let steam = st.borrow().lib.steam;
+    let Some(url) = workshop::item_page(id, steam) else {
+        return;
+    };
+    sys::open_url(&url);
+    {
+        let mut s = st.borrow_mut();
+        s.pending.retain(|(p, _)| p != id);
+        s.pending.push((id.to_string(), Instant::now()));
+    }
+    let how = if steam {
+        "Opened in Steam. Press Subscribe there. The wallpaper plays here as soon as Steam has downloaded it."
+    } else {
+        "Opened the Workshop page in your browser. Subscribe there, and the wallpaper plays here once Steam has downloaded it."
+    };
+    ui.set_shop_status(format!("{why}{how}").into());
+    show_shop(ui, st);
+}
+
+fn download(ui: &App, st: &Rc<std::cell::RefCell<State>>, root: PathBuf, user: String, id: String) {
+    let title = st
+        .borrow()
+        .shop
+        .iter()
+        .find(|e| e.id == id)
+        .map(|e| e.title.clone())
+        .unwrap_or_else(|| "The wallpaper".to_string());
+    st.borrow_mut().downloading.push(id.clone());
+    ui.set_shop_status(
+        if steamcmd::busy() {
+            format!("{title} is next in line to download.")
+        } else {
+            format!("Downloading {title}…")
+        }
+        .into(),
+    );
+    show_shop(ui, st);
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let outcome = steamcmd::download(&root, &user, &id);
+        let _ = weak.upgrade_in_event_loop(with_state(move |ui, st| {
+            st.borrow_mut().downloading.retain(|d| *d != id);
+            match outcome {
+                steamcmd::Outcome::Done => {
+                    rescan(ui, st);
+                    let status = if apply(ui, st, id.clone()) {
+                        format!("{title} downloaded and is playing now.")
+                    } else {
+                        format!("{title} downloaded. {}.", library::WEB_NOTE)
+                    };
+                    ui.set_shop_status(status.into());
+                    show_shop(ui, st);
+                }
+                steamcmd::Outcome::SignIn => {
+                    ui.set_steam_state("out".into());
+                    ui.set_steam_note(
+                        "Steam wants you to sign in again. Press sign in under one-click installs."
+                            .into(),
+                    );
+                    open_in_steam(ui, st, &id, "Steam signed Kererū out. ");
+                }
+                steamcmd::Outcome::Failed(why) => {
+                    open_in_steam(ui, st, &id, &format!("Couldn't download it ({why}). "));
+                }
+            }
+        }));
+    });
+}
+
+fn sign_in(ui: &App) {
+    let user = ui.get_steam_user().trim().to_string();
+    if !steamcmd::valid_user(&user) {
+        ui.set_steam_note(
+            "Type the name you sign in to Steam with, not your profile name. It uses letters, numbers and _.".into(),
+        );
+        return;
+    }
+    let Some(root) = steamcmd::root() else {
+        return;
+    };
+    ui.set_steam_user(user.as_str().into());
+    ui.set_steam_state("signing".into());
+    ui.set_steam_note(
+        if steamcmd::installed(&root) {
+            "Sign in in the terminal window that opened."
+        } else {
+            "Getting Valve's steamcmd, then a terminal opens for you to sign in."
+        }
+        .into(),
+    );
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let result = steamcmd::sign_in(&root, &user);
+        let _ = weak.upgrade_in_event_loop(with_state(move |ui, st| {
+            match result {
+                Ok(true) => {
+                    save(|c| c.steam_user = Some(user.clone()));
+                    ui.set_steam_state("in".into());
+                    ui.set_steam_note("".into());
+                }
+                Ok(false) => {
+                    ui.set_steam_state("out".into());
+                    ui.set_steam_note(
+                        "Not signed in. Check the account name and try again. It has to own Wallpaper Engine.".into(),
+                    );
+                }
+                Err(e) => {
+                    ui.set_steam_state("out".into());
+                    ui.set_steam_note(format!("Couldn't sign in: {e:#}.").into());
+                }
+            }
+            show_shop(ui, st);
+        }));
+    });
+}
+
+fn forget(c: &mut Config, key: &str, next: Option<String>) {
+    c.monitors.retain(|_, w| w != key);
+    if c.wallpaper.as_deref() == Some(key) {
+        c.wallpaper = next;
+    }
+}
+
+fn remove(ui: &App, st: &Rc<std::cell::RefCell<State>>, key: String) {
+    let Some(item) = st.borrow().lib.find(&key).cloned() else {
+        return;
+    };
+    if item.own {
+        let Some(root) = steamcmd::root() else { return };
+        if !steamcmd::owns(&root, &item.dir) {
+            return;
+        }
+        if let Err(e) = steamcmd::remove(&root, &key) {
+            ui.set_lib_status(format!("Couldn't remove {}: {e:#}.", item.title).into());
+            return;
+        }
+        let next = st
+            .borrow()
+            .lib
+            .playable()
+            .find(|i| i.key != key)
+            .map(|i| i.key.clone());
+        save(|c| forget(c, &key, next));
+        daemon::start_in_background();
+        ui.set_lib_status(format!("Removed {}.", item.title).into());
+        rescan(ui, st);
+    } else if item.workshop {
+        let Some(url) = workshop::item_page(&key, st.borrow().lib.steam) else {
+            return;
+        };
+        sys::open_url(&url);
+        {
+            let mut s = st.borrow_mut();
+            s.leaving.retain(|(k, _)| *k != key);
+            s.leaving.push((key, Instant::now()));
+        }
+        ui.set_lib_status(
+            format!(
+                "Opened {} in Steam. Press Unsubscribe there, and Steam removes it from this PC.",
+                item.title
+            )
+            .into(),
+        );
+    }
+}
+
+fn check_leaving(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
+    let gone: Vec<(String, String)> = {
+        let mut s = st.borrow_mut();
+        s.leaving.retain(|(_, at)| at.elapsed() < PENDING_FOR);
+        let gone: Vec<(String, String)> = s
+            .leaving
+            .iter()
+            .filter_map(|(k, _)| {
+                let item = s.lib.find(k)?;
+                (!item.dir.join("project.json").exists()).then(|| (k.clone(), item.title.clone()))
+            })
+            .collect();
+        s.leaving.retain(|(k, _)| !gone.iter().any(|(g, _)| g == k));
+        gone
+    };
+    if gone.is_empty() {
+        return;
+    }
+    let next = st
+        .borrow()
+        .lib
+        .playable()
+        .find(|i| !gone.iter().any(|(g, _)| *g == i.key) && i.dir.join("project.json").exists())
+        .map(|i| i.key.clone());
+    save(|c| {
+        for (k, _) in &gone {
+            forget(c, k, next.clone());
+        }
+    });
+    daemon::start_in_background();
+    if let Some((_, title)) = gone.last() {
+        ui.set_lib_status(format!("Unsubscribed from {title}.").into());
+    }
+    rescan(ui, st);
+}
+
 thread_local! {
     static STATE: std::cell::RefCell<Option<Rc<std::cell::RefCell<State>>>> = const { std::cell::RefCell::new(None) };
 }
@@ -564,8 +788,16 @@ pub fn run() -> Result<()> {
         shop_gen: 0,
         shop_loaded: false,
         pending: Vec::new(),
+        downloading: Vec::new(),
+        leaving: Vec::new(),
     }));
     STATE.with(|c| *c.borrow_mut() = Some(st.clone()));
+    let cfg = Config::load();
+    if let Some(u) = cfg.steam_user.as_deref() {
+        ui.set_steam_user(u.into());
+        let ready = steamcmd::root().is_some_and(|r| steamcmd::has_credentials(&r));
+        ui.set_steam_state(if ready { "in" } else { "out" }.into());
+    }
     refresh(&ui, &st);
     load_thumbs(&ui, &st);
     if st.borrow().lib.items.is_empty() && st.borrow().lib.assets.is_some() {
@@ -610,33 +842,21 @@ pub fn run() -> Result<()> {
     let s = st.clone();
     ui.on_shop_get(move |id| {
         let Some(ui) = weak.upgrade() else { return };
-        let steam = s.borrow().lib.steam;
         let playable = s
             .borrow()
             .shop
             .iter()
             .any(|e| e.id == id.as_str() && e.kind.playable());
-        if !playable {
+        if !playable || s.borrow().downloading.iter().any(|d| *d == id.as_str()) {
             return;
         }
-        let Some(url) = workshop::item_page(&id, steam) else {
-            return;
-        };
-        sys::open_url(&url);
-        {
-            let mut st = s.borrow_mut();
-            st.pending.retain(|(p, _)| *p != id.as_str());
-            st.pending.push((id.to_string(), Instant::now()));
-        }
-        ui.set_shop_status(
-            if steam {
-                "Opened in Steam. Press Subscribe there. The wallpaper plays here as soon as Steam has downloaded it."
-            } else {
-                "Opened the Workshop page in your browser. Subscribe there, and the wallpaper plays here once Steam has downloaded it."
+        let user = Config::load().steam_user;
+        match (user, steamcmd::root()) {
+            (Some(user), Some(root)) if ui.get_steam_state() == "in" => {
+                download(&ui, &s, root, user, id.to_string())
             }
-            .into(),
-        );
-        show_shop(&ui, &s);
+            _ => open_in_steam(&ui, &s, &id, ""),
+        }
     });
 
     let weak = ui.as_weak();
@@ -700,6 +920,7 @@ pub fn run() -> Result<()> {
         let Some(ui) = weak.upgrade() else { return };
         let lock = ui.get_lock_screen();
         let win = ui.get_pause_windows();
+        let fit = crate::config::Scaling::parse(ui.get_fit().as_str());
         let (fs, bat, snd, auto, fps) = (
             ui.get_pause_fullscreen(),
             ui.get_pause_battery(),
@@ -715,6 +936,9 @@ pub fn run() -> Result<()> {
             c.sound = snd;
             c.autostart = auto;
             c.fps = fps.clamp(5, 240) as u32;
+            if let Some(f) = fit {
+                c.scaling = f;
+            }
         });
         refresh(&ui, &s);
     });
@@ -740,6 +964,34 @@ pub fn run() -> Result<()> {
                 refresh(&ui, &s);
             }
         });
+    });
+
+    let weak = ui.as_weak();
+    let s = st.clone();
+    ui.on_remove(move |key| {
+        if let Some(ui) = weak.upgrade() {
+            remove(&ui, &s, key.to_string());
+        }
+    });
+
+    let weak = ui.as_weak();
+    ui.on_steam_sign_in(move || {
+        if let Some(ui) = weak.upgrade() {
+            sign_in(&ui);
+        }
+    });
+
+    let weak = ui.as_weak();
+    let s = st.clone();
+    ui.on_steam_sign_out(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        if let Some(root) = steamcmd::root() {
+            std::thread::spawn(move || steamcmd::sign_out(&root));
+        }
+        save(|c| c.steam_user = None);
+        ui.set_steam_state("out".into());
+        ui.set_steam_note("Signed out. Wallpapers you got stay until you remove them.".into());
+        show_shop(&ui, &s);
     });
 
     let weak = ui.as_weak();
@@ -774,6 +1026,9 @@ pub fn run() -> Result<()> {
                 if !s.borrow().pending.is_empty() {
                     check_pending(&ui, &s);
                 }
+                if !s.borrow().leaving.is_empty() {
+                    check_leaving(&ui, &s);
+                }
             }
         },
     );
@@ -797,6 +1052,7 @@ mod tests {
             video: None,
             mature: false,
             workshop: true,
+            own: false,
         }
     }
 
@@ -852,11 +1108,28 @@ mod tests {
 
     #[test]
     fn shop_states() {
-        assert_eq!(shop_state(true, true, true), "installed");
-        assert_eq!(shop_state(true, false, true), "waiting");
-        assert_eq!(shop_state(true, false, false), "get");
-        assert_eq!(shop_state(false, true, false), "unsupported");
-        assert_eq!(shop_state(false, false, false), "unsupported");
+        assert_eq!(shop_state(true, true, true, true), "installed");
+        assert_eq!(shop_state(true, false, true, true), "downloading");
+        assert_eq!(shop_state(true, false, false, true), "waiting");
+        assert_eq!(shop_state(true, false, false, false), "get");
+        assert_eq!(shop_state(false, true, false, false), "unsupported");
+        assert_eq!(shop_state(false, false, true, false), "unsupported");
+    }
+
+    #[test]
+    fn forgetting_a_removed_wallpaper() {
+        let mut c = Config {
+            wallpaper: Some("111".into()),
+            ..Config::default()
+        };
+        c.monitors.insert("DP-1".into(), "111".into());
+        c.monitors.insert("DP-2".into(), "222".into());
+        forget(&mut c, "111", Some("333".into()));
+        assert_eq!(c.wallpaper.as_deref(), Some("333"));
+        assert_eq!(c.monitors.len(), 1);
+        assert_eq!(c.monitors.get("DP-2").map(String::as_str), Some("222"));
+        forget(&mut c, "333", None);
+        assert_eq!(c.wallpaper, None);
     }
 
     #[test]

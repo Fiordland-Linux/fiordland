@@ -11,6 +11,8 @@ export struct Wall {
     hidden: bool,
     selected: bool,
     unsupported: bool,
+    removable: bool,
+    own: bool,
 }
 
 export struct Screen {
@@ -91,6 +93,8 @@ component SettingRow inherits Rectangle {
 component WallCard inherits Rectangle {
     in property <Wall> wall;
     callback picked();
+    callback remove();
+    property <bool> confirming: false;
     border-radius: Theme.xl;
     background: Theme.glass(Theme.surface-container);
     border-width: wall.selected ? 3px : 1px;
@@ -208,6 +212,73 @@ component WallCard inherits Rectangle {
     Rectangle {
         background: touch.has-hover ? Theme.on-surface.with-alpha(0.06) : transparent;
         animate background { duration: Theme.short; }
+    }
+    if root.wall.removable && !root.confirming: Rectangle {
+        x: root.width - self.width - 10px;
+        y: root.shot - self.height - 10px;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: Theme.surface.with-alpha(bin.has-hover ? 0.98 : 0.85);
+        opacity: touch.has-hover || bin.has-hover ? 1 : 0;
+        animate opacity { duration: Theme.short; }
+        accessible-role: button;
+        accessible-label: root.wall.own ? "remove " + root.wall.title : "unsubscribe from " + root.wall.title;
+        accessible-action-default => {
+            root.confirming = true;
+        }
+        Icon {
+            name: "delete";
+            size: 20px;
+            tint: Theme.on-surface;
+        }
+        bin := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.confirming = true;
+            }
+        }
+    }
+    if root.confirming: Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: Theme.surface.with-alpha(0.92);
+        TouchArea {}
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+            alignment: center;
+            Txt {
+                text: root.wall.own ? "Remove " + root.wall.title + " from this PC?" : root.wall.title + " came from your Steam subscriptions. Unsubscribe in Steam to remove it.";
+                role: "bodyM";
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                PillButton {
+                    text: root.wall.own ? "remove" : "open in Steam";
+                    icon: root.wall.own ? "delete" : "open_in_new";
+                    kind: "filled";
+                    height: 32px;
+                    clicked => {
+                        root.confirming = false;
+                        root.remove();
+                    }
+                }
+                PillButton {
+                    text: "keep";
+                    kind: "text";
+                    height: 32px;
+                    clicked => {
+                        root.confirming = false;
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -335,6 +406,13 @@ component ShopCard inherits Rectangle {
                     root.get();
                 }
             }
+            if root.item.state == "downloading": PillButton {
+                text: "downloading…";
+                icon: "sync";
+                kind: "text";
+                height: 32px;
+                enabled: false;
+            }
             if root.item.state == "unsupported": Txt {
                 text: "Web wallpapers aren't supported yet";
                 role: "bodyS";
@@ -388,6 +466,7 @@ export component App inherits Window {
     in-out property <bool> autostart: true;
     in-out property <bool> show-mature;
     in-out property <int> fps: 30;
+    in-out property <string> fit: "auto";
     in-out property <int> tab: 0;
     in property <[Shop]> shop;
     in-out property <string> shop-query;
@@ -396,6 +475,10 @@ export component App inherits Window {
     in property <string> shop-status;
     in property <bool> shop-busy;
     in property <bool> shop-more;
+    in-out property <string> steam-user;
+    in property <string> steam-state: "out";
+    in property <string> steam-note;
+    in property <string> lib-status;
 
     callback tab-changed();
     callback shop-search();
@@ -413,6 +496,9 @@ export component App inherits Window {
     callback reset-screen();
     callback start-service();
     callback rescan();
+    callback remove(string);
+    callback steam-sign-in();
+    callback steam-sign-out();
 
     property <length> side: 320px;
     property <length> gap: 16px;
@@ -551,9 +637,11 @@ export component App inherits Window {
                         root.tab-changed();
                     }
                 }
-                Rectangle {
-                    width: 16px;
-                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
                 Chip {
                     text: "all screens";
                     icon: "desktop_windows";
@@ -659,6 +747,9 @@ export component App inherits Window {
                             picked => {
                                 root.pick(w.key);
                             }
+                            remove => {
+                                root.remove(w.key);
+                            }
                         }
                         if root.walls.length == 0 && root.problem == "": VerticalLayout {
                             alignment: center;
@@ -689,6 +780,12 @@ export component App inherits Window {
                                 }
                             }
                         }
+                    }
+                    if root.lib-status != "": Txt {
+                        text: root.lib-status;
+                        role: "bodyS";
+                        color: Theme.on-surface-variant;
+                        wrap: word-wrap;
                     }
                 }
 
@@ -815,7 +912,7 @@ export component App inherits Window {
                                 horizontal-alignment: center;
                             }
                             if !root.shop-busy: Txt {
-                                text: "Get opens the wallpaper in Steam. Press Subscribe there, and it plays here as soon as Steam has downloaded it.";
+                                text: (root.steam-state == "in" ? "Get downloads the wallpaper straight into Kererū and plays it." : "Get opens the wallpaper in Steam. Press Subscribe there, and it plays here as soon as Steam has downloaded it. Sign in under one-click installs to skip that.");
                                 role: "bodyM";
                                 color: Theme.on-surface-variant;
                                 horizontal-alignment: center;
@@ -824,7 +921,8 @@ export component App inherits Window {
                         }
                     }
                     if root.shop.length > 0: Txt {
-                        text: root.shop-status != "" ? root.shop-status : "Get opens the wallpaper in Steam. Press Subscribe there, and it plays here as soon as Steam has downloaded it.";
+                        wrap: word-wrap;
+                        text: root.shop-status != "" ? root.shop-status : (root.steam-state == "in" ? "Get downloads the wallpaper straight into Kererū and plays it." : "Get opens the wallpaper in Steam. Press Subscribe there, and it plays here as soon as Steam has downloaded it. Sign in under one-click installs to skip that.");
                         role: "bodyS";
                         color: Theme.on-surface-variant;
                     }
@@ -834,135 +932,277 @@ export component App inherits Window {
 
         Card {
             width: root.side;
-            VerticalLayout {
-                padding: 20px;
-                spacing: 4px;
-                alignment: start;
-                Txt {
-                    text: "settings";
-                    role: "titleM";
-                }
-                Rectangle {
-                    height: 8px;
-                }
-                SettingRow {
-                    icon: "fullscreen";
-                    text: "pause for fullscreen apps";
-                    note: "Games and videos get the whole GPU.";
-                    checked <=> root.pause-fullscreen;
-                    toggled => {
-                        root.settings-changed();
-                    }
-                }
-                if root.can-pause-windows: SettingRow {
-                    icon: "desktop_windows";
-                    text: "pause when windows are open";
-                    note: "Only plays on an empty desktop.";
-                    checked <=> root.pause-windows;
-                    toggled => {
-                        root.settings-changed();
-                    }
-                }
-                SettingRow {
-                    icon: "lock";
-                    text: "show on the lock screen";
-                    note: "Video wallpapers play behind the login box.";
-                    checked <=> root.lock-screen;
-                    toggled => {
-                        root.settings-changed();
-                    }
-                }
-                SettingRow {
-                    icon: "battery_full";
-                    text: "pause on battery";
-                    checked <=> root.pause-battery;
-                    toggled => {
-                        root.settings-changed();
-                    }
-                }
-                SettingRow {
-                    icon: "volume_up";
-                    text: "play sound";
-                    checked <=> root.sound;
-                    toggled => {
-                        root.settings-changed();
-                    }
-                }
-                SettingRow {
-                    icon: "power_settings_new";
-                    text: "start when I log in";
-                    checked <=> root.autostart;
-                    toggled => {
-                        root.settings-changed();
-                    }
-                }
-                SettingRow {
-                    icon: "visibility";
-                    text: "show mature previews";
-                    checked <=> root.show-mature;
-                    toggled => {
-                        root.mature-changed();
-                    }
-                }
-                Rectangle {
-                    height: 8px;
-                }
-                HorizontalLayout {
-                    spacing: 12px;
-                    VerticalLayout {
-                        alignment: center;
-                        Icon {
-                            name: "speed";
-                            size: 20px;
-                            tint: Theme.on-surface-variant;
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        Txt {
-                            text: "frame rate";
-                            role: "bodyM";
-                        }
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    padding-top: 8px;
+            Scroller {
+                width: parent.width;
+                height: parent.height;
+                content: settings-col.preferred-height;
+                settings-col := VerticalLayout {
+                    width: parent.width;
+                    padding: 20px;
+                    spacing: 4px;
                     alignment: start;
-                    for n in [15, 30, 60]: Chip {
-                        text: n + " fps";
-                        interactive: true;
-                        selected: root.fps == n;
-                        clicked => {
-                            root.fps = n;
+                    Txt {
+                        text: "settings";
+                        role: "titleM";
+                    }
+                    Rectangle {
+                        height: 8px;
+                    }
+                    SettingRow {
+                        icon: "fullscreen";
+                        text: "pause for fullscreen apps";
+                        note: "Games and videos get the whole GPU.";
+                        checked <=> root.pause-fullscreen;
+                        toggled => {
                             root.settings-changed();
                         }
                     }
-                }
-                Rectangle {
-                    height: 16px;
-                }
-                Txt {
-                    text: root.engine-note;
-                    role: "bodyS";
-                    color: Theme.on-surface-variant;
-                }
-                HorizontalLayout {
-                    alignment: start;
-                    padding-top: 8px;
-                    PillButton {
-                        text: "rescan";
-                        icon: "refresh";
-                        kind: "outlined";
-                        clicked => {
-                            root.rescan();
+                    if root.can-pause-windows: SettingRow {
+                        icon: "desktop_windows";
+                        text: "pause when windows are open";
+                        note: "Only plays on an empty desktop.";
+                        checked <=> root.pause-windows;
+                        toggled => {
+                            root.settings-changed();
                         }
                     }
-                }
-                Txt {
-                    text: "Kererū " + root.version + ". Needs your own copy of Wallpaper Engine from Steam. Kererū draws your wallpapers with the open-source linux-wallpaperengine.";
-                    role: "bodyS";
-                    color: Theme.on-surface-variant;
+                    SettingRow {
+                        icon: "lock";
+                        text: "show on the lock screen";
+                        note: "Video wallpapers play behind the login box.";
+                        checked <=> root.lock-screen;
+                        toggled => {
+                            root.settings-changed();
+                        }
+                    }
+                    SettingRow {
+                        icon: "battery_full";
+                        text: "pause on battery";
+                        checked <=> root.pause-battery;
+                        toggled => {
+                            root.settings-changed();
+                        }
+                    }
+                    SettingRow {
+                        icon: "volume_up";
+                        text: "play sound";
+                        checked <=> root.sound;
+                        toggled => {
+                            root.settings-changed();
+                        }
+                    }
+                    SettingRow {
+                        icon: "power_settings_new";
+                        text: "start when I log in";
+                        checked <=> root.autostart;
+                        toggled => {
+                            root.settings-changed();
+                        }
+                    }
+                    SettingRow {
+                        icon: "visibility";
+                        text: "show mature previews";
+                        checked <=> root.show-mature;
+                        toggled => {
+                            root.mature-changed();
+                        }
+                    }
+                    Rectangle {
+                        height: 8px;
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                name: "speed";
+                                size: 20px;
+                                tint: Theme.on-surface-variant;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Txt {
+                                text: "frame rate";
+                                role: "bodyM";
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        padding-top: 8px;
+                        alignment: start;
+                        for n in [15, 30, 60]: Chip {
+                            text: n + " fps";
+                            interactive: true;
+                            selected: root.fps == n;
+                            clicked => {
+                                root.fps = n;
+                                root.settings-changed();
+                            }
+                        }
+                    }
+                    Rectangle {
+                        height: 12px;
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                name: "aspect_ratio";
+                                size: 20px;
+                                tint: Theme.on-surface-variant;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Txt {
+                                text: "fit to screen";
+                                role: "bodyM";
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        padding-top: 8px;
+                        alignment: start;
+                        for m in ["auto", "fill", "fit"]: Chip {
+                            text: m;
+                            interactive: true;
+                            selected: root.fit == m;
+                            clicked => {
+                                root.fit = m;
+                                root.settings-changed();
+                            }
+                        }
+                    }
+                    Txt {
+                        text: root.fit == "fill" ? "Covers the screen. Wallpapers made for another shape lose their edges." : root.fit == "fit" ? "Shows the whole wallpaper, with black bars where the shapes differ." : "Covers the screen, but shows the whole wallpaper with black bars when covering would cut off too much.";
+                        role: "bodyS";
+                        color: Theme.on-surface-variant;
+                        wrap: word-wrap;
+                    }
+                    Rectangle {
+                        height: 12px;
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                name: "account_circle";
+                                size: 20px;
+                                tint: Theme.on-surface-variant;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Txt {
+                                text: "one-click installs";
+                                role: "bodyM";
+                            }
+                        }
+                    }
+                    if root.steam-state != "in": HorizontalLayout {
+                        spacing: 8px;
+                        padding-top: 8px;
+                        Rectangle {
+                            height: 36px;
+                            horizontal-stretch: 1;
+                            border-radius: 18px;
+                            background: Theme.glass(Theme.surface-container-high);
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 14px;
+                                TextInput {
+                                    text <=> root.steam-user;
+                                    color: Theme.on-surface;
+                                    font-size: 14px;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    enabled: root.steam-state == "out";
+                                    accessible-role: text-input;
+                                    accessible-label: "Steam account name";
+                                    accepted => {
+                                        root.steam-sign-in();
+                                    }
+                                    if self.text == "": Text {
+                                        text: "Steam account name";
+                                        color: Theme.on-surface-variant;
+                                        font-size: 14px;
+                                        x: 0;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        horizontal-alignment: left;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                        PillButton {
+                            text: root.steam-state == "out" ? "sign in" : "waiting…";
+                            icon: "login";
+                            kind: "tonal";
+                            height: 36px;
+                            enabled: root.steam-state == "out" && root.steam-user != "";
+                            clicked => {
+                                root.steam-sign-in();
+                            }
+                        }
+                    }
+                    if root.steam-state == "in": HorizontalLayout {
+                        spacing: 8px;
+                        padding-top: 8px;
+                        Txt {
+                            text: "Signed in as " + root.steam-user;
+                            role: "bodyM";
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        PillButton {
+                            text: "sign out";
+                            icon: "logout";
+                            kind: "outlined";
+                            height: 36px;
+                            clicked => {
+                                root.steam-sign-out();
+                            }
+                        }
+                    }
+                    Txt {
+                        text: root.steam-note != "" ? root.steam-note : root.steam-state == "in" ? "Get downloads wallpapers straight into Kererū, and remove deletes them again." : "Sign in once with a Steam account that owns Wallpaper Engine, and get downloads wallpapers without opening Steam. Kererū keeps its own copy of Valve's steamcmd for this, apart from your Steam app.";
+                        role: "bodyS";
+                        color: Theme.on-surface-variant;
+                        wrap: word-wrap;
+                    }
+                    Rectangle {
+                        height: 16px;
+                    }
+                    Txt {
+                        text: root.engine-note;
+                        role: "bodyS";
+                        color: Theme.on-surface-variant;
+                        wrap: char-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        padding-top: 8px;
+                        PillButton {
+                            text: "rescan";
+                            icon: "refresh";
+                            kind: "outlined";
+                            clicked => {
+                                root.rescan();
+                            }
+                        }
+                    }
+                    Txt {
+                        text: "Kererū " + root.version + ". Needs your own copy of Wallpaper Engine from Steam. Kererū draws your wallpapers with the open-source linux-wallpaperengine.";
+                        role: "bodyS";
+                        color: Theme.on-surface-variant;
+                    }
                 }
             }
         }

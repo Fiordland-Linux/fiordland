@@ -2,10 +2,12 @@ mod colors;
 mod config;
 mod daemon;
 mod engine;
+mod fit;
 mod library;
 mod outputs;
 mod picker;
 mod scale;
+mod steamcmd;
 mod sys;
 mod workshop;
 

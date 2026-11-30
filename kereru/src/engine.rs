@@ -49,6 +49,7 @@ pub struct Plan {
     pub sound: bool,
     pub volume: u32,
     pub scaling: &'static str,
+    pub letterbox: Vec<String>,
     pub fullscreen_pause: bool,
 }
 
@@ -67,6 +68,7 @@ pub fn plan(cfg: &Config, lib: &Library, monitors: &[Monitor]) -> Plan {
         sound: cfg.sound,
         volume: cfg.volume.min(100),
         scaling: cfg.scaling.as_str(),
+        letterbox: Vec::new(),
         fullscreen_pause: cfg.pause_on_fullscreen,
     }
 }
@@ -92,8 +94,17 @@ impl Plan {
             a.push(screen.into());
             a.push("--bg".into());
             a.push(dir.clone().into_os_string());
+            let mode = match self.scaling {
+                "auto" if self.letterbox.contains(screen) => "fit",
+                "auto" => "fill",
+                m => m,
+            };
             a.push("--scaling".into());
-            a.push(self.scaling.into());
+            a.push(mode.into());
+            if mode == "fit" {
+                a.push("--clamp".into());
+                a.push("border".into());
+            }
         }
         a
     }
@@ -498,6 +509,10 @@ impl Engine {
         self.started.elapsed()
     }
 
+    pub fn shows_layer(&self, pids: &[i32]) -> bool {
+        pids.contains(&self.pid) || descendants(self.pid).iter().any(|p| pids.contains(p))
+    }
+
     fn find_target(&self) -> Option<i32> {
         descendants(self.pid)
             .into_iter()
@@ -603,6 +618,7 @@ mod tests {
             video: None,
             mature: false,
             workshop: true,
+            own: false,
         };
         let lib = Library {
             items: vec![
@@ -658,6 +674,28 @@ mod tests {
                 "fill".into(),
             ]
         );
+    }
+
+    #[test]
+    fn auto_letterboxes_only_the_screens_it_was_told_to() {
+        let mut p = Plan {
+            screens: vec![("A".into(), "/w/1".into()), ("B".into(), "/w/2".into())],
+            assets: None,
+            fps: 30,
+            sound: false,
+            volume: 0,
+            scaling: "auto",
+            letterbox: vec!["B".into()],
+            fullscreen_pause: true,
+        };
+        let a = strings(&p).join(" ");
+        assert!(a.contains("--screen-root A --bg /w/1 --scaling fill --screen-root B"));
+        assert!(a.ends_with("--bg /w/2 --scaling fit --clamp border"));
+        p.scaling = "fit";
+        p.letterbox.clear();
+        assert_eq!(strings(&p).iter().filter(|x| *x == "border").count(), 2);
+        p.scaling = "stretch";
+        assert!(!strings(&p).iter().any(|x| x == "--clamp"));
     }
 
     #[test]

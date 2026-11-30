@@ -8,6 +8,7 @@ pub const MAX_MONITORS: usize = 16;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scaling {
+    Auto,
     Fill,
     Fit,
     Stretch,
@@ -17,6 +18,7 @@ pub enum Scaling {
 impl Scaling {
     pub fn parse(v: &str) -> Option<Scaling> {
         match v {
+            "auto" => Some(Scaling::Auto),
             "fill" => Some(Scaling::Fill),
             "fit" => Some(Scaling::Fit),
             "stretch" => Some(Scaling::Stretch),
@@ -27,6 +29,7 @@ impl Scaling {
 
     pub fn as_str(self) -> &'static str {
         match self {
+            Scaling::Auto => "auto",
             Scaling::Fill => "fill",
             Scaling::Fit => "fit",
             Scaling::Stretch => "stretch",
@@ -49,6 +52,7 @@ pub struct Config {
     pub scaling: Scaling,
     pub autostart: bool,
     pub lock_screen: bool,
+    pub steam_user: Option<String>,
 }
 
 impl Default for Config {
@@ -63,9 +67,10 @@ impl Default for Config {
             sound: false,
             volume: 50,
             fps: 30,
-            scaling: Scaling::Fill,
+            scaling: Scaling::Auto,
             autostart: true,
             lock_screen: true,
+            steam_user: None,
         }
     }
 }
@@ -140,9 +145,13 @@ impl Config {
                         c.fps = n.clamp(5, 240);
                     }
                 }
-                "scaling" => c.scaling = Scaling::parse(v).unwrap_or(c.scaling),
+                "fit" => c.scaling = Scaling::parse(v).unwrap_or(c.scaling),
+                "scaling" if v != "fill" => c.scaling = Scaling::parse(v).unwrap_or(c.scaling),
                 "autostart" => c.autostart = boolean(v).unwrap_or(c.autostart),
                 "lock_screen" => c.lock_screen = boolean(v).unwrap_or(c.lock_screen),
+                "steam_user" => {
+                    c.steam_user = crate::steamcmd::valid_user(v).then(|| v.to_string());
+                }
                 _ => {}
             }
         }
@@ -160,7 +169,7 @@ impl Config {
             }
         }
         out.push_str(&format!(
-            "paused = {}\npause_on_fullscreen = {}\npause_on_windows = {}\npause_on_battery = {}\nsound = {}\nvolume = {}\nfps = {}\nscaling = {}\nautostart = {}\nlock_screen = {}\n",
+            "paused = {}\npause_on_fullscreen = {}\npause_on_windows = {}\npause_on_battery = {}\nsound = {}\nvolume = {}\nfps = {}\nfit = {}\nautostart = {}\nlock_screen = {}\n",
             self.paused,
             self.pause_on_fullscreen,
             self.pause_on_windows,
@@ -172,6 +181,13 @@ impl Config {
             self.autostart,
             self.lock_screen
         ));
+        if let Some(u) = self
+            .steam_user
+            .as_deref()
+            .filter(|u| crate::steamcmd::valid_user(u))
+        {
+            out.push_str(&format!("steam_user = {u}\n"));
+        }
         out
     }
 
@@ -235,6 +251,7 @@ mod tests {
             fps: 60,
             scaling: Scaling::Fit,
             autostart: false,
+            steam_user: Some("gaben_42".into()),
             ..Config::default()
         };
         c.monitors.insert("HDMI-A-1".into(), "/home/k/wall".into());
@@ -250,8 +267,16 @@ mod tests {
         assert!(c.monitors.is_empty());
         assert_eq!(c.fps, 240);
         assert_eq!(c.volume, 100);
-        assert_eq!(c.scaling, Scaling::Fill);
+        assert_eq!(c.scaling, Scaling::Auto);
+        assert_eq!(Config::parse("scaling = fill\n").scaling, Scaling::Auto);
+        assert_eq!(Config::parse("scaling = fit\n").scaling, Scaling::Fit);
+        assert_eq!(
+            Config::parse("scaling = stretch\nfit = fill\n").scaling,
+            Scaling::Fill
+        );
         assert!(!c.sound);
+        assert_eq!(Config::parse("steam_user = a b\n").steam_user, None);
+        assert_eq!(Config::parse("steam_user = +quit\n").steam_user, None);
     }
 
     #[test]

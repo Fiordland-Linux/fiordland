@@ -116,6 +116,10 @@ fn project(dir: &Path) -> Option<serde_json::Value> {
     serde_json::from_str(&text).ok()
 }
 
+pub fn video_size(dir: &Path) -> Option<(u32, u32)> {
+    probe(dir).map(|v| (v.width, v.height))
+}
+
 fn probe(dir: &Path) -> Option<Video> {
     let p = project(dir)?;
     let kind = p.get("type")?.as_str()?;
