@@ -38,7 +38,7 @@ check() {
     fail "$name" "sha256sums is SKIP, pin the checksum of $latest"
     return
   fi
-  if ! actual=$(curl -fsSL "$src" | sha256sum | cut -d' ' -f1); then
+  if ! actual=$(curl -fsSL --connect-timeout 20 --max-time 600 "$src" | sha256sum | cut -d' ' -f1); then
     fail "$name" "could not download $src"
     return
   fi

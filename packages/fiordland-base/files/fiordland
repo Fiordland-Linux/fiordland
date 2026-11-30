@@ -5,7 +5,8 @@ usage() {
   cat <<USAGE
 usage: fiordland COMMAND [ARGS]
 
-  version             the Fiordland release and base package
+  version             the Fiordland release, base package and update channel
+  status              release, update channel and pending system updates
   news                what changed in the newest release
   tune [ARGS]         hardware profiles, sched_ext, swap file (fiordland-tune)
   report              collect system details for a bug report
@@ -23,6 +24,19 @@ USAGE
   exit "${1:-0}"
 }
 
+channel() {
+  local now rec
+  now=$(/usr/bin/fiordland-channel 2>/dev/null || echo unknown)
+  rec=$(cat /etc/fiordland/channel 2>/dev/null || true)
+  if [ -z "$rec" ]; then
+    echo "$now (not recorded)"
+  elif [ "$rec" != "$now" ]; then
+    echo "$now (recorded as $rec)"
+  else
+    echo "$now"
+  fi
+}
+
 [ $# -gt 0 ] || usage
 cmd=$1
 shift
@@ -30,6 +44,13 @@ case $cmd in
   version)
     sed -n 's/^PRETTY_NAME="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /usr/lib/os-release
     pacman -Q fiordland-base fiordland-tune 2>/dev/null || true
+    echo "channel $(channel)"
+    ;;
+  status)
+    printf 'release     %s\n' "$(sed -n 's/^PRETTY_NAME="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /usr/lib/os-release)"
+    printf 'channel     %s\n' "$(channel)"
+    pending=$(/usr/bin/fiordland-migrate --list 2>/dev/null | grep -c '^pending' || true)
+    printf 'migrations  %s pending\n' "${pending:-0}"
     ;;
   news)
     f=$(find /usr/share/fiordland/news -name '*.txt' 2>/dev/null | sort -V | tail -1)

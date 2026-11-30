@@ -66,3 +66,29 @@ grub_regen() {
   chmod --reference="$cfg" "$new"
   mv -f "$new" "$cfg"
 }
+
+apply_default_channel() {
+  local state=/etc/fiordland/channel now
+  if [ -f "$state" ]; then
+    echo "channel: keeping the $(cat "$state") channel recorded in $state"
+    return 0
+  fi
+  now=$(fiordland-channel)
+  if [ "$now" = custom ]; then
+    echo "channel: pacman.conf sets its own mirrors for the Arch repos, leaving it as it is"
+    return 0
+  fi
+  if [ "${1:-switch}" = record ] && [ "$now" != stable ]; then
+    echo "channel: the Arch repos are on $now and no channel was recorded, leaving them as they are. To move to the tested stable snapshot: fiordland-channel stable"
+    return 0
+  fi
+  if ! fiordland-channel stable >/dev/null; then
+    echo "channel: couldn't switch to stable, staying on $now"
+    return 0
+  fi
+  if [ "$now" = stable ]; then
+    echo "channel: recorded the stable channel the Arch repos were already on"
+  else
+    echo "channel: no channel was recorded and the Arch repos were on $now, switched to stable, the default. To go back: fiordland-channel rolling"
+  fi
+}

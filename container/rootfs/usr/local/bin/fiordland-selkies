@@ -1,110 +1,140 @@
 #!/bin/bash
 set -euo pipefail
-user=${CUSTOM_USER:-fiord}
-port=${SELKIES_PORT:-${CUSTOM_PORT:-8080}}
-puid=${PUID:-1000}
-pgid=${PGID:-1000}
-password=${PASSWORD:-${PASSWD:-}}
 
-if [[ -z $password && ${FIORDLAND_PROXY_AUTH:-0} != 1 ]]; then
-  echo "Set PASSWORD or set FIORDLAND_PROXY_AUTH=1 behind an authenticating proxy." >&2
-  exit 1
-fi
-
-if [[ ! -f /etc/pacman.d/gnupg/.fiordland-populated ]]; then
-  pacman-key --init >/dev/null
-  pacman-key --populate archlinux fiordland >/dev/null
-  touch /etc/pacman.d/gnupg/.fiordland-populated
-fi
-if [[ ! -s /etc/machine-id ]]; then
-  dbus-uuidgen > /etc/machine-id
-fi
-
-if mountpoint -q /config 2>/dev/null; then
-  home=/config
-else
-  home=/home/$user
-fi
-
-if ! getent group "$user" >/dev/null; then
-  groupadd -o -g "$pgid" "$user"
-elif [ "$(getent group "$user" | cut -d: -f3)" != "$pgid" ]; then
-  groupmod -o -g "$pgid" "$user"
-fi
-if ! id "$user" >/dev/null 2>&1; then
-  useradd -o -u "$puid" -g "$user" -G wheel -d "$home" -M -s /bin/bash "$user"
-else
-  [ "$(id -u "$user")" = "$puid" ] || usermod -o -u "$puid" "$user"
-  [ "$(getent passwd "$user" | cut -d: -f6)" = "$home" ] || usermod -d "$home" "$user"
-fi
-if [ ! -d "$home" ]; then
-  install -d -m 755 -o "$user" -g "$user" "$home"
-  cp -rT /etc/skel "$home" 2>/dev/null || true
-  chown -R "$user:$user" "$home"
-else
-  chown "$user:$user" "$home"
-fi
-
-auth=(SELKIES_ENABLE_BASIC_AUTH=false)
-if [ -n "$password" ]; then
-  printf '%s:%s\n' "$user" "$password" | chpasswd
-  auth=(SELKIES_ENABLE_BASIC_AUTH=true SELKIES_BASIC_AUTH_USER="$user" SELKIES_BASIC_AUTH_PASSWORD="$password")
-else
-  passwd -l "$user" >/dev/null
-  echo "fiordland-selkies: no PASSWORD set, serving the desktop without a login" >&2
-fi
-
-for dev in /dev/dri/* /dev/nvidia*; do
-  [ -c "$dev" ] || continue
-  gid=$(stat -c %g "$dev")
-  case "$gid" in 0|65534) continue ;; esac
-  grp=$(getent group "$gid" | cut -d: -f1) || grp=
-  if [ -z "$grp" ]; then
-    grp=gpu$gid
-    groupadd -g "$gid" "$grp"
+require_auth() {
+  if [[ -z $password && ${FIORDLAND_PROXY_AUTH:-0} != 1 ]]; then
+    echo "Set PASSWORD or set FIORDLAND_PROXY_AUTH=1 behind an authenticating proxy." >&2
+    return 1
   fi
-  usermod -aG "$grp" "$user"
-done
+  if [[ -n $password && $password == *$'\n'* ]]; then
+    echo "PASSWORD must be a single line." >&2
+    return 1
+  fi
+}
 
-tls=()
-case "${SELKIES_ENABLE_HTTPS:-}" in
-  1|true|TRUE|True|yes)
-    if [ -z "${SELKIES_HTTPS_CERT:-}" ]; then
-      dir=/etc/fiordland/tls
-      if [ ! -s "$dir/cert.pem" ]; then
-        install -d -m 755 "$dir"
-        openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -subj "/CN=fiordland" \
-          -keyout "$dir/key.pem" -out "$dir/cert.pem" >/dev/null 2>&1
-      fi
-      chown "root:$user" "$dir/key.pem"
-      chmod 640 "$dir/key.pem"
-      chmod 644 "$dir/cert.pem"
-      tls=(SELKIES_HTTPS_CERT="$dir/cert.pem" SELKIES_HTTPS_KEY="$dir/key.pem")
+gpu_groups() {
+  local dev gid grp
+  for dev in "$@"; do
+    [ -c "$dev" ] || continue
+    gid=$(stat -c %g "$dev")
+    case "$gid" in 0|65534) continue ;; esac
+    if ! grp=$(getent group "$gid" | cut -d: -f1) || [ -z "$grp" ]; then
+      grp=gpu$gid
+      groupadd -g "$gid" "$grp"
     fi
-    ;;
-esac
+    usermod -aG "$grp" "$user"
+  done
+}
 
-uid=$(id -u "$user")
-install -d -m 1777 /tmp/.X11-unix /tmp/.ICE-unix
-install -d -m 700 -o "$user" -g "$user" "/run/user/$uid"
-if [ ! -S /run/dbus/system_bus_socket ]; then
-  install -d -m755 /run/dbus
-  dbus-daemon --system --fork --nopidfile
-fi
+tls_files() {
+  local dir=${FIORDLAND_TLS_DIR:-/etc/fiordland/tls}
+  local mark=$dir/.key-private
+  if [ -s "$dir/cert.pem" ] && [ ! -e "$mark" ]; then
+    rm -f "$dir/cert.pem" "$dir/key.pem"
+  fi
+  if [ ! -s "$dir/cert.pem" ] || [ ! -s "$dir/key.pem" ]; then
+    install -d -m 755 "$dir"
+    (
+      umask 077
+      openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -subj "/CN=fiordland" \
+        -keyout "$dir/key.pem" -out "$dir/cert.pem" >/dev/null 2>&1
+    )
+    : > "$mark"
+  fi
+  chown "root:$user" "$dir/key.pem"
+  chmod 640 "$dir/key.pem"
+  chmod 644 "$dir/cert.pem"
+  tls=(SELKIES_HTTPS_CERT="$dir/cert.pem" SELKIES_HTTPS_KEY="$dir/key.pem")
+}
 
-session_lang=${LANG:-en_US.UTF-8}
-session_title=${SELKIES_UI_TITLE:-${TITLE:-Fiordland}}
-while IFS= read -r name; do
-  case "$name" in
-    SELKIES_BASIC_AUTH_*|SELKIES_ENABLE_BASIC_AUTH|SELKIES_PORT) export -n "${name?}" ;;
-    SELKIES_*|NVIDIA_*|CUDA_*|LIBVA_*|__GLX_*|__EGL_*|DRINODE|DRI_NODE|TZ|SUBFOLDER) ;;
-    *) export -n "${name?}" ;;
+main() {
+  user=${CUSTOM_USER:-fiord}
+  port=${SELKIES_PORT:-${CUSTOM_PORT:-8080}}
+  puid=${PUID:-1000}
+  pgid=${PGID:-1000}
+  password=${PASSWORD:-${PASSWD:-}}
+  require_auth || exit 1
+
+  if [[ ! -f /etc/pacman.d/gnupg/.fiordland-populated ]]; then
+    pacman-key --init >/dev/null
+    pacman-key --populate archlinux fiordland >/dev/null
+    touch /etc/pacman.d/gnupg/.fiordland-populated
+  fi
+  if [[ ! -s /etc/machine-id ]]; then
+    dbus-uuidgen > /etc/machine-id
+  fi
+
+  if mountpoint -q /config 2>/dev/null; then
+    home=/config
+  else
+    home=/home/$user
+  fi
+
+  if ! getent group "$user" >/dev/null; then
+    groupadd -o -g "$pgid" "$user"
+  elif [ "$(getent group "$user" | cut -d: -f3)" != "$pgid" ]; then
+    groupmod -o -g "$pgid" "$user"
+  fi
+  if ! id "$user" >/dev/null 2>&1; then
+    useradd -o -u "$puid" -g "$user" -G wheel -d "$home" -M -s /bin/bash "$user"
+  else
+    [ "$(id -u "$user")" = "$puid" ] || usermod -o -u "$puid" "$user"
+    [ "$(getent passwd "$user" | cut -d: -f6)" = "$home" ] || usermod -d "$home" "$user"
+  fi
+  if [ ! -d "$home" ]; then
+    install -d -m 755 -o "$user" -g "$user" "$home"
+    cp -rT /etc/skel "$home" 2>/dev/null || true
+    chown -R "$user:$user" "$home"
+  else
+    chown "$user:$user" "$home"
+  fi
+
+  auth=(SELKIES_ENABLE_BASIC_AUTH=false)
+  if [ -n "$password" ]; then
+    printf '%s:%s\n' "$user" "$password" | chpasswd
+    auth=(SELKIES_ENABLE_BASIC_AUTH=true SELKIES_BASIC_AUTH_USER="$user" SELKIES_BASIC_AUTH_PASSWORD="$password")
+  else
+    passwd -l "$user" >/dev/null
+    echo "fiordland-selkies: FIORDLAND_PROXY_AUTH=1, the desktop has no login of its own; only expose it behind an authenticating proxy" >&2
+  fi
+
+  gpu_groups /dev/dri/* /dev/nvidia*
+
+  tls=()
+  case "${SELKIES_ENABLE_HTTPS:-}" in
+    1|true|TRUE|True|yes)
+      if [ -z "${SELKIES_HTTPS_CERT:-}" ]; then
+        tls_files
+      fi
+      ;;
   esac
-done < <(compgen -e)
-export HOME="$home" USER="$user" LOGNAME="$user" SHELL=/bin/bash
-export PATH=/usr/local/bin:/usr/bin LANG="$session_lang" XDG_RUNTIME_DIR="/run/user/$uid"
-export SELKIES_UI_TITLE="$session_title" "${auth[@]}"
-if (( ${#tls[@]} )); then export "${tls[@]}"; fi
 
-exec runuser --preserve-environment -u "$user" -- \
-  selkies session --session=fiordland --public --port="$port" "$@"
+  uid=$(id -u "$user")
+  install -d -m 1777 /tmp/.X11-unix /tmp/.ICE-unix
+  install -d -m 700 -o "$user" -g "$user" "/run/user/$uid"
+  if [ ! -S /run/dbus/system_bus_socket ]; then
+    install -d -m755 /run/dbus
+    dbus-daemon --system --fork --nopidfile
+  fi
+
+  session_lang=${LANG:-en_US.UTF-8}
+  session_title=${SELKIES_UI_TITLE:-${TITLE:-Fiordland}}
+  while IFS= read -r name; do
+    case "$name" in
+      SELKIES_BASIC_AUTH_*|SELKIES_ENABLE_BASIC_AUTH|SELKIES_PORT) export -n "${name?}" ;;
+      SELKIES_*|NVIDIA_*|CUDA_*|LIBVA_*|__GLX_*|__EGL_*|DRINODE|DRI_NODE|TZ|SUBFOLDER) ;;
+      *) export -n "${name?}" ;;
+    esac
+  done < <(compgen -e)
+  export HOME="$home" USER="$user" LOGNAME="$user" SHELL=/bin/bash
+  export PATH=/usr/local/bin:/usr/bin LANG="$session_lang" XDG_RUNTIME_DIR="/run/user/$uid"
+  export SELKIES_UI_TITLE="$session_title" "${auth[@]}"
+  if (( ${#tls[@]} )); then export "${tls[@]}"; fi
+
+  exec runuser --preserve-environment -u "$user" -- \
+    selkies session --session=fiordland --public --port="$port" "$@"
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  main "$@"
+fi

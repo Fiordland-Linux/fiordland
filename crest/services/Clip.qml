@@ -22,6 +22,8 @@ Singleton {
     ] : []
     property var favourites: []
     property int thumbsVersion: 0
+    property int generation: 0
+    property int writes: 0
     property bool favLoaded: false
 
     function isFavourite(text: string): bool {
@@ -35,10 +37,14 @@ Singleton {
     function refresh(): void {
         if (!available || Config.demo)
             return;
-        if (lister.running)
+        if (root.writes > 0)
+            return;
+        if (lister.running) {
             lister.refreshAgain = true;
-        else
+        } else {
+            lister.gen = root.generation;
             lister.running = true;
+        }
     }
 
     function parseList(text: string): void {
@@ -69,7 +75,9 @@ Singleton {
 
     function buildThumbs(ids: var): void {
         if (root.runtimeDir) {
-            thumbs.command = ["sh", "-c", 'd=$1; shift; mkdir -p -m 700 "$d" || exit 1; for id; do [ -s "$d/$id" ] || cliphist decode "$id" > "$d/$id" 2>/dev/null; done; for f in "$d"/*; do case " $* " in *" ${f##*/} "*) ;; *) rm -f "$f" ;; esac; done', "sh", root.runtimeDir].concat(ids);
+            const purge = thumbs.purge ? "1" : "0";
+            thumbs.purge = false;
+            thumbs.command = ["sh", "-c", 'd=$1; p=$2; shift 2; mkdir -p -m 700 "$d" || exit 1; [ "$p" = 1 ] && find "$d" -mindepth 1 -delete; for id; do [ -s "$d/$id" ] || { cliphist decode "$id" > "$d/$id.part" 2>/dev/null && mv -f "$d/$id.part" "$d/$id"; }; rm -f "$d/$id.part"; done; for f in "$d"/*; do case " $* " in *" ${f##*/} "*) ;; *) rm -f "$f" ;; esac; done', "sh", root.runtimeDir, purge].concat(ids);
             thumbs.running = true;
         }
     }
@@ -89,6 +97,10 @@ Singleton {
         if (Config.demo || !entry || !/^\d+$/.test(entry.id))
             return;
         root.entries = root.entries.filter(e => e.id !== entry.id);
+        if (root.runtimeDir) {
+            thumbs.ids = thumbs.ids.filter(id => id !== entry.id);
+            thumbs.refresh();
+        }
         runner.exec(["sh", "-c", 'printf "%s\\t\\n" "$1" | cliphist delete', "sh", entry.id]);
     }
 
@@ -96,7 +108,12 @@ Singleton {
         if (Config.demo)
             return;
         root.entries = [];
-        runner.exec(["cliphist", "wipe"]);
+        if (root.runtimeDir) {
+            thumbs.ids = [];
+            thumbs.purge = true;
+            thumbs.refresh();
+        }
+        runner.exec(["sh", "-c", "cliphist wipe"]);
     }
 
     function toggleFavourite(entry: var): void {
@@ -175,6 +192,7 @@ Singleton {
         id: lister
 
         property bool refreshAgain: false
+        property int gen: 0
         onExited: {
             if (refreshAgain) {
                 refreshAgain = false;
@@ -184,7 +202,10 @@ Singleton {
 
         command: ["cliphist", "list"]
         stdout: StdioCollector {
-            onStreamFinished: root.parseList(text)
+            onStreamFinished: {
+                if (lister.gen === root.generation)
+                    root.parseList(text);
+            }
         }
     }
 
@@ -192,6 +213,7 @@ Singleton {
         id: thumbs
         property var ids: []
         property bool pending: false
+        property bool purge: false
         function refresh(): void {
             if (running) {
                 pending = true;
@@ -214,6 +236,8 @@ Singleton {
         property var queue: []
 
         function exec(cmd: var): void {
+            root.writes++;
+            root.generation++;
             if (running) {
                 queue = queue.concat([cmd]);
                 return;
@@ -223,6 +247,8 @@ Singleton {
         }
 
         onExited: {
+            root.writes = Math.max(0, root.writes - 1);
+            root.generation++;
             if (queue.length > 0) {
                 const next = queue[0];
                 queue = queue.slice(1);

@@ -1,6 +1,6 @@
 pkgname=fiordland-dashboard
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Fiordland page for the Cockpit web dashboard: updates, snapshots and reinstall"
 arch=('any')
 url='https://fiordlandlinux.org'

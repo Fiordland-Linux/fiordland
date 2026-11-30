@@ -39,6 +39,7 @@
     <h2>Reinstall</h2>
     <p class="muted">Downloads the newest Fiordland Server installer and boots into it, no USB stick or monitor needed. After the reboot, open <code>http://fiordland-install.local</code> from this browser. Nothing is erased until you confirm there.</p>
     <p id="rstate" class="muted"></p>
+    <p id="rclaim" class="muted" hidden>Claim code for the installer, keep it private until it asks: <code id="rcode"></code></p>
     <div class="row"><button id="rcancel" class="btn ghost" hidden>Cancel reinstall</button><button id="rprep" class="btn warn">Prepare reinstall</button><button id="rboot" class="btn warn" data-reboot hidden>Reboot into the installer</button></div>
     <pre id="rlog" hidden></pre>
   </section>

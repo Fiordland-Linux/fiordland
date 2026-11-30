@@ -10,6 +10,21 @@ fetch("/iso/latest.json", { cache: "no-cache" }).then(r => (r.ok ? r.json() : nu
   if ($("dl-meta")) $("dl-meta").textContent = `x86_64 \u00b7 ${(d.size / 1e9).toFixed(1)} GB \u00b7 ${ver}`;
   if ($("dl-ver")) $("dl-ver").textContent = ver;
 }).catch(() => {});
+const msize = $("mirror-size");
+if (msize) {
+  fetch("/mirrors/manifest.txt", { cache: "no-store" }).then(r => (r.ok ? r.text() : "")).then(text => {
+    let files = 0, repo = 0, iso = 0;
+    for (const line of text.split("\n")) {
+      const m = line.match(/^[0-9a-f]{64} (\d+) (\S+)$/);
+      if (!m) continue;
+      files += 1;
+      if (m[2].startsWith("iso/")) iso += Number(m[1]); else repo += Number(m[1]);
+    }
+    if (!files) return;
+    const gb = n => (n / 1e9).toFixed(1);
+    msize.textContent = `Right now the manifest lists ${files} files, ${gb(repo + iso)} GB in total: ${gb(repo)} GB of packages and ${gb(iso)} GB of ISOs.`;
+  }).catch(() => {});
+}
 const mlist = $("mirror-list");
 if (mlist) {
   const CONT = {
