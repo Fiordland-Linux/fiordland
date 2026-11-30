@@ -1,0 +1,21 @@
+pkgname=fiordland-march
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Uses x86-64-v3 and v4 rebuilds of Arch libraries only when they match the installed version and the CPU"
+arch=('any')
+url='https://fiordlandlinux.org/docs/optimized-libraries/'
+license=('MIT')
+depends=('bash' 'glibc' 'pacman')
+install=fiordland-march.install
+
+package() {
+  install -Dm755 "$startdir/fiordland-march" "$pkgdir/usr/bin/fiordland-march"
+  install -Dm644 "$startdir/fiordland-march-pre.hook" "$pkgdir/usr/share/libalpm/hooks/10-fiordland-march-pre.hook"
+  install -Dm644 "$startdir/fiordland-march.hook" "$pkgdir/usr/share/libalpm/hooks/10-fiordland-march.hook"
+  install -Dm644 "$startdir/fiordland-march-guard.service" "$pkgdir/usr/lib/systemd/system/fiordland-march-guard.service"
+  install -d "$pkgdir/usr/lib/systemd/system/sysinit.target.wants"
+  ln -s ../fiordland-march-guard.service "$pkgdir/usr/lib/systemd/system/sysinit.target.wants/fiordland-march-guard.service"
+  install -Dm644 "$startdir/ld.so.conf" "$pkgdir/etc/ld.so.conf.d/fiordland-march.conf"
+  install -Dm644 "$startdir/pacman.conf" "$pkgdir/usr/share/doc/fiordland-march/pacman.conf"
+  install -d "$pkgdir/usr/lib/fiordland-march/active"
+}

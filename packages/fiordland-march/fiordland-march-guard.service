@@ -1,0 +1,13 @@
+[Unit]
+Description=Check optimized libraries against this CPU
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target
+ConditionPathExists=/usr/lib/fiordland-march/active
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/fiordland-march boot
+
+[Install]
+WantedBy=sysinit.target

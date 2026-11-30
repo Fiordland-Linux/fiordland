@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Deactivating optimized libraries of changing packages...
+When = PreTransaction
+Exec = /usr/bin/fiordland-march pre
+NeedsTargets

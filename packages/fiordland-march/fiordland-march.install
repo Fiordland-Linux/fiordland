@@ -1,0 +1,4 @@
+pre_remove() {
+  rm -rf /usr/lib/fiordland-march/active/glibc-hwcaps
+  rm -f /etc/mkinitcpio.conf.d/fiordland-march.conf
+}

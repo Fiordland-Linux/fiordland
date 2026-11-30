@@ -1,0 +1,306 @@
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s nullglob
+
+root=${FIORDLAND_MARCH_ROOT:-}
+ldso=${FIORDLAND_MARCH_LDSO:-/usr/lib/ld-linux-x86-64.so.2}
+ldconfig=${FIORDLAND_MARCH_LDCONFIG:-ldconfig}
+base=$root/usr/lib/fiordland-march
+active=$base/active/glibc-hwcaps
+setting_file=$root/etc/fiordland/march
+notice_file=$root/var/lib/fiordland/march-notice
+initcpio=$root/etc/mkinitcpio.conf.d/fiordland-march.conf
+localdb=$root/var/lib/pacman/local
+quiet=0
+changed=0
+
+usage() {
+  cat <<USAGE
+usage: fiordland-march COMMAND
+
+  status     CPU level, setting, active and inactive optimized libraries
+  level      the highest x86-64 level this CPU supports (v1 to v4)
+  on         use optimized libraries again and install the set for this CPU
+  off        stop using optimized libraries (the generic Arch ones are used)
+  sync       activate the libraries that exactly match the installed packages
+  boot       sync and check the CPU level, run at boot
+  pre        deactivate libraries of packages about to change (pacman hook)
+
+Optimized libraries are rebuilds of Arch packages with -march=x86-64-v3 or
+x86-64-v4. One is used only when its build is of exactly the installed Arch
+version and the CPU supports its level. Otherwise the generic library is used.
+USAGE
+  exit "${1:-0}"
+}
+
+say() { [ "$quiet" = 1 ] || echo "$@"; }
+warn() { echo "fiordland-march: $*" >&2; }
+
+cpu_level() {
+  local out n=1 l
+  out=$("$ldso" --help 2>/dev/null) || { echo 1; return; }
+  for l in 2 3 4; do
+    grep -q "x86-64-v$l (supported" <<< "$out" && n=$l
+  done
+  echo "$n"
+}
+
+setting() {
+  local s=auto
+  [ -r "$setting_file" ] && read -r s < "$setting_file" || true
+  case $s in auto|off|v1|v2|v3|v4) echo "$s" ;; *) echo auto ;; esac
+}
+
+allowed_level() {
+  local s cpu
+  s=$(setting)
+  cpu=$(cpu_level)
+  case $s in
+    off) echo 0 ;;
+    auto) echo "$cpu" ;;
+    v*) local n=${s#v}; [ "$n" -lt "$cpu" ] && echo "$n" || echo "$cpu" ;;
+  esac
+}
+
+installed_version() {
+  local d name ver
+  for d in "$localdb/$1"-*/; do
+    [ -r "$d/desc" ] || continue
+    name=$(sed -n '/^%NAME%$/{n;p;q}' "$d/desc")
+    [ "$name" = "$1" ] || continue
+    ver=$(sed -n '/^%VERSION%$/{n;p;q}' "$d/desc")
+    [ -n "$ver" ] && { echo "$ver"; return 0; }
+  done
+  return 1
+}
+
+loads() {
+  local out
+  out=$("$ldso" --list "$1" 2>&1) || return 1
+  ! grep -q 'not found' <<< "$out"
+}
+
+declare -A want=()
+declare -A why=()
+
+plan() {
+  local allowed dir hwcap lvl pdir name ver vdir f so key
+  allowed=$(allowed_level)
+  for dir in "$base"/x86-64-v*/; do
+    hwcap=${dir%/}
+    hwcap=${hwcap##*/}
+    lvl=${hwcap#x86-64-v}
+    [[ $lvl =~ ^[0-9]$ ]] || continue
+    for pdir in "$dir"*/; do
+      name=${pdir%/}
+      name=${name##*/}
+      if [ "$lvl" -gt "$allowed" ]; then
+        why[$hwcap/$name]="not used: this CPU or the setting allows up to v$allowed"
+        continue
+      fi
+      if ! ver=$(installed_version "$name"); then
+        why[$hwcap/$name]="not used: $name is not installed"
+        continue
+      fi
+      vdir=$pdir$ver
+      if [ ! -d "$vdir" ]; then
+        why[$hwcap/$name]="not used: built for $(cd "$pdir" && printf '%s ' */ | tr -d /)but $ver is installed"
+        continue
+      fi
+      for f in "$vdir"/*; do
+        [ -f "$f" ] || continue
+        so=${f##*/}
+        key=$hwcap/$so
+        if [ ! -e "$root/usr/lib/$so" ]; then
+          why[$hwcap/$name]="not used: $so is not in /usr/lib"
+          continue
+        fi
+        if ! loads "$f"; then
+          why[$hwcap/$name]="not used: $so does not load on this system"
+          continue
+        fi
+        [ -n "${want[$key]:-}" ] && { warn "$key is shipped twice, keeping ${want[$key]}"; continue; }
+        want[$key]=${f#"$root"}
+      done
+    done
+  done
+}
+
+write_initcpio() {
+  local links=() l
+  for l in "$active"/*/*; do
+    [ -L "$l" ] && links+=("/usr/lib/${l##*/}")
+  done
+  if [ ${#links[@]} -eq 0 ]; then
+    [ -e "$initcpio" ] && rm -f "$initcpio"
+    return 0
+  fi
+  [ -d "${initcpio%/*}" ] || return 0
+  mapfile -t links < <(printf '%s\n' "${links[@]}" | sort -u)
+  local tmp=$initcpio.tmp
+  {
+    echo "FILES+=("
+    printf '  %s\n' "${links[@]}"
+    echo ")"
+  } > "$tmp"
+  if cmp -s "$tmp" "$initcpio"; then rm -f "$tmp"; else mv "$tmp" "$initcpio"; fi
+}
+
+finish() {
+  if [ "$changed" = 1 ]; then
+    if [ -n "$root" ]; then "$ldconfig" -r "$root"; else "$ldconfig"; fi
+  fi
+  write_initcpio
+}
+
+remove_link() {
+  rm -f "$1"
+  changed=1
+}
+
+sync_links() {
+  plan
+  local l key cur
+  for l in "$active"/*/*; do
+    [ -L "$l" ] || continue
+    key=${l#"$active/"}
+    cur=$(readlink "$l")
+    if [ "${want[$key]:-}" != "$cur" ] || [ ! -e "$root$cur" ]; then
+      remove_link "$l"
+      say "deactivated $key"
+    fi
+  done
+  for key in "${!want[@]}"; do
+    l=$active/$key
+    [ -L "$l" ] && [ "$(readlink "$l")" = "${want[$key]}" ] && continue
+    mkdir -p "${l%/*}"
+    ln -sfn "${want[$key]}" "$l"
+    changed=1
+    say "activated $key"
+  done
+  finish
+}
+
+pre() {
+  local t l target all=0
+  local -a targets=()
+  while IFS= read -r t; do
+    [ -n "$t" ] && targets+=("$t")
+  done
+  for t in "${targets[@]}"; do [ "$t" = fiordland-march ] && all=1; done
+  for l in "$active"/*/*; do
+    [ -L "$l" ] || continue
+    target=$(readlink "$l")
+    target=${target#/usr/lib/fiordland-march/}
+    if [ "$all" = 1 ]; then remove_link "$l"; continue; fi
+    for t in "${targets[@]}"; do
+      if [[ $target == */"$t"/* ]] || { [[ $t =~ ^(.+)-(x86-64-v[0-9])$ ]] && [[ $target == "${BASH_REMATCH[2]}/${BASH_REMATCH[1]}/"* ]]; }; then
+        remove_link "$l"
+        break
+      fi
+    done
+  done
+  finish
+}
+
+notice() {
+  warn "$*"
+  mkdir -p "${notice_file%/*}"
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$notice_file"
+}
+
+boot() {
+  local s cpu n installed=()
+  s=$(setting)
+  cpu=$(cpu_level)
+  if [[ $s == v[1-4] ]]; then
+    n=${s#v}
+    if [ "$n" -gt "$cpu" ]; then
+      notice "this system was set up for x86-64-v$n but this CPU only supports v$cpu; the generic libraries are used where needed. Run 'fiordland-march status' for details."
+      mkdir -p "${setting_file%/*}"
+      echo "v$cpu" > "$setting_file"
+    fi
+  fi
+  local dir lvl
+  for dir in "$base"/x86-64-v*/; do
+    lvl=${dir%/}
+    lvl=${lvl##*-v}
+    [[ $lvl =~ ^[0-9]$ ]] && [ "$lvl" -gt "$cpu" ] && installed+=("v$lvl")
+  done
+  [ ${#installed[@]} -gt 0 ] && warn "optimized libraries for ${installed[*]} are installed but this CPU cannot use them; they stay inactive (pacman -Rs fiordland-march-v4 removes them)"
+  quiet=1
+  sync_links
+}
+
+status() {
+  local cpu s l key
+  cpu=$(cpu_level)
+  s=$(setting)
+  echo "CPU level: x86-64-v$cpu"
+  echo "setting:   $s"
+  plan
+  echo "active:"
+  local any=0
+  for l in "$active"/*/*; do
+    [ -L "$l" ] || continue
+    any=1
+    echo "  ${l#"$active/"} -> $(readlink "$l" | sed 's|^/usr/lib/fiordland-march/||')"
+  done
+  [ "$any" = 1 ] || echo "  none"
+  if [ ${#why[@]} -gt 0 ]; then
+    echo "inactive:"
+    for key in $(printf '%s\n' "${!why[@]}" | sort); do
+      echo "  $key: ${why[$key]}"
+    done
+  fi
+  [ -s "$notice_file" ] && { echo "notices:"; tail -n 5 "$notice_file" | sed 's/^/  /'; }
+  if [[ $s == v[1-4] ]] && [ "${s#v}" -lt "$cpu" ] && [ "$cpu" -ge 3 ]; then
+    echo "this CPU supports v$cpu, run 'sudo fiordland-march on' to use it"
+  fi
+  return 0
+}
+
+need_root() {
+  [ -n "$root" ] || [ "$(id -u)" = 0 ] || { warn "run this as root"; exit 1; }
+}
+
+on() {
+  need_root
+  local cpu pkgs=()
+  cpu=$(cpu_level)
+  [ "$cpu" -ge 3 ] || { warn "this CPU is x86-64-v$cpu, optimized libraries need v3 or newer"; exit 1; }
+  mkdir -p "${setting_file%/*}"
+  echo "v$cpu" > "$setting_file"
+  sync_links
+  pkgs=(fiordland-march-v3)
+  [ "$cpu" -ge 4 ] && pkgs+=(fiordland-march-v4)
+  if pacman-conf --repo-list 2>/dev/null | grep -qx fiordland-march; then
+    pacman -S --needed "${pkgs[@]}"
+  else
+    echo "add the [fiordland-march] repository to /etc/pacman.conf, see /usr/share/doc/fiordland-march/pacman.conf, then run: pacman -Sy ${pkgs[*]}"
+  fi
+}
+
+off() {
+  need_root
+  mkdir -p "${setting_file%/*}"
+  echo off > "$setting_file"
+  sync_links
+  echo "the generic libraries are used now. To also remove the optimized packages: pacman -Rs fiordland-march-v4 fiordland-march-v3"
+}
+
+[ $# -gt 0 ] || usage 2
+cmd=$1
+shift
+[ "${1:-}" = --quiet ] && quiet=1
+case $cmd in
+  status) status ;;
+  level) echo "v$(cpu_level)" ;;
+  sync) need_root; sync_links ;;
+  pre) need_root; quiet=1; pre ;;
+  boot) need_root; boot ;;
+  on) on ;;
+  off) off ;;
+  -h|--help|help) usage ;;
+  *) usage 2 ;;
+esac
