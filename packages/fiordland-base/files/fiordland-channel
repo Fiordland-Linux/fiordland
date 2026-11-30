@@ -14,7 +14,7 @@ stable   Arch core, extra and multilib packages pinned to one Arch Linux
          schedule, and security fixes wait for the next move.
 rolling  Arch packages the day Arch releases them.
 
-Desktop installs start on rolling. Fiordland Server starts on stable.
+Desktop installs start on rolling.
 Only core, extra and multilib are pinned.
 
 Without an argument, prints the current channel: stable, rolling, or custom

@@ -12,3 +12,4 @@ Fiordland 1
 - Optional: encrypted DNS with `sudo fiordland dns tls` and a Btrfs swap file with `sudo fiordland-tune swapfile 8`.
 - Updated install image 2026.11.26-3: the installer asks you to join Wi-Fi before it starts, retries slow downloads, and the crest lock screen accepts your password every time.
 - Correction, 2026-11-29: `fiordland-tune` treats two or fewer CPU threads as low-end, not only exactly two.
+- Update, 2026-11-30: Fiordland Server is discontinued. Installed servers keep working, but fiordland-server, rawaru-server and fiordland-dashboard get no further updates. The Arch packages underneath keep updating as usual. The network reinstall is gone too, so if you already prepared one, run `sudo fiordland reinstall cancel`.

@@ -60,7 +60,7 @@ When a system update changes the Fiordland release number, tawaki prints it, for
 
 ### Update channel
 
-Arch packages arrive through one of two channels. `rolling` gets packages as soon as Arch publishes them. `stable` pins the Arch core, extra and multilib repos to one date in the Arch Linux Archive, and that date is moved forward by hand. There is no fixed schedule, and security fixes wait for the next move. Fiordland, CachyOS, AUR and Flathub packages are not pinned. Desktop installs start on rolling, and Fiordland Server starts on stable.
+Arch packages arrive through one of two channels. `rolling` gets packages as soon as Arch publishes them. `stable` pins the Arch core, extra and multilib repos to one date in the Arch Linux Archive, and that date is moved forward by hand. There is no fixed schedule, and security fixes wait for the next move. Fiordland, CachyOS, AUR and Flathub packages are not pinned. Desktop installs start on rolling.
 
 ```
 fiordland-channel

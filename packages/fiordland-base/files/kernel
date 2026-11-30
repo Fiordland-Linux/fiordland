@@ -88,8 +88,6 @@ case ${1:-} in
     needs_root "$@"
     if [ -e /boot/vmlinuz-linux-cachyos ]; then
       set_first /boot/vmlinuz-linux-cachyos
-    elif [ -e /boot/vmlinuz-linux-lts ] && pacman -Q fiordland-server >/dev/null 2>&1; then
-      set_first /boot/vmlinuz-linux-lts
     else
       set_first ""
     fi

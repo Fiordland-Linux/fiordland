@@ -13,7 +13,7 @@ FP = "11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200"
 
 SITE_LINKS = {
     "SECURITY.md": "/security/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
-    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "crest/README.md": "/docs/crest/", "live-wallpapers.md": "/docs/live-wallpapers/", "server.md": "/docs/server/",
+    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "crest/README.md": "/docs/crest/", "live-wallpapers.md": "/docs/live-wallpapers/",
 }
 
 
@@ -322,9 +322,8 @@ DOC_META = {
     "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from CachyOS and Arch, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
     "crest": ("The crest shell", "The crest Hyprland shell: what is in it, how its colors and low end mode work, how to run it, its keyboard shortcuts and its IPC commands."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
-    "server": ("Fiordland Server", "Install Fiordland Server on a home server without a monitor, set up updates and manage it from the browser dashboard."),
 }
-DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "crest": "crest/README.md", "live-wallpapers": "docs/live-wallpapers.md", "server": "docs/server.md"}
+DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "crest": "crest/README.md", "live-wallpapers": "docs/live-wallpapers.md"}
 
 
 def first_steps():
@@ -376,7 +375,7 @@ def updates():
 <p>Run it every week or two. It counts what is waiting in each source, asks before it starts, then updates the system with <code>pacman -Syu</code>, then AUR packages, then Flatpaks. To look without installing anything, run <code>tawaki check</code>.</p>
 <p>The Kuaka update app does the same with a window. It groups updates, marks the ones that need a restart, shows release notes and Arch news, and has a history tab with an Undo button for every snapshot taken before a change. With <code>kuaka --tray</code> it checks in the background every 6 hours by default and notifies only about new updates, at most once every 20 hours.</p>
 <h2>Channels</h2>
-<p>Arch packages arrive through one of two channels. <b>Rolling</b> gets packages as soon as Arch publishes them. <b>Stable</b> pins the Arch repos to one date in the Arch Linux Archive, and that date is moved forward by hand. There is no fixed schedule, and security fixes wait for the next move. Desktop installs start on rolling, and Fiordland Server starts on stable. Only the Arch core, extra and multilib repos are pinned. Fiordland, CachyOS, AUR and Flathub packages are not.</p>
+<p>Arch packages arrive through one of two channels. <b>Rolling</b> gets packages as soon as Arch publishes them. <b>Stable</b> pins the Arch repos to one date in the Arch Linux Archive, and that date is moved forward by hand. There is no fixed schedule, and security fixes wait for the next move. Desktop installs start on rolling. Only the Arch core, extra and multilib repos are pinned. Fiordland, CachyOS, AUR and Flathub packages are not.</p>
 {term("fiordland-channel\nfiordland-channel rolling\nfiordland-channel stable")}
 <p>Without an argument it prints the current channel. With one it switches, then run <code>tawaki update</code> to sync.</p>
 <h2>New releases</h2>

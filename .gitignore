@@ -25,4 +25,3 @@ packages/aur/*/*.log
 *.sig
 packages/*/*.tar.gz
 work-profile/
-vm-server/

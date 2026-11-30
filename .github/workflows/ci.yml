@@ -20,8 +20,6 @@ jobs:
       - run: tools/lint.sh
       - run: bash ops/mirrors/test_sync.sh
       - run: bash container/test_selkies.sh
-      - run: bash tools/test_reinstall.sh
-      - run: node tools/test_dashboard.js
       - run: bash tools/test_release_check.sh
       - run: bash tools/test_migrations.sh
       - run: bash tools/test_oomd.sh
