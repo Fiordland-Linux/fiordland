@@ -76,6 +76,10 @@ fi
 tail -1 "$work/resolve.err" 2>/dev/null || true
 
 id=$(date -u +%Y%m%d-%H%M%S)
+while [ -e "$releases/$id" ]; do
+	sleep 1
+	id=$(date -u +%Y%m%d-%H%M%S)
+done
 out=$releases/$id
 prev=()
 deployed=""

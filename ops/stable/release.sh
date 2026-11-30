@@ -47,6 +47,10 @@ ctl resolve >"$releases/.resolve.txt"
 awk -F'\t' '$4 != "requested"' "$releases/.resolve.txt" | cut -c1-160
 
 id=$(date -u +%Y%m%d-%H%M%S)
+while [ -e "$releases/$id" ]; do
+	sleep 1
+	id=$(date -u +%Y%m%d-%H%M%S)
+done
 out="$releases/$id"
 prev=()
 if [ -e "$releases/deployed" ]; then prev=(--prev "$releases/deployed"); fi
