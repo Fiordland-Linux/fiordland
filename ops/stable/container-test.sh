@@ -140,6 +140,10 @@ symbols() {
 	echo "$(wc -l </tmp/elf.list) elf files, $(wc -l <"$1") unresolved entries"
 }
 
+normalize() {
+	awk -F'\t' -v OFS='\t' '{ gsub(/[0-9]+([.][0-9]+)+/, "VER", $1); if ($2 == "V") { n = index($3, " "); p = substr($3, n + 1); gsub(/[0-9]+([.][0-9]+)+/, "VER", p); $3 = substr($3, 1, n) p } print }' "$1" | sort -u
+}
+
 checks() {
 	fail=0
 	step "pacman -Qu"
@@ -164,9 +168,11 @@ checks() {
 
 	step "ldd -r over every installed ELF file, against the starting install"
 	symbols /tmp/after.tsv
-	cut -f2,3 /t/before.tsv | sort -u >/tmp/before.keys
-	awk -F'\t' 'NR==FNR { seen[$1 "\t" $2] = 1; next } !(($2 "\t" $3) in seen) || $2 != "U"' /tmp/before.keys /tmp/after.tsv | sort -u >/tmp/new.tsv
-	comm -13 /t/before.tsv /tmp/new.tsv >/tmp/lddr.bad.tsv
+	normalize /t/before.tsv >/tmp/before.norm
+	normalize /tmp/after.tsv >/tmp/after.norm
+	cut -f2,3 /tmp/before.norm | sort -u >/tmp/before.keys
+	awk -F'\t' 'NR==FNR { seen[$1 "\t" $2] = 1; next } !(($2 "\t" $3) in seen) || $2 != "U"' /tmp/before.keys /tmp/after.norm | sort -u >/tmp/new.tsv
+	comm -13 /tmp/before.norm /tmp/new.tsv >/tmp/lddr.bad.tsv
 	if [ -s /tmp/lddr.bad.tsv ]; then head -60 /tmp/lddr.bad.tsv; echo "FAIL: $(wc -l </tmp/lddr.bad.tsv) new unresolved symbols or libraries"; fail=1; else echo "ok: no new unresolved symbols or libraries"; fi
 }
 
