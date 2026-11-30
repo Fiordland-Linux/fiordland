@@ -55,11 +55,11 @@ qs -c crest ipc call lock lock
 
 ## Credits
 
-crest's look and behaviour draw on these GPL-3.0 projects, and some of crest's patterns are adapted from them. Thanks to their authors.
+crest's look and behaviour draw on these projects, and some of crest's patterns are adapted from them. Thanks to their authors.
 
-- [Caelestia shell](https://github.com/caelestia-dots/shell) by the Caelestia contributors. The earlier crest shell was a fork of it.
-- [end-4's dots-hyprland](https://github.com/end-4/dots-hyprland) and its illogical-impulse Quickshell config.
-- [Quickshell](https://quickshell.org) by outfoxxed and contributors, which crest is built on.
+- [Caelestia shell](https://github.com/caelestia-dots/shell) by the Caelestia contributors, GPL-3.0. The earlier crest shell was a fork of it.
+- [end-4's dots-hyprland](https://github.com/end-4/dots-hyprland) and its illogical-impulse Quickshell config, GPL-3.0.
+- [Quickshell](https://quickshell.org) by outfoxxed and contributors, LGPL-3.0, which crest is built on.
 
 The shape and motion tokens follow Google's [Material 3 Expressive](https://m3.material.io) guidelines. Icons come from Material Symbols Rounded.
 

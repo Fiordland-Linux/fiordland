@@ -127,6 +127,7 @@ ul.plain{padding-left:1.2em}
 .release .date{color:var(--mu);font-size:15px}
 .note{color:var(--mu);font-size:15px}
 .plainbox{border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.cmp-wrap{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .cmp{width:100%;border-collapse:collapse;min-width:720px;font-size:15px}
 .cmp th,.cmp td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
 .cmp tbody th[scope=row]{text-align:left;font-weight:450;color:var(--tx);width:52%}

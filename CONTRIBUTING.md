@@ -18,7 +18,7 @@ Thanks for helping. This page covers the repo layout, how to build and test, and
 | `tools/` | Build helpers, the lint and release checks, and VM control. |
 | `docs/` | Guides for users and maintainers. |
 
-[tawaki](https://github.com/Fiordland-Linux/tawaki) (the package manager), [rawaru](https://github.com/Fiordland-Linux/rawaru) (the installer) and [kuaka](https://github.com/Fiordland-Linux/kuaka) (the update app) and [weka](https://github.com/Fiordland-Linux/weka) (the Desktops app) live in their own repos. Changes to them go there; this repo only packages their tagged releases.
+[tawaki](https://github.com/Fiordland-Linux/tawaki) (the package manager), [rawaru](https://github.com/Fiordland-Linux/rawaru) (the installer), [kuaka](https://github.com/Fiordland-Linux/kuaka) (the update app), [weka](https://github.com/Fiordland-Linux/weka) (the Desktops app) and [korimako](https://github.com/Fiordland-Linux/korimako) (the music player) live in their own repos. Changes to them go there; this repo only packages their tagged releases.
 
 ## Setup
 
@@ -41,7 +41,7 @@ python3 -m pytest bot
 
 `tools/lint.sh` runs shellcheck on every shell script (except `iso/profiledef.sh`, which archiso sources) and every PKGBUILD, yamllint, the GitHub schemas for workflows and issue forms, and a JSON syntax check. CI runs the same commands, so a green run locally is a green run there.
 
-`tools/release-check.sh` compares the versions in `packages/tawaki`, `packages/rawaru`, `packages/kuaka` and `packages/weka` with the newest tag of each repo and checks that the pinned `sha256sums` match the tagged archive. It needs network access and fails when a PKGBUILD is behind a new tag. `tools/namcap.sh` runs `namcap` on PKGBUILDs or built packages and prints what it finds. It needs an Arch host. CI runs it for information; its findings do not fail the build.
+`tools/release-check.sh` compares the versions in `packages/tawaki`, `packages/rawaru`, `packages/kuaka`, `packages/weka` and `packages/korimako` with the newest tag of each repo and checks that the pinned `sha256sums` match the tagged archive. It needs network access and fails when a PKGBUILD is behind a new tag. `tools/namcap.sh` runs `namcap` on PKGBUILDs or built packages and prints what it finds. It needs an Arch host. CI runs it for information; its findings do not fail the build.
 
 ## Build
 
@@ -77,7 +77,7 @@ python3 tools/vmctl.py click 800 450 type hello key ret shot screen.png
 
 ## Packages
 
-- `tawaki`, `rawaru`, `kuaka` and `weka` build from tagged GitHub releases. After a new tag: set `pkgver`, set `pkgrel=1`, run `updpkgsums`, then `tools/release-check.sh`.
+- `tawaki`, `rawaru`, `kuaka`, `weka` and `korimako` build from tagged GitHub releases. After a new tag: set `pkgver`, set `pkgrel=1`, run `updpkgsums`, then `tools/release-check.sh`.
 - Changes to the base system go in `fiordland-base` as a migration: a script in `packages/fiordland-base/files/migrations/` named `NNNN-name.sh`. `fiordland-migrate` runs it once, as root, after the pacman transaction, and tries again on the next update if it fails. Write migrations so running them twice is harmless.
 - A new release number is a new `pkgver` for `fiordland-base`, with release notes in `files/news/<version>.txt`. `tawaki update` prints them.
 - The website is generated. After changing `ops/docs/`, a guide in `docs/`, `CONTRIBUTING.md`, `SECURITY.md`, a package build file or the release notes in `web/news/`, run `python3 ops/docs/build.py web` and commit the result. CI builds the site into an empty directory to check that the generator still runs.

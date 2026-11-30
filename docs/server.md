@@ -41,7 +41,7 @@ Put a file called `fiordland-install.json` on any USB stick or partition (FAT, e
 
 ## Which kernel
 
-**linux-lts** is the default. It changes the least, which is what you want on a box you set up once and forget. Pick **linux-fiord** for newer hardware support and better performance under load (lots of containers, transcoding, game servers); it updates more often, and linux-lts stays installed as a backup entry in the boot menu.
+**linux-lts** is the default. It changes the least, which is what you want on a box you set up once and forget. Pick **linux-fiord** for newer hardware support, since it follows the current kernel series; it updates more often, and linux-lts stays installed as a backup entry in the boot menu.
 
 ## What is set up
 

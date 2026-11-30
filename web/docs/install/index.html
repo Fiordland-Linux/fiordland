@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"Install Fiordland","item":"https://fiordlandlinux.org/docs/install/"}]}]}</script>
 </head>
 <body>
@@ -55,7 +55,7 @@
 <h1>Install Fiordland</h1>
 <p class="lede">This guide takes you from a download to a working desktop. It assumes you are coming from Windows or macOS and have not used Linux before.</p>
 <h2 id="what-you-need">What you need</h2>
-<ul><li>A 64 bit PC. UEFI is recommended; older BIOS machines work too.</li><li>4 GB of RAM at least. 8 GB or more is better.</li><li>30 GB of disk. Either a whole disk, which is erased, or room next to Windows on a UEFI computer.</li><li>A USB stick of 4 GB or more, and an internet connection during the install. Packages are downloaded fresh.</li></ul>
+<ul><li>A 64 bit PC. UEFI is recommended; older BIOS machines work too.</li><li>4 GB of RAM recommended, 8 GB or more is better. With about 3 GB or less, the installer turns on its Low end PC option by itself.</li><li>20 GB of disk at least, 30 GB or more is better. Either a whole disk, which is erased, or room next to Windows on a UEFI computer.</li><li>A USB stick of 4 GB or more, and an internet connection during the install. Packages are downloaded fresh.</li></ul>
 <p>Back up anything you want to keep before you start. Installing on a whole disk removes everything on it.</p>
 <h2 id="make-the-usb-stick">Make the USB stick</h2>
 <ol><li><p>Download the ISO from <a href="https://fiordlandlinux.org">fiordlandlinux.org</a>. The SHA256 checksum is listed on the download page. On Linux, check the download with:</p>
@@ -64,10 +64,10 @@
 <pre><code>sudo dd if=fiordland-*.iso of=/dev/sdX bs=4M status=progress oflag=sync</code></pre>
 <p>Replace <code>sdX</code> with the USB stick. <code>lsblk</code> lists your drives. Picking the wrong one erases it.</p></li></ul></li></ol>
 <h2 id="boot-from-it">Boot from it</h2>
-<ol><li>Restart and open the boot menu while the logo shows. The key is usually F12, F11, F8, Esc or F2.</li><li>Turn off <strong>Secure Boot</strong> in the firmware settings first. Fiordland's boot files are not signed yet.</li><li>Pick the USB stick, then <strong>Fiordland Linux live</strong> from the menu. The entry marked "with speech" starts the same session with a screen reader.</li></ol>
+<ol><li>Restart and open the boot menu while the logo shows. The key is usually F12, F11, F8, Esc or F2.</li><li>Turn off <strong>Secure Boot</strong> in the firmware settings first. Fiordland's boot files are not signed.</li><li>Pick the USB stick, then <strong>Fiordland Linux live</strong> from the menu. The entry marked "with speech" starts the same session with a screen reader.</li></ol>
 <p>If the disk does not show up later in the installer, change the SATA mode in the firmware settings from RAID or Intel RST to AHCI.</p>
 <h2 id="the-live-session">The live session</h2>
-<p>The live session starts on the default desktop, KDE Plasma, and opens the installer by itself. It also has an icon on the desktop, so you can start it again if you close it. You are logged in as <code>fiord</code> with no password, and nothing is written to your disks until you press Install on the Review page.</p>
+<p>The live session starts on the default desktop, KDE Plasma, and opens the installer by itself. It also has an icon on the desktop, so you can start it again if you close it. You are logged in as <code>fiord</code> with no password, and nothing is written to your disks until you press Install on the Summary page.</p>
 <p>The first page offers <strong>Install</strong> and <strong>Keep trying it</strong>. Choose the second to explore the live desktop first.</p>
 <h2 id="the-installer">The installer</h2>
 <p>The installer is <a href="https://github.com/Fiordland-Linux/rawaru">rawaru</a>. Press <strong>Install</strong> on the first page, then work through five pages with <strong>Continue</strong> and <strong>Back</strong>.</p>
@@ -87,16 +87,16 @@
 <h3 id="desktop">Desktop</h3>
 <p>Pick the desktop or window manager. KDE Plasma is the default and the easiest switch from Windows. The window managers are on their own tab. Some choices offer optional dotfiles; the ones that bring their own setup say so, and install it on first login.</p>
 <p>To add, remove or swap desktops later, open <strong>Desktops</strong> (<code>weka</code>), which comes with the Fiordland desktop.</p>
-<h3 id="review">Review</h3>
+<h3 id="summary">Summary</h3>
 <p>The page summarises your language, time zone, keyboard, disk, account and desktop. Click a row to go back and change it. It also shows the graphics setup the installer found. Nothing has been changed yet. Here you choose the kernel:</p>
-<ul><li><strong>CachyOS kernel</strong> (the default): tuned for responsiveness and games. The Arch kernel stays installed as a backup boot option.</li><li><strong>Arch kernel</strong>: the stock Arch Linux kernel, nothing else added.</li></ul>
-<p>If the CachyOS packages cannot be downloaded, the installer falls back to the Arch kernel and carries on.</p>
+<ul><li><strong>CachyOS kernel</strong> (the default): tuned for responsiveness and games. The Arch kernel stays installed as a backup boot option.</li><li><strong>Arch kernel</strong>: the stock Arch Linux kernel, nothing else added.</li><li><strong>Fiordland kernel</strong>, offered when <code>linux-fiord</code> is in the repository: Fiordland's own kernel, with the Arch kernel as a backup. See <a href="/docs/kernel/">kernel guide</a>.</li></ul>
+<p>If installing the packages fails for a reason other than the network, for example a CachyOS package missing from the mirrors, the installer falls back to the Arch kernel and carries on without the gaming packages and the crest login screen. A download that fails because of the network is retried twice, three tries in all, then the install stops.</p>
 <p>Graphics drivers are picked for you. NVIDIA Turing and newer cards get the open NVIDIA driver, older NVIDIA cards use nouveau, and Intel and AMD get the matching Vulkan and VA API drivers. Multilib is enabled for Steam and Wine.</p>
 <h3 id="install">Install</h3>
-<p>Press <strong>Install</strong> on the Review page. The install takes 5 to 20 minutes depending on your internet speed. <strong>Show details</strong> opens the log. When it finishes, <strong>Restart now</strong> reboots into your new system and <strong>Keep exploring</strong> goes back to the live session. If it fails, <strong>Save log</strong> keeps the log and <strong>Try again</strong> returns to the Review page.</p>
+<p>Press <strong>Install</strong> on the Summary page. How long the install takes depends mostly on your internet speed, since packages are downloaded during the install. <strong>Show details</strong> opens the log. When it finishes, <strong>Restart now</strong> reboots into your new system and <strong>Keep exploring</strong> goes back to the live session. If it fails, <strong>Save log</strong> keeps the log and <strong>Try again</strong> returns to the Summary page.</p>
 <p>Remove the USB stick when the computer restarts.</p>
 <h2 id="what-you-get">What you get</h2>
-<ul><li>Btrfs with automatic snapshots before every update. See <a href="/docs/snapshots/">snapshots and rollback</a>.</li><li>GRUB on UEFI and BIOS, with other systems found by <code>os-prober</code>. On a dual boot, the GRUB menu lists both Fiordland and Windows.</li><li>zram swap, a firewall (ufw) that blocks incoming connections, Bluetooth, power profiles and Flathub.</li><li>Gaming packages from the <code>fiordland-gaming</code> package: Steam, gamemode, MangoHud and gamescope, plus CachyOS's Proton and Wine builds. Remove them with <code>sudo pacman -Rns fiordland-gaming</code>.</li><li>Arch packages from the stable channel, see <a href="/docs/apps/#update-channel">tawaki guide</a>.</li></ul>
+<ul><li>Btrfs with automatic snapshots before every system update. See <a href="/docs/snapshots/">snapshots and rollback</a>.</li><li>GRUB on UEFI and BIOS, with other systems found by <code>os-prober</code>. On a dual boot, the GRUB menu lists both Fiordland and Windows.</li><li>zram swap, a firewall (ufw) that blocks incoming connections, Bluetooth, power profiles and Flathub.</li><li>Gaming packages from the <code>fiordland-gaming</code> package: Steam, gamemode, MangoHud and gamescope, plus CachyOS's Proton and Wine builds. The Low end PC option leaves them out. Remove them with <code>sudo pacman -Rns fiordland-gaming</code>.</li><li>Arch packages from the rolling channel. You can switch to the stable channel later, see <a href="/docs/apps/#update-channel">tawaki guide</a>.</li></ul>
 <h2 id="after-the-first-boot">After the first boot</h2>
 <p>Connect to the internet from the network icon in the panel, then update once, because the ISO may be a few days old:</p>
 <pre><code>tawaki update</code></pre>

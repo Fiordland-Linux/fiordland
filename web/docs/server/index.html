@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"Fiordland Server","item":"https://fiordlandlinux.org/docs/server/"}]}]}</script>
 </head>
 <body>
@@ -73,7 +73,7 @@
 }</code></pre>
 <p><code>&quot;disk&quot;: &quot;auto&quot;</code> only works when the server has exactly one disk; otherwise use a path like <code>&quot;/dev/nvme0n1&quot;</code>. You can also give <code>ssh_keys</code> (a list), <code>ssh_password</code>, <code>channel</code>, <code>dashboard</code> and <code>keymap</code>. Booting with <code>fiordland.install=https://example.com/install.json</code> on the kernel command line fetches the file instead.</p>
 <h2 id="which-kernel">Which kernel</h2>
-<p><strong><code>linux-lts</code></strong> is the default. It changes the least, which is what you want on a box you set up once and forget. Pick <strong><code>linux-fiord</code></strong> for newer hardware support and better performance under load (lots of containers, transcoding, game servers); it updates more often, and <code>linux-lts</code> stays installed as a backup entry in the boot menu.</p>
+<p><strong><code>linux-lts</code></strong> is the default. It changes the least, which is what you want on a box you set up once and forget. Pick <strong><code>linux-fiord</code></strong> for newer hardware support, since it follows the current kernel series; it updates more often, and <code>linux-lts</code> stays installed as a backup entry in the boot menu.</p>
 <h2 id="what-is-set-up">What is set up</h2>
 <ul><li>SSH with root login off and keys preferred. The firewall rate limits SSH and fail2ban bans repeated failed logins.</li><li>ufw lets nothing else in. Open ports for your services, for example Jellyfin: <code>sudo ufw allow 8096/tcp</code></li><li>The name <code>hostname.local</code> works on your network (Avahi).</li><li>The stable update channel, with a snapshot before and after every update.</li></ul>
 <h2 id="updates">Updates</h2>

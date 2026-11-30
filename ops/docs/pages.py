@@ -70,7 +70,7 @@ def pkg(name):
 
 RELEASE_BLURBS = {
     "0.9.0": "Updates carry system changes, so an install keeps up with new ISOs. New installs use GRUB with snapshots you can boot, and the installer can put Fiordland next to Windows.",
-    "0.9.1": "A tested stable channel, gaming packages that come with Fiordland, and an installer that cleans up and shows the reason when something fails.",
+    "0.9.1": "An optional stable channel pinned to an Arch snapshot, gaming packages that come with Fiordland, and an installer that cleans up and shows the reason when something fails.",
     "1.0.0": "Out of beta, with the Fiordland kernel, crest 1, tawaki 1.0, Kuaka 1.0, weka 1.1, a redesigned installer, faster boot, shutdowns that no longer hang and automatic tuning for weak hardware.",
 }
 
@@ -78,7 +78,7 @@ RELEASE_BLURBS = {
 def home(ctx):
     ver, shown, dlver = ctx["ver"], ctx["shown"], ctx["dlver"]
     zen = [
-        ("tawaki", "tawaki", "One command for the Arch repos, Flathub and the AUR. It installs from the cleanest source and skips Flatpaks that would pull in a large runtime.",
+        ("tawaki", "tawaki", "One command for the Arch repos, Flathub and the AUR. It picks the source by itself, repos first, then Flathub, then the AUR, and skips Flatpaks that would pull in a large runtime.",
          term("tawaki install firefox steam\ntawaki search obs\ntawaki update\ntawaki install foo --from aur") +
          '<p>Packages are looked up in all three sources at once. A prebuilt package is preferred over a Flatpak that would pull in a large runtime you do not have yet.</p><a class="more" href="/docs/apps/">Read the tawaki guide</a>'),
         ("rawaru", "rawaru installer", "A graphical installer. Choose from 11 desktops and 13 window managers, install next to Windows or on a whole disk, and get Btrfs snapshots, zram and the right GPU driver.",
@@ -102,7 +102,7 @@ def home(ctx):
     <div class="hero-copy">
       <a class="badge" href="/news/#v{ver}"><span class="dot"></span><span class="shine">Fiordland {shown} &middot; <span id="dl-ver">{dlver}</span></span></a>
       <h1>Fiordland Linux</h1>
-      <p class="lede">Based on Arch, with its own installer, package manager and desktop shell. Its own kernel built on CachyOS, Btrfs snapshots and Flathub set up from the start. Steam, MangoHud and gamescope come installed.</p>
+      <p class="lede">Based on Arch, with its own installer, package manager and desktop shell. The CachyOS kernel by default, Btrfs snapshots and Flathub set up from the start. Steam, MangoHud and gamescope come installed unless you pick the low-end option.</p>
       <div class="cta"><a class="btn" href="/download/">Download</a><a class="btn ghost" href="/why/">Why Fiordland</a></div>
       <p class="meta" id="dl-meta">x86_64 &middot; about 3 GB</p>
     </div>
@@ -154,7 +154,7 @@ def about(ctx):
     inner = f"""
 <section class="sec">
 <h2>What Fiordland is</h2>
-<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, keeps itself current with a tested stable channel, and takes a Btrfs snapshot before every update so a bad one can be undone. The installer, the package manager, the update app and the desktop shell are all written for Fiordland rather than borrowed.</p>
+<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, updates from the Arch repos as a rolling release or from an optional stable channel pinned to an Arch snapshot, and takes a Btrfs snapshot before every system update so a bad one can be undone. The installer, the package manager, the update app and the crest desktop shell are Fiordland projects.</p>
 <p>It is aimed at people who want Arch packages and a fast kernel without assembling the system by hand: new Linux users coming from Windows, gamers, and anyone with an older machine that deserves a second life. The same install adapts to the hardware it lands on.</p>
 </section>
 <section class="sec">
@@ -169,12 +169,12 @@ def about(ctx):
 <section class="sec">
 <h2>What it is made of</h2>
 <div class="tbl"><table><thead><tr><th scope="col">Part</th><th scope="col">Role</th><th scope="col">What it does</th></tr></thead><tbody>{rows}
-<tr><th scope="row"><a href="/docs/kernel/">The Fiordland kernel</a></th><td>kernel</td><td>A fork of the CachyOS kernel packaging with the BORE scheduler and BBRv3, built for the x86_64 baseline so it runs on any 64 bit CPU.</td></tr></tbody></table></div>
+<tr><th scope="row"><a href="/docs/kernel/">The Fiordland kernel</a></th><td>kernel</td><td>An optional kernel forked from the CachyOS kernel packaging, with the BORE scheduler and BBRv3 as the default congestion control, built for the x86_64 baseline.</td></tr></tbody></table></div>
 <p>The <a href="/software/">software page</a> has versions, languages and source links for every part.</p>
 </section>
 <section class="sec">
 <h2>Who makes it</h2>
-<p>Fiordland Linux was created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It is developed in the open: every package, the installer, the website and the build scripts live in the <a href="{GH}">Fiordland repository</a>, and the license is GPL 3.0. See <a href="/contribute/">how to contribute</a> if you want to help. The website was designed by taz (<a href="https://github.com/jaxsonbunch">jaxsonbunch</a> on GitHub).</p>
+<p>Fiordland Linux was created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It is developed in the open under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub: the <a href="{GH}">main repository</a> holds the packaging, crest, Kereru, the ISO profile, the website and the build scripts, and tawaki, rawaru, kuaka, weka and korimako have their own repositories. Each repository carries the GPL 3.0 license. See <a href="/contribute/">how to contribute</a> if you want to help. The website was designed by taz (<a href="https://github.com/jaxsonbunch">jaxsonbunch</a> on GitHub).</p>
 </section>
 <section class="sec">
 <h2>Built on the work of others</h2>
@@ -196,7 +196,7 @@ def about(ctx):
 
 PROJECTS = [
     ("Applications", [
-        ("tawaki", "tawaki", "Package manager", "Installs, removes, searches and updates software from pacman, Flathub and the AUR with one command, picking the cleanest source. Looks in all three at once and warns before building from the AUR.", "Rust", ORG + "/tawaki", "/docs/apps/"),
+        ("tawaki", "tawaki", "Package manager", "Installs, removes, searches and updates software from pacman, Flathub and the AUR with one command, picking the source by itself. Looks in all three at once and warns before building from the AUR.", "Rust", ORG + "/tawaki", "/docs/apps/"),
         ("rawaru", "rawaru", "Installer", "The graphical installer on the live ISO. Whole disk, next to Windows or your own partitions, Btrfs with snapshots, GRUB on UEFI and BIOS, GPU driver detection and a choice of 11 desktops and 13 window managers.", "Python, PySide6 and QML", ORG + "/rawaru", "/docs/install/"),
         ("kuaka", "kuaka", "Update app", "Shows what is waiting, updates system packages and Flatpaks in one click, marks updates that need a restart, and undoes an update from its history tab through snapshots.", "Rust and Slint", ORG + "/kuaka", "/docs/updates/"),
         ("weka", "weka", "Desktops app", "Adds, removes and swaps desktops and window managers, sets up the login manager and removes what the old one left behind.", "Python, PySide6 and QML", ORG + "/weka", "/docs/first-steps/"),
@@ -205,7 +205,7 @@ PROJECTS = [
         ("korimako", "korimako", "Music player", "Streams from YouTube Music without an account, ads or tracking, with synced lyrics, downloads, Last.fm scrobbling and an optional Cloudflare WARP tunnel. Other distros can run it as an AppImage.", "Rust and Slint", ORG + "/korimako", None),
     ]),
     ("System packages", [
-        ("linux-fiord", "The Fiordland kernel", "Kernel", "A fork of the CachyOS kernel packaging with the BORE scheduler, a 1000 Hz timer, BBRv3 and NTSYNC built in, targeting the x86_64 baseline so it runs on older CPUs.", "Arch package", GH + "/tree/main/packages/linux-fiord", "/docs/kernel/"),
+        ("linux-fiord", "The Fiordland kernel", "Kernel", "An optional kernel forked from the CachyOS kernel packaging, with the BORE scheduler, a 1000 Hz timer, BBRv3 as the default congestion control and NTSYNC built in, targeting the x86_64 baseline.", "Arch package", GH + "/tree/main/packages/linux-fiord", "/docs/kernel/"),
         ("fiordland-base", "fiordland base", "Release and migrations", "The release itself: core packages, the fiordland command, release notes and numbered system migrations that bring installed systems up to date without a reinstall.", "Arch package", GH + "/tree/main/packages/fiordland-base", "/docs/updates/"),
         ("fiordland-tune", "fiordland tune", "Hardware profiles", "Picks low end, balanced or performance settings by itself from the memory, CPU threads and graphics of the machine, and lets you choose by hand.", "Arch package", GH + "/tree/main/packages/fiordland-tune", "/low-end/"),
         ("fiordland-desktop", "fiordland desktop", "Defaults and branding", "Desktop defaults and branding for Fiordland.", "Arch package", GH + "/tree/main/packages/fiordland-desktop", None),
@@ -228,7 +228,7 @@ def software(ctx):
     inner = "".join(out) + f"""
 <section class="sec">
 <h2>Licenses and source</h2>
-<p>Fiordland's own software is licensed GPL 3.0. The kernel and other upstream software keep their own licenses. The main repository holds crest, the packaging, the ISO profile, the website and the build tools. tawaki, rawaru, kuaka and weka live in their own repositories under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub, and the main repository packages their tagged releases. Versions above are read from the package build files, so they match what is in the repo.</p>
+<p>Each Fiordland repository carries the GPL 3.0 license. The kernel and other upstream software keep their own licenses. The main repository holds crest, Kereru, the packaging, the ISO profile, the website and the build tools. tawaki, rawaru, kuaka, weka and korimako live in their own repositories under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub, and the main repository packages their tagged releases. Versions above are read from the package build files, so they match what is in the repo.</p>
 </section>
 <section class="sec">
 <h2>Desktops and window managers</h2>
@@ -252,7 +252,7 @@ def donate(ctx):
 <p>Money is not the only thing that helps.</p>
 <ul>
 <li><b>Test and report.</b> Run Fiordland on a real machine and fill in the <a href="{GH}/issues/new?template=hardware.yml">hardware report</a>.</li>
-<li><b>Improve the docs.</b> The guides are plain Markdown in the repository, and this site is generated from them.</li>
+<li><b>Improve the docs.</b> Most guides are plain Markdown in the repository, and this site is generated from them.</li>
 <li><b>Send code.</b> Start with the <a href="/contribute/">contributing guide</a>.</li>
 <li><b>Report a security problem</b> privately, following the <a href="/security/">security policy</a>.</li>
 <li><b>Tell someone</b> who might like Fiordland about it.</li>
@@ -284,11 +284,11 @@ def download(ctx):
 <h2>What you need</h2>
 <div class="tbl"><table><tbody>
 <tr><th scope="row">Processor</th><td>Any 64 bit x86 PC. UEFI is recommended, older BIOS machines work too.</td></tr>
-<tr><th scope="row">Memory</th><td>4 GB at least, 8 GB or more is better.</td></tr>
-<tr><th scope="row">Disk</th><td>30 GB, either a whole disk (which is erased) or free room next to Windows on a UEFI computer.</td></tr>
+<tr><th scope="row">Memory</th><td>4 GB recommended, 8 GB or more is better. With about 3 GB or less, or without graphics acceleration, the installer turns on its Low-end PC option by itself.</td></tr>
+<tr><th scope="row">Disk</th><td>20 GB at least, 30 GB or more is better, either a whole disk (which is erased) or free room next to Windows on a UEFI computer.</td></tr>
 <tr><th scope="row">USB stick</th><td>4 GB or more.</td></tr>
 <tr><th scope="row">Network</th><td>An internet connection during the install. Packages are downloaded fresh, so you get current software.</td></tr>
-<tr><th scope="row">Secure Boot</th><td>Turn it off in the firmware settings first. Fiordland's boot files are not signed yet.</td></tr>
+<tr><th scope="row">Secure Boot</th><td>Turn it off in the firmware settings first. Fiordland's boot files are not signed.</td></tr>
 </tbody></table></div>
 <p>Back up anything you want to keep before you start. Installing on a whole disk removes everything on it.</p>
 </section>
@@ -297,8 +297,8 @@ def download(ctx):
 <ol class="steps">
 <li><b>Write the ISO to a USB stick</b> with <a href="https://rufus.ie">Rufus</a> in DD image mode, <a href="https://etcher.balena.io">balenaEtcher</a>, or <code>dd</code> on Linux.</li>
 <li><b>Boot from the stick.</b> Open the boot menu while the logo shows (usually F12, F11, F8, Esc or F2) and pick Fiordland Linux live.</li>
-<li><b>Try it first if you like.</b> The live session runs KDE Plasma and starts the installer by itself. You are logged in as <code>fiord</code> with no password, and nothing is written to your disks until you press Install on the Review page.</li>
-<li><b>Install.</b> Work through five pages: region, disk, account, desktop and review. It takes 5 to 20 minutes depending on your connection.</li>
+<li><b>Try it first if you like.</b> The live session runs KDE Plasma and starts the installer by itself. You are logged in as <code>fiord</code> with no password, and nothing is written to your disks until you press Install on the Summary page.</li>
+<li><b>Install.</b> Work through five pages: region, disk, account, desktop and summary. How long it takes depends mostly on your connection, since packages are downloaded during the install.</li>
 </ol>
 <p>The <a href="/docs/install/">install guide</a> covers every page of the installer, installing next to Windows, and what to do if the disk does not show up.</p>
 </section>
@@ -336,14 +336,14 @@ def first_steps():
 {term("tawaki update")}
 <p>It asks for your password, then updates the system, AUR packages and Flatpaks together. If the Fiordland release number changes, it prints it with the release notes. Close games and apps first, and restart afterwards if the kernel was updated.</p>
 <h2>Install your apps</h2>
-<p>Use tawaki from the terminal. It finds the cleanest source for each app, and <code>i</code> is a shortcut for <code>install</code>:</p>
+<p>Use tawaki from the terminal. It picks a source for each app by itself, and <code>i</code> is a shortcut for <code>install</code>:</p>
 {term("tawaki install firefox steam discord")}
 <p>The <a href="/docs/apps/">apps guide</a> covers search, removing, sources and settings. Flathub is already set up, so Flatpak apps work straight away.</p>
 <h2>Already set up for you</h2>
 <ul>
-<li>Graphics drivers for your GPU, Vulkan, and 32 bit libraries for Steam and Wine.</li>
-<li>Steam, the CachyOS builds of Proton and Wine, umu launcher, gamemode, MangoHud and gamescope. Remove them with <code>sudo pacman -Rns fiordland-gaming</code> if you do not play.</li>
-<li>Btrfs with automatic snapshots before every update, so a bad update can be <a href="/docs/snapshots/">undone</a>.</li>
+<li>Graphics drivers for your GPU and Vulkan, plus 32 bit libraries for Steam and Wine unless the Low-end PC option was on.</li>
+<li>Steam, the CachyOS builds of Proton and Wine, umu launcher, gamemode, MangoHud and gamescope, unless the Low-end PC option was on. Remove them with <code>sudo pacman -Rns fiordland-gaming</code> if you do not play.</li>
+<li>Btrfs with automatic snapshots before every system update, so a bad update can be <a href="/docs/snapshots/">undone</a>.</li>
 <li>Printing with network printers found automatically, Bluetooth, power profiles, firmware updates and zram swap.</li>
 <li>A firewall (ufw) that blocks incoming connections, and encrypted DNS one command away with <code>sudo fiordland dns tls</code>.</li>
 <li>GRUB, with other systems found by os-prober. On a dual boot, the menu lists both Fiordland and Windows.</li>
@@ -354,7 +354,7 @@ def first_steps():
 <ul>
 <li><b>Change desktop.</b> Open Desktops (<code>weka</code>) to add, remove or swap desktops and window managers without reinstalling.</li>
 <li><b>Choose a kernel.</b> The CachyOS kernel is the default and the Arch kernel stays as a backup. To try the <a href="/docs/kernel/">Fiordland kernel</a>, run <code>sudo fiordland kernel fiord</code>.</li>
-<li><b>Pick a channel.</b> Stable is the default. <code>fiordland-channel rolling</code> gets packages the day Arch releases them.</li>
+<li><b>Pick a channel.</b> Desktop installs start on rolling. <code>sudo fiordland-channel stable</code> pins the Arch repos to one Arch Linux Archive date instead.</li>
 <li><b>Tune for the machine.</b> Fiordland picks lighter settings on weak hardware by itself. <code>fiordland-tune status</code> shows what is in use, and <code>sudo fiordland-tune apply low-end</code>, <code>balanced</code> or <code>performance</code> chooses by hand.</li>
 <li><b>Live wallpapers.</b> If you own Wallpaper Engine on Steam, <a href="/docs/live-wallpapers/">Kereru</a> plays your wallpapers.</li>
 </ul>
@@ -374,9 +374,9 @@ def updates():
 <h2>Update</h2>
 {term("tawaki update")}
 <p>Run it every week or two. It counts what is waiting in each source, asks before it starts, then updates the system with <code>pacman -Syu</code>, then AUR packages, then Flatpaks. To look without installing anything, run <code>tawaki check</code>.</p>
-<p>The Kuaka update app does the same with a window. It groups updates, marks the ones that need a restart, shows release notes and Arch news, and has a history tab with an Undo button for every snapshot taken before a change. With <code>kuaka --tray</code> it checks in the background every 6 hours by default and notifies at most once a day.</p>
+<p>The Kuaka update app does the same with a window. It groups updates, marks the ones that need a restart, shows release notes and Arch news, and has a history tab with an Undo button for every snapshot taken before a change. With <code>kuaka --tray</code> it checks in the background every 6 hours by default and notifies only about new updates, at most once every 20 hours.</p>
 <h2>Channels</h2>
-<p>Arch packages arrive through one of two channels. <b>Stable</b> is a snapshot of the Arch repos that moves forward every two weeks, after Fiordland's install, update and boot tests pass, and security fixes arrive sooner. <b>Rolling</b> gets packages the day Arch releases them, which is newer and less tested. Stable is the default.</p>
+<p>Arch packages arrive through one of two channels. <b>Rolling</b> gets packages as soon as Arch publishes them. <b>Stable</b> pins the Arch repos to one date in the Arch Linux Archive, and that date is moved forward by hand. There is no fixed schedule, and security fixes wait for the next move. Desktop installs start on rolling, and Fiordland Server starts on stable. Only the Arch core, extra and multilib repos are pinned. Fiordland, CachyOS, AUR and Flathub packages are not.</p>
 {term("fiordland-channel\nfiordland-channel rolling\nfiordland-channel stable")}
 <p>Without an argument it prints the current channel. With one it switches, then run <code>tawaki update</code> to sync.</p>
 <h2>New releases</h2>
@@ -394,13 +394,13 @@ def updates():
 <li>Updates to the kernel, firmware, systemd, glibc, Mesa and NVIDIA drivers need a restart to take effect. Until then, new USB devices and some drivers may not load.</li>
 </ul>
 <h2>When an update goes wrong</h2>
-<p>A snapshot is taken before every update, so you can go back. See <a href="/docs/snapshots/">snapshots and rollback</a>. If the desktop does not start, pick the Arch kernel or safe graphics in the boot menu first, or boot an older snapshot from the Fiordland snapshots entry. Each snapshot includes its own kernel, so this also undoes a bad kernel update.</p>
+<p>A snapshot is taken before every system update (pacman and AUR packages, not Flatpaks), so you can go back. See <a href="/docs/snapshots/">snapshots and rollback</a>. If the desktop does not start, pick the Arch kernel or safe graphics in the boot menu first, or boot an older snapshot from the Fiordland snapshots entry. Each snapshot includes its own kernel, so this also undoes a bad kernel update.</p>
 <h2>Clean up</h2>
 <p>Old package downloads are cleared every week automatically, keeping the last three versions. To remove packages nothing uses any more:</p>
 {term("sudo pacman -Rns $(pacman -Qdtq)")}
-<p>Snapshots from updates are trimmed to the newest 10, and Btrfs is scrubbed monthly.</p>"""
-    return ("Updates", "How updates work on Fiordland Linux: tawaki update, the stable and rolling channels, release migrations, the Kuaka update app and going back.",
-            "Fiordland is a rolling release. Packages update in small steps, and new releases arrive the same way.", inner)
+<p>Snapshots from updates are trimmed by snapper to the newest 10, keeping up to 5 marked important, and Btrfs is scrubbed monthly.</p>"""
+    return ("Updates", "How updates work on Fiordland Linux: tawaki update, the rolling and stable channels, release migrations, the Kuaka update app and going back.",
+            "Fiordland is a rolling release by default. Packages update in small steps, and new releases arrive the same way.", inner)
 
 
 def helping():
@@ -420,7 +420,7 @@ def helping():
 <p>To print a hardware summary you can paste, or the errors from the current boot:</p>
 {term("inxi -Fxz\njournalctl -b -p err --no-pager | tail -50")}
 <h2>If the installer fails</h2>
-<p>Press Save log on the failure page, then try again from the Review page. Attach the log to a bug report. Other install problems are covered at the end of the <a href="/docs/install/">install guide</a>.</p>
+<p>Press Save log on the failure page, then try again from the Summary page. Attach the log to a bug report. Other install problems are covered at the end of the <a href="/docs/install/">install guide</a>.</p>
 <h2>Do not paste</h2>
 <p>Passwords, WiFi keys or anything from <code>/etc/shadow</code>. <code>inxi -z</code> already hides serial numbers and IP addresses. For a security problem, do not open a public issue: follow the <a href="/security/">security policy</a>.</p>"""
     return ("Getting help", "Where to ask for help with Fiordland Linux, what to include in a question, the fiordland report command and what not to paste.",

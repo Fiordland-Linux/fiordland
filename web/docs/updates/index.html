@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Updates | Fiordland Linux</title>
-<meta name="description" content="How updates work on Fiordland Linux: tawaki update, the stable and rolling channels, release migrations, the Kuaka update app and going back.">
+<meta name="description" content="How updates work on Fiordland Linux: tawaki update, the rolling and stable channels, release migrations, the Kuaka update app and going back.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="https://fiordlandlinux.org/docs/updates/">
 <meta name="theme-color" content="#1c1c1c">
@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fiordlandlinux.org/docs/updates/">
 <meta property="og:title" content="Updates | Fiordland Linux">
-<meta property="og:description" content="How updates work on Fiordland Linux: tawaki update, the stable and rolling channels, release migrations, the Kuaka update app and going back.">
+<meta property="og:description" content="How updates work on Fiordland Linux: tawaki update, the rolling and stable channels, release migrations, the Kuaka update app and going back.">
 <meta property="og:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,11 +26,11 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Updates | Fiordland Linux">
-<meta name="twitter:description" content="How updates work on Fiordland Linux: tawaki update, the stable and rolling channels, release migrations, the Kuaka update app and going back.">
+<meta name="twitter:description" content="How updates work on Fiordland Linux: tawaki update, the rolling and stable channels, release migrations, the Kuaka update app and going back.">
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"Updates","item":"https://fiordlandlinux.org/docs/updates/"}]}]}</script>
 </head>
 <body>
@@ -53,14 +53,14 @@
 <aside class="dside" aria-label="Docs navigation"><input id="dq" type="search" placeholder="Filter pages" aria-label="Filter docs pages"><div class="grp"><p>Getting started</p><ul><li><a href="/docs/install/">Install Fiordland</a></li><li><a href="/docs/first-steps/">First steps</a></li></ul></div><div class="grp"><p>Using Fiordland</p><ul><li><a href="/docs/apps/">Installing apps</a></li><li><a href="/docs/updates/" aria-current="page">Updates</a></li><li><a href="/docs/snapshots/">Snapshots and rollback</a></li><li><a href="/docs/kernel/">The kernel</a></li><li><a href="/docs/crest/">The crest shell</a></li><li><a href="/docs/live-wallpapers/">Live wallpapers</a></li><li><a href="/docs/server/">Fiordland Server</a></li></ul></div><div class="grp"><p>Help</p><ul><li><a href="/docs/help/">Getting help</a></li><li><a href="/wiki/">Community wiki</a></li></ul></div></aside>
 <article class="dmain">
 <h1>Updates</h1>
-<p class="lede">Fiordland is a rolling release. Packages update in small steps, and new releases arrive the same way.</p>
+<p class="lede">Fiordland is a rolling release by default. Packages update in small steps, and new releases arrive the same way.</p>
 
 <h2>Update</h2>
 <pre class="term"><code>tawaki update</code></pre>
 <p>Run it every week or two. It counts what is waiting in each source, asks before it starts, then updates the system with <code>pacman -Syu</code>, then AUR packages, then Flatpaks. To look without installing anything, run <code>tawaki check</code>.</p>
-<p>The Kuaka update app does the same with a window. It groups updates, marks the ones that need a restart, shows release notes and Arch news, and has a history tab with an Undo button for every snapshot taken before a change. With <code>kuaka --tray</code> it checks in the background every 6 hours by default and notifies at most once a day.</p>
+<p>The Kuaka update app does the same with a window. It groups updates, marks the ones that need a restart, shows release notes and Arch news, and has a history tab with an Undo button for every snapshot taken before a change. With <code>kuaka --tray</code> it checks in the background every 6 hours by default and notifies only about new updates, at most once every 20 hours.</p>
 <h2>Channels</h2>
-<p>Arch packages arrive through one of two channels. <b>Stable</b> is a snapshot of the Arch repos that moves forward every two weeks, after Fiordland's install, update and boot tests pass, and security fixes arrive sooner. <b>Rolling</b> gets packages the day Arch releases them, which is newer and less tested. Stable is the default.</p>
+<p>Arch packages arrive through one of two channels. <b>Rolling</b> gets packages as soon as Arch publishes them. <b>Stable</b> pins the Arch repos to one date in the Arch Linux Archive, and that date is moved forward by hand. There is no fixed schedule, and security fixes wait for the next move. Desktop installs start on rolling, and Fiordland Server starts on stable. Only the Arch core, extra and multilib repos are pinned. Fiordland, CachyOS, AUR and Flathub packages are not.</p>
 <pre class="term"><code>fiordland-channel
 fiordland-channel rolling
 fiordland-channel stable</code></pre>
@@ -80,11 +80,11 @@ fiordland-channel stable</code></pre>
 <li>Updates to the kernel, firmware, systemd, glibc, Mesa and NVIDIA drivers need a restart to take effect. Until then, new USB devices and some drivers may not load.</li>
 </ul>
 <h2>When an update goes wrong</h2>
-<p>A snapshot is taken before every update, so you can go back. See <a href="/docs/snapshots/">snapshots and rollback</a>. If the desktop does not start, pick the Arch kernel or safe graphics in the boot menu first, or boot an older snapshot from the Fiordland snapshots entry. Each snapshot includes its own kernel, so this also undoes a bad kernel update.</p>
+<p>A snapshot is taken before every system update (pacman and AUR packages, not Flatpaks), so you can go back. See <a href="/docs/snapshots/">snapshots and rollback</a>. If the desktop does not start, pick the Arch kernel or safe graphics in the boot menu first, or boot an older snapshot from the Fiordland snapshots entry. Each snapshot includes its own kernel, so this also undoes a bad kernel update.</p>
 <h2>Clean up</h2>
 <p>Old package downloads are cleared every week automatically, keeping the last three versions. To remove packages nothing uses any more:</p>
 <pre class="term"><code>sudo pacman -Rns $(pacman -Qdtq)</code></pre>
-<p>Snapshots from updates are trimmed to the newest 10, and Btrfs is scrubbed monthly.</p>
+<p>Snapshots from updates are trimmed by snapper to the newest 10, keeping up to 5 marked important, and Btrfs is scrubbed monthly.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pg prev" href="/docs/apps/"><span>Previous</span>Installing apps</a><a class="pg next" href="/docs/snapshots/"><span>Next</span>Snapshots and rollback</a></nav>
 </article>
 <aside class="dtoc" aria-label="On this page"><p>On this page</p><ul id="toc"></ul></aside>

@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"About Fiordland","item":"https://fiordlandlinux.org/about/"}]}]}</script>
 </head>
 <body>
@@ -54,7 +54,7 @@
 
 <section class="sec">
 <h2>What Fiordland is</h2>
-<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, keeps itself current with a tested stable channel, and takes a Btrfs snapshot before every update so a bad one can be undone. The installer, the package manager, the update app and the desktop shell are all written for Fiordland rather than borrowed.</p>
+<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, updates from the Arch repos as a rolling release or from an optional stable channel pinned to an Arch snapshot, and takes a Btrfs snapshot before every system update so a bad one can be undone. The installer, the package manager, the update app and the crest desktop shell are Fiordland projects.</p>
 <p>It is aimed at people who want Arch packages and a fast kernel without assembling the system by hand: new Linux users coming from Windows, gamers, and anyone with an older machine that deserves a second life. The same install adapts to the hardware it lands on.</p>
 </section>
 <section class="sec">
@@ -63,18 +63,18 @@
 </section>
 <section class="sec">
 <h2>History</h2>
-<ol class="timeline"><li><time datetime="2026-11-24">24 November 2026</time><div><b>Fiordland 0.9.0, the public beta.</b><p>Updates carry system changes, so an install keeps up with new ISOs. New installs use GRUB with snapshots you can boot, and the installer can put Fiordland next to Windows.</p></div></li><li><time datetime="2026-11-24">24 November 2026</time><div><b>Fiordland 0.9.1</b><p>A tested stable channel, gaming packages that come with Fiordland, and an installer that cleans up and shows the reason when something fails.</p></div></li><li><time datetime="2026-11-26">26 November 2026</time><div><b>Fiordland 1</b><p>Out of beta, with the Fiordland kernel, crest 1, tawaki 1.0, Kuaka 1.0, weka 1.1, a redesigned installer, faster boot, shutdowns that no longer hang and automatic tuning for weak hardware.</p></div></li></ol>
+<ol class="timeline"><li><time datetime="2026-11-24">24 November 2026</time><div><b>Fiordland 0.9.0, the public beta.</b><p>Updates carry system changes, so an install keeps up with new ISOs. New installs use GRUB with snapshots you can boot, and the installer can put Fiordland next to Windows.</p></div></li><li><time datetime="2026-11-24">24 November 2026</time><div><b>Fiordland 0.9.1</b><p>An optional stable channel pinned to an Arch snapshot, gaming packages that come with Fiordland, and an installer that cleans up and shows the reason when something fails.</p></div></li><li><time datetime="2026-11-26">26 November 2026</time><div><b>Fiordland 1</b><p>Out of beta, with the Fiordland kernel, crest 1, tawaki 1.0, Kuaka 1.0, weka 1.1, a redesigned installer, faster boot, shutdowns that no longer hang and automatic tuning for weak hardware.</p></div></li></ol>
 <p>Fiordland 1 is the first release out of beta. Installed systems move to it with a normal update, and nothing needs reinstalling. Read the full <a href="/news/">release notes</a>.</p>
 </section>
 <section class="sec">
 <h2>What it is made of</h2>
 <div class="tbl"><table><thead><tr><th scope="col">Part</th><th scope="col">Role</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><a href="https://github.com/Fiordland-Linux/tawaki">tawaki</a></th><td>package manager</td><td>Installs, removes and updates software from pacman, Flathub and the AUR with one command.</td></tr><tr><th scope="row"><a href="https://github.com/Fiordland-Linux/rawaru">rawaru</a></th><td>installer</td><td>A graphical installer with 11 desktops, 13 window managers, Btrfs and dual boot with Windows.</td></tr><tr><th scope="row"><a href="https://github.com/Fiordland-Linux/crest">crest</a></th><td>desktop shell</td><td>The Hyprland shell, written in plain QML for Quickshell.</td></tr><tr><th scope="row"><a href="https://github.com/Fiordland-Linux/kuaka">Kuaka</a></th><td>update app</td><td>Shows pending updates, applies them in one click and puts the system back to a snapshot if one goes wrong.</td></tr><tr><th scope="row"><a href="https://github.com/Fiordland-Linux/weka">weka</a></th><td>Desktops app</td><td>Adds, removes and swaps desktops and window managers cleanly, without reinstalling.</td></tr>
-<tr><th scope="row"><a href="/docs/kernel/">The Fiordland kernel</a></th><td>kernel</td><td>A fork of the CachyOS kernel packaging with the BORE scheduler and BBRv3, built for the x86_64 baseline so it runs on any 64 bit CPU.</td></tr></tbody></table></div>
+<tr><th scope="row"><a href="/docs/kernel/">The Fiordland kernel</a></th><td>kernel</td><td>An optional kernel forked from the CachyOS kernel packaging, with the BORE scheduler and BBRv3 as the default congestion control, built for the x86_64 baseline.</td></tr></tbody></table></div>
 <p>The <a href="/software/">software page</a> has versions, languages and source links for every part.</p>
 </section>
 <section class="sec">
 <h2>Who makes it</h2>
-<p>Fiordland Linux was created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It is developed in the open: every package, the installer, the website and the build scripts live in the <a href="https://github.com/Fiordland-Linux/fiordland">Fiordland repository</a>, and the license is GPL 3.0. See <a href="/contribute/">how to contribute</a> if you want to help. The website was designed by taz (<a href="https://github.com/jaxsonbunch">jaxsonbunch</a> on GitHub).</p>
+<p>Fiordland Linux was created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It is developed in the open under the <a href="https://github.com/Fiordland-Linux">Fiordland Linux organization</a> on GitHub: the <a href="https://github.com/Fiordland-Linux/fiordland">main repository</a> holds the packaging, crest, Kereru, the ISO profile, the website and the build scripts, and tawaki, rawaru, kuaka, weka and korimako have their own repositories. Each repository carries the GPL 3.0 license. See <a href="/contribute/">how to contribute</a> if you want to help. The website was designed by taz (<a href="https://github.com/jaxsonbunch">jaxsonbunch</a> on GitHub).</p>
 </section>
 <section class="sec">
 <h2>Built on the work of others</h2>

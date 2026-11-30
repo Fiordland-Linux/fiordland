@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"Installing apps","item":"https://fiordlandlinux.org/docs/apps/"}]}]}</script>
 </head>
 <body>
@@ -80,7 +80,7 @@ tawaki install foo --from aur</code></pre>
 <p>Before the system update, it deletes any <code>.sig</code> file in <code>/var/lib/pacman/sync</code> that is really an HTML error page left by a failed download, so the update does not stop on it.</p>
 <p>When a system update changes the Fiordland release number, tawaki prints it, for example <code>Fiordland 0.9.0 -&gt; 1.0.0</code>, with that release's notes. System changes that ship with a release are applied once, after the pre update snapshot. See <a href="/docs/snapshots/">snapshots and rollback</a> for what to do if an update goes wrong.</p>
 <h3 id="update-channel">Update channel</h3>
-<p>Arch packages arrive through one of two channels. <code>stable</code> is a snapshot of the Arch repos that moves forward every two weeks, after Fiordland's install, update and boot tests pass. Security fixes arrive sooner. <code>rolling</code> gets packages the day Arch releases them: newer and less tested. Stable is the default.</p>
+<p>Arch packages arrive through one of two channels. <code>rolling</code> gets packages as soon as Arch publishes them. <code>stable</code> pins the Arch core, extra and multilib repos to one date in the Arch Linux Archive, and that date is moved forward by hand. There is no fixed schedule, and security fixes wait for the next move. Fiordland, CachyOS, AUR and Flathub packages are not pinned. Desktop installs start on rolling, and Fiordland Server starts on stable.</p>
 <pre><code>fiordland-channel
 fiordland-channel rolling
 fiordland-channel stable</code></pre>

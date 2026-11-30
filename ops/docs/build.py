@@ -116,7 +116,7 @@ ctx = {"latest": (notes[0][1], notes[0][2], notes[0][3]), "ver": version, "shown
        "history": [(v, title, posted, pages.RELEASE_BLURBS.get(v, "")) for v, title, posted, _ in reversed(notes)]}
 
 main, ld = pages.home(ctx)
-emit("/", shell.document("Fiordland Linux", "A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, a tested stable channel and gaming ready.",
+emit("/", shell.document("Fiordland Linux", "A Linux distribution based on Arch, with its own installer, package manager and desktop shell. Btrfs snapshots, the CachyOS kernel and gaming packages by default.",
                          "/", main, full_title=True, ld=ld))
 emit("/news/", news_page(notes))
 
@@ -132,7 +132,7 @@ def build_guides():
     faq = json.loads((pages.CONTENT / "why-faq.json").read_text(encoding="utf-8"))
     emit("/why/", shell.plain_page("Why Fiordland", "What Fiordland Linux does differently from CachyOS and Arch, what they all do, what CachyOS does better, and a side by side table.", "/why/",
                                    lede, body, ld=[faq, shell.crumbs("/why/", "Why Fiordland")]))
-    for url, title, desc, name in (("/low-end/", "Fiordland on older PCs", "How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, a kernel for any 64 bit CPU and light desktops.", "low-end"),
+    for url, title, desc, name in (("/low-end/", "Fiordland on older PCs", "How Fiordland Linux runs on old and low end PCs: the installer switch, automatic tuning, kernels that run on any 64 bit CPU and light desktops.", "low-end"),
                                    ("/mirrors/", "Mirrors", "Mirrors that carry the Fiordland Linux package repo and ISOs, how to pick one, and how to host a mirror of your own.", "mirrors")):
         lede, body = fragment(name)
         emit(url, shell.plain_page(title, desc, url, lede, body))
@@ -155,7 +155,7 @@ def build_guides():
         title, desc, lede, inner = build()
         emit(f"/docs/{slug}/", shell.docs_page(title, desc, f"/docs/{slug}/", lede, inner))
     emit("/docs/", shell.docs_page("Documentation", "Official guides for installing and using Fiordland Linux: install, first steps, apps with tawaki, updates, snapshots, the kernel and the crest shell.",
-                                   "/docs/", "Guides for installing and using Fiordland Linux. Everything here is also in the repository as plain Markdown.", docs_index()))
+                                   "/docs/", "Guides for installing and using Fiordland Linux. Most of them are also in the repository as plain Markdown.", docs_index()))
 
     (OUT / "404.html").write_text(shell.plain_page("Page not found", "That page does not exist on fiordlandlinux.org.", "/404", "Nothing lives at that address.",
                                                    '<ul><li><a href="/">Go to the home page</a></li><li><a href="/docs/">Read the documentation</a></li><li><a href="/download/">Download Fiordland</a></li></ul>',

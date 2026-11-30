@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"First steps","item":"https://fiordlandlinux.org/docs/first-steps/"}]}]}</script>
 </head>
 <body>
@@ -62,14 +62,14 @@
 <pre class="term"><code>tawaki update</code></pre>
 <p>It asks for your password, then updates the system, AUR packages and Flatpaks together. If the Fiordland release number changes, it prints it with the release notes. Close games and apps first, and restart afterwards if the kernel was updated.</p>
 <h2>Install your apps</h2>
-<p>Use tawaki from the terminal. It finds the cleanest source for each app, and <code>i</code> is a shortcut for <code>install</code>:</p>
+<p>Use tawaki from the terminal. It picks a source for each app by itself, and <code>i</code> is a shortcut for <code>install</code>:</p>
 <pre class="term"><code>tawaki install firefox steam discord</code></pre>
 <p>The <a href="/docs/apps/">apps guide</a> covers search, removing, sources and settings. Flathub is already set up, so Flatpak apps work straight away.</p>
 <h2>Already set up for you</h2>
 <ul>
-<li>Graphics drivers for your GPU, Vulkan, and 32 bit libraries for Steam and Wine.</li>
-<li>Steam, the CachyOS builds of Proton and Wine, umu launcher, gamemode, MangoHud and gamescope. Remove them with <code>sudo pacman -Rns fiordland-gaming</code> if you do not play.</li>
-<li>Btrfs with automatic snapshots before every update, so a bad update can be <a href="/docs/snapshots/">undone</a>.</li>
+<li>Graphics drivers for your GPU and Vulkan, plus 32 bit libraries for Steam and Wine unless the Low end PC option was on.</li>
+<li>Steam, the CachyOS builds of Proton and Wine, umu launcher, gamemode, MangoHud and gamescope, unless the Low end PC option was on. Remove them with <code>sudo pacman -Rns fiordland-gaming</code> if you do not play.</li>
+<li>Btrfs with automatic snapshots before every system update, so a bad update can be <a href="/docs/snapshots/">undone</a>.</li>
 <li>Printing with network printers found automatically, Bluetooth, power profiles, firmware updates and zram swap.</li>
 <li>A firewall (ufw) that blocks incoming connections, and encrypted DNS one command away with <code>sudo fiordland dns tls</code>.</li>
 <li>GRUB, with other systems found by <code>os-prober</code>. On a dual boot, the menu lists both Fiordland and Windows.</li>
@@ -80,7 +80,7 @@
 <ul>
 <li><b>Change desktop.</b> Open Desktops (<code>weka</code>) to add, remove or swap desktops and window managers without reinstalling.</li>
 <li><b>Choose a kernel.</b> The CachyOS kernel is the default and the Arch kernel stays as a backup. To try the <a href="/docs/kernel/">Fiordland kernel</a>, run <code>sudo fiordland kernel fiord</code>.</li>
-<li><b>Pick a channel.</b> Stable is the default. <code>fiordland-channel rolling</code> gets packages the day Arch releases them.</li>
+<li><b>Pick a channel.</b> Desktop installs start on rolling. <code>sudo fiordland-channel stable</code> pins the Arch repos to one Arch Linux Archive date instead.</li>
 <li><b>Tune for the machine.</b> Fiordland picks lighter settings on weak hardware by itself. <code>fiordland-tune status</code> shows what is in use, and <code>sudo fiordland-tune apply low-end</code>, <code>balanced</code> or <code>performance</code> chooses by hand.</li>
 <li><b>Live wallpapers.</b> If you own Wallpaper Engine on Steam, <a href="/docs/live-wallpapers/">Kereru</a> plays your wallpapers.</li>
 </ul>

@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=7">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=40">
+<link rel="stylesheet" href="/assets/site.css?v=41">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"Live wallpapers","item":"https://fiordlandlinux.org/docs/live-wallpapers/"}]}]}</script>
 </head>
 <body>
@@ -62,10 +62,10 @@
 <h2 id="choosing-wallpapers">Choosing wallpapers</h2>
 <p>The picker shows every wallpaper it finds, with a preview. Click <strong>all screens</strong> to set one wallpaper everywhere, or click a screen's name to give that screen its own. Search and the scene and video filters narrow the list.</p>
 <p>Previews of wallpapers marked mature on the Workshop are blurred. Turn on <strong>show mature previews</strong> in the settings to see them.</p>
-<p>Kererū plays scene and video wallpapers. Web and application wallpapers aren't supported yet. Web wallpapers show up greyed out, and you can't pick them.</p>
+<p>Kererū plays scene and video wallpapers. Web and application wallpapers aren't supported. Web wallpapers show up greyed out, and you can't pick them.</p>
 <h2 id="safety">Safety</h2>
 <p>Workshop wallpapers are files made by strangers, so Kererū runs the engine in a <a href="https://github.com/containers/bubblewrap">bubblewrap</a> sandbox. Inside it the engine has no network access and can't see your home folder. It can only read the wallpapers it is showing, Wallpaper Engine's assets, the system's libraries, and your display. When sound is on, it can also use your sound server.</p>
-<p>The sandbox can't limit what the engine does with your display. It draws through the same Wayland or X11 connection as your other apps, so a wallpaper that broke out of the engine itself could still ask the compositor for things any app can, such as reading the screen or typing into other windows. Fiordland's Hyprland setup offers no way to take those away from one app yet. Only use wallpapers from creators you trust if that worries you.</p>
+<p>The sandbox can't limit what the engine does with your display. It draws through the same Wayland or X11 connection as your other apps, so a wallpaper that broke out of the engine itself could still ask the compositor for things any app can, such as reading the screen or typing into other windows. Fiordland's Hyprland setup offers no way to take those away from one app. Only use wallpapers from creators you trust if that worries you.</p>
 <p>Web wallpapers aren't supported because they would need a web browser engine running untrusted code.</p>
 <h2 id="getting-new-wallpapers">Getting new wallpapers</h2>
 <p>The <strong>workshop</strong> tab shows wallpapers from the Steam Workshop: trending, most subscribed or newest. Type in the search box and press Enter to search. The scene and video filters work here too. Web wallpapers are listed but greyed out.</p>

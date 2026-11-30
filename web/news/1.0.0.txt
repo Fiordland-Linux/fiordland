@@ -11,3 +11,4 @@ Fiordland 1
 - Now included: firewall on by default, printing with network printer discovery, Bluetooth, firmware updates (fwupd), disk health tools, CJK and emoji fonts, audio and video codecs with hardware decoding, plocate, and monthly Btrfs scrubs. Snapshots from updates are trimmed to the newest 10.
 - Optional: encrypted DNS with `sudo fiordland dns tls` and a Btrfs swap file with `sudo fiordland-tune swapfile 8`.
 - Updated install image 2026.11.26-3: the installer asks you to join Wi-Fi before it starts, retries slow downloads, and the crest lock screen accepts your password every time.
+- Correction, 2026-11-29: `fiordland-tune` treats two or fewer CPU threads as low-end, not only exactly two.
