@@ -1,0 +1,34 @@
+[Unit]
+Description=Post GitHub webhook events for Fiordland-Linux repos to Discord
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I /usr/local/bin/fiordland-github-hooks
+EnvironmentFile=/etc/fiordland/discord.env
+LoadCredential=hook-secret:/etc/fiordland/github-hook.secret
+Environment=STATE_FILE=/var/lib/fiordland-github-hooks/seen.json
+Environment=HOOK_LISTEN=127.0.0.1:8471
+DynamicUser=yes
+StateDirectory=fiordland-github-hooks
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
