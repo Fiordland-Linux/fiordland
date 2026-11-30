@@ -80,7 +80,7 @@ fiordland-channel stable</code></pre>
 <li>Updates to the kernel, firmware, systemd, glibc, Mesa and NVIDIA drivers need a restart to take effect. Until then, new USB devices and some drivers may not load.</li>
 </ul>
 <h2>When an update goes wrong</h2>
-<p>A snapshot is taken before every update, so you can go back. See <a href="/docs/snapshots/">snapshots and rollback</a>. If the desktop does not start, pick the Arch kernel or safe graphics in the boot menu first, or boot an older snapshot from the Fiordland snapshots entry. Each snapshot includes its own kernel, so this also undoes a bad kernel update.</p>
+<p>A snapshot is taken before every system update (pacman and AUR packages, not Flatpaks), so you can go back. See <a href="/docs/snapshots/">snapshots and rollback</a>. If the desktop does not start, pick the Arch kernel or safe graphics in the boot menu first, or boot an older snapshot from the Fiordland snapshots entry. Each snapshot includes its own kernel, so this also undoes a bad kernel update.</p>
 <h2>Clean up</h2>
 <p>Old package downloads are cleared every week automatically, keeping the last three versions. To remove packages nothing uses any more:</p>
 <pre class="term"><code>sudo pacman -Rns $(pacman -Qdtq)</code></pre>
