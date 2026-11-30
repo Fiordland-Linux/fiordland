@@ -13,11 +13,18 @@ other_firewall() {
 unit_enabled() {
   [ "$(systemctl is-enabled "$1" 2>/dev/null || true)" = enabled ]
 }
+listen_ports() {
+  awk -v fallback="${1:-}" '
+    tolower($1) == "port" { print $2; ports = 1 }
+    tolower($1) == "listenaddress" && ($2 ~ /^\[.*\]:[0-9]+$/ || $2 ~ /^[^:]+:[0-9]+$/) { sub(/.*:/, "", $2); print $2 }
+    END { if (fallback && !ports) print fallback }
+  '
+}
 ssh_ports() {
   local p s
-  p=$(sshd -T 2>/dev/null | awk '$1 == "port" { print $2 }' || true)
+  p=$(sshd -T 2>/dev/null | listen_ports || true)
   if [ -z "$p" ]; then
-    p=$(cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null | awk 'tolower($1) == "port" { print $2 }' || true)
+    p=$(cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null | listen_ports 22 || true)
   fi
   if unit_enabled sshd.socket; then
     s=$(systemctl show -P Listen sshd.socket 2>/dev/null | sed -nE 's/^.*:([0-9]+) \(Stream\)$/\1/p' || true)
