@@ -25,6 +25,10 @@ const INSTANT_CRASH: Duration = Duration::from_secs(4);
 const MAX_INSTANT: u32 = 2;
 const MENU_ITEMS: usize = 40;
 const HYPR_EVERY: Duration = Duration::from_secs(30);
+const HANDOVER_TICK: Duration = Duration::from_millis(150);
+const HANDOVER_SETTLE: Duration = Duration::from_millis(400);
+const HANDOVER_BLIND: Duration = Duration::from_millis(2500);
+const HANDOVER_MAX: Duration = Duration::from_secs(10);
 
 static QUIT: AtomicBool = AtomicBool::new(false);
 
@@ -360,9 +364,18 @@ impl ksni::Tray for Tray {
 }
 
 type Starter = fn(&std::path::Path, &Plan, Option<&std::path::Path>) -> Result<Engine>;
+type LayerProbe = fn() -> Option<Vec<i32>>;
+
+struct Handover {
+    engine: Engine,
+    since: Instant,
+    mapped_at: Option<Instant>,
+}
 
 struct Supervisor {
     start: Starter,
+    layers: Option<LayerProbe>,
+    outgoing: Option<Handover>,
     log: Option<std::path::PathBuf>,
     engine: Option<Engine>,
     running_plan: Option<Plan>,
@@ -375,14 +388,91 @@ struct Supervisor {
 }
 
 impl Supervisor {
+    fn new(start: Starter, log: Option<std::path::PathBuf>, layers: Option<LayerProbe>) -> Supervisor {
+        Supervisor {
+            start,
+            layers,
+            outgoing: None,
+            log,
+            engine: None,
+            running_plan: None,
+            failures: 0,
+            retry_at: Instant::now(),
+            gave_up_on: None,
+            instant: 0,
+            tried: None,
+            broken: Vec::new(),
+        }
+    }
+
     fn stop(&mut self) {
+        if let Some(h) = self.outgoing.take() {
+            h.engine.stop();
+        }
         if let Some(e) = self.engine.take() {
             e.stop();
         }
         self.running_plan = None;
     }
 
+    fn handing_over(&self) -> bool {
+        self.outgoing.is_some()
+    }
+
+    fn retire(&mut self, keep: bool) {
+        self.running_plan = None;
+        let Some(mut e) = self.engine.take() else {
+            return;
+        };
+        if !keep || !e.alive() {
+            e.stop();
+            return;
+        }
+        match self.outgoing.as_mut() {
+            Some(h) => {
+                h.since = Instant::now();
+                h.mapped_at = None;
+                std::thread::spawn(move || e.stop());
+            }
+            None => {
+                self.outgoing = Some(Handover {
+                    engine: e,
+                    since: Instant::now(),
+                    mapped_at: None,
+                });
+            }
+        }
+    }
+
+    fn handover(&mut self) {
+        let Some(h) = self.outgoing.as_mut() else {
+            return;
+        };
+        let ready = match self.engine.as_ref() {
+            None => true,
+            Some(_) if h.since.elapsed() >= HANDOVER_MAX => true,
+            Some(e) => match self.layers.and_then(|f| f()) {
+                Some(pids) if e.shows_layer(&pids) => {
+                    h.mapped_at.get_or_insert_with(Instant::now).elapsed() >= HANDOVER_SETTLE
+                }
+                Some(_) => false,
+                None => h.since.elapsed() >= HANDOVER_BLIND,
+            },
+        };
+        if ready {
+            if let Some(h) = self.outgoing.take() {
+                std::thread::spawn(move || h.engine.stop());
+            }
+        }
+    }
+
     fn step(&mut self, want: &Plan, bin: Option<&std::path::Path>) -> Option<String> {
+        let out = self.step_engine(want, bin);
+        self.handover();
+        out
+    }
+
+    fn step_engine(&mut self, want: &Plan, bin: Option<&std::path::Path>) -> Option<String> {
         let Some(bin) = bin else {
             self.stop();
             return Some("linux-wallpaperengine isn't installed".into());
@@ -421,7 +511,7 @@ impl Supervisor {
             }
         }
         if self.running_plan.as_ref() != Some(want) {
-            self.stop();
+            self.retire(!want.screens.is_empty() && self.gave_up_on.as_ref() != Some(want));
             if self.gave_up_on.as_ref() != Some(want) {
                 self.gave_up_on = None;
                 if self.failures >= MAX_FAILURES || self.instant >= MAX_INSTANT {
@@ -666,18 +756,11 @@ pub fn run(autostart: bool) -> Result<()> {
     let mut hypr_live = hypr && spawn_hypr_watcher(tx.clone(), hypr_pending.clone());
     let mut covered = sys::Covered::default();
     let mut covered_at: Option<Instant> = None;
-    let mut sup = Supervisor {
-        start: Engine::start,
-        log: engine::log_path(),
-        engine: None,
-        running_plan: None,
-        failures: 0,
-        retry_at: Instant::now(),
-        gave_up_on: None,
-        instant: 0,
-        tried: None,
-        broken: Vec::new(),
-    };
+    let mut sup = Supervisor::new(
+        Engine::start,
+        engine::log_path(),
+        hypr.then_some(sys::hypr_layer_pids as LayerProbe),
+    );
     let mut notified: Option<Plan> = None;
     let mut scaler = crate::scale::Scaler::default();
     let mut shown = View::default();
@@ -691,7 +774,8 @@ pub fn run(autostart: bool) -> Result<()> {
             break;
         }
         let mut force = std::mem::take(&mut woke);
-        match rx.recv_timeout(TICK) {
+        let tick = if sup.handing_over() { HANDOVER_TICK } else { TICK };
+        match rx.recv_timeout(tick) {
             Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Msg::Wake) => force = true,
             Ok(Msg::Outputs(fresh)) => screens.outputs(fresh),
@@ -928,18 +1012,7 @@ mod tests {
 
     #[test]
     fn supervisor_reports_missing_engine() {
-        let mut s = Supervisor {
-            start: Engine::start_direct,
-            log: None,
-            engine: None,
-            running_plan: None,
-            failures: 0,
-            retry_at: Instant::now(),
-            gave_up_on: None,
-            instant: 0,
-            tried: None,
-            broken: Vec::new(),
-        };
+        let mut s = Supervisor::new(Engine::start_direct, None, None);
         let plan = engine::plan(&Config::default(), &Library::default(), &[]);
         assert!(s.step(&plan, None).unwrap().contains("isn't installed"));
         assert!(s
@@ -950,18 +1023,7 @@ mod tests {
 
     #[test]
     fn supervisor_gives_up_fast_on_instant_crashes() {
-        let mut s = Supervisor {
-            start: Engine::start_direct,
-            log: None,
-            engine: None,
-            running_plan: None,
-            failures: 0,
-            retry_at: Instant::now(),
-            gave_up_on: None,
-            instant: 0,
-            tried: None,
-            broken: Vec::new(),
-        };
+        let mut s = Supervisor::new(Engine::start_direct, None, None);
         let plan = Plan {
             screens: vec![("X".into(), std::path::PathBuf::from("/nonexistent"))],
             assets: None,
@@ -984,18 +1046,7 @@ mod tests {
 
     #[test]
     fn supervisor_gives_up_after_repeated_quick_crashes() {
-        let mut s = Supervisor {
-            start: Engine::start_direct,
-            log: None,
-            engine: None,
-            running_plan: None,
-            failures: 0,
-            retry_at: Instant::now(),
-            gave_up_on: None,
-            instant: 0,
-            tried: None,
-            broken: Vec::new(),
-        };
+        let mut s = Supervisor::new(Engine::start_direct, None, None);
         let plan = Plan {
             screens: vec![("X".into(), std::path::PathBuf::from("/nonexistent"))],
             assets: None,
@@ -1021,5 +1072,66 @@ mod tests {
         assert!(s.step(&other, Some(bin)).is_none());
         assert!(s.engine.is_some());
         s.stop();
+    }
+
+    fn sleeper(tag: &str) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let p = std::env::temp_dir().join(format!("kereru-sleeper-{tag}-{}", std::process::id()));
+        std::fs::write(&p, "#!/bin/sh\nexec sleep 30\n").unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        p
+    }
+
+    fn plan_for(dir: &str) -> Plan {
+        Plan {
+            screens: vec![("X".into(), std::path::PathBuf::from(dir))],
+            assets: None,
+            fps: 30,
+            sound: false,
+            volume: 0,
+            scaling: "fill",
+            fullscreen_pause: true,
+        }
+    }
+
+    #[test]
+    fn switching_keeps_the_old_engine_until_the_new_one_is_up() {
+        let bin = sleeper("blind");
+        let mut s = Supervisor::new(Engine::start_direct, None, None);
+        s.step(&plan_for("/a"), Some(&bin));
+        assert!(s.engine.is_some() && !s.handing_over());
+        s.step(&plan_for("/b"), Some(&bin));
+        assert!(s.handing_over());
+        assert!(s.engine.is_some());
+        s.step(&plan_for("/b"), Some(&bin));
+        assert!(s.handing_over());
+        s.outgoing.as_mut().unwrap().since = Instant::now() - HANDOVER_BLIND;
+        s.step(&plan_for("/b"), Some(&bin));
+        assert!(!s.handing_over());
+        s.stop();
+        let _ = std::fs::remove_file(bin);
+    }
+
+    #[test]
+    fn switching_waits_for_the_new_layer() {
+        fn none() -> Option<Vec<i32>> {
+            Some(Vec::new())
+        }
+        let bin = sleeper("layer");
+        let mut s = Supervisor::new(Engine::start_direct, None, Some(none));
+        s.step(&plan_for("/a"), Some(&bin));
+        s.step(&plan_for("/b"), Some(&bin));
+        s.outgoing.as_mut().unwrap().since = Instant::now() - HANDOVER_BLIND;
+        s.step(&plan_for("/b"), Some(&bin));
+        assert!(s.handing_over());
+        s.outgoing.as_mut().unwrap().since = Instant::now() - HANDOVER_MAX;
+        s.step(&plan_for("/b"), Some(&bin));
+        assert!(!s.handing_over());
+        s.step(&plan_for("/c"), Some(&bin));
+        s.step(&plan_for("/d"), Some(&bin));
+        assert!(s.handing_over());
+        s.step(&Plan { screens: Vec::new(), ..plan_for("/d") }, Some(&bin));
+        assert!(!s.handing_over() && s.engine.is_none());
+        let _ = std::fs::remove_file(bin);
     }
 }

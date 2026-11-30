@@ -293,6 +293,29 @@ pub fn hypr_covered() -> Option<Covered> {
     covered_in(&hypr_query("j/monitors")?, &hypr_query("j/clients")?)
 }
 
+pub fn layer_pids_in(layers: &str) -> Vec<i32> {
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(layers) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for m in v.as_object().into_iter().flat_map(|o| o.values()) {
+        for list in m["levels"].as_object().into_iter().flat_map(|o| o.values()) {
+            for l in list.as_array().into_iter().flatten() {
+                if let Some(p) = l["pid"].as_i64().and_then(|p| i32::try_from(p).ok()) {
+                    if p > 1 && !out.contains(&p) {
+                        out.push(p);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn hypr_layer_pids() -> Option<Vec<i32>> {
+    Some(layer_pids_in(&hypr_query("j/layers")?))
+}
+
 pub fn mem_total_kb(meminfo: &str) -> Option<u64> {
     meminfo
         .lines()
@@ -430,6 +453,15 @@ mod tests {
         ] {
             assert!(hypr_event_matters(l), "{l}");
         }
+    }
+
+    #[test]
+    fn layer_pids_are_read_from_every_level() {
+        let j = r#"{"HDMI-A-1":{"levels":{"0":[{"namespace":"crest-background","pid":20}],"1":[{"namespace":"linux-wallpaperengine","pid":31},{"namespace":"x","pid":20}],"2":[]}},"DP-1":{"levels":{"1":[{"pid":1},{"pid":44}]}}}"#;
+        let mut got = layer_pids_in(j);
+        got.sort();
+        assert_eq!(got, [20, 31, 44]);
+        assert!(layer_pids_in("not json").is_empty());
     }
 
     #[test]

@@ -498,6 +498,10 @@ impl Engine {
         self.started.elapsed()
     }
 
+    pub fn shows_layer(&self, pids: &[i32]) -> bool {
+        pids.contains(&self.pid) || descendants(self.pid).iter().any(|p| pids.contains(p))
+    }
+
     fn find_target(&self) -> Option<i32> {
         descendants(self.pid)
             .into_iter()
