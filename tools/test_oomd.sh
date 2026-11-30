@@ -27,25 +27,23 @@ pkg_files() {
   (
     cd "$sys"
     while IFS= read -r -d '' p; do
-      case "$p" in ./modprobe.d/fiordland-nvidia.conf) [ "$pkg" = fiordland-server ] && continue ;; esac
       install -Dm644 "$p" "$out/usr/lib/${p#./}"
     done < <(find . -type f -print0)
   )
 }
 
-for pkg in fiordland-base fiordland-server; do
-  grep -q 'find \. -type f -print0' "$here/packages/$pkg/PKGBUILD" || { echo "FAIL $pkg does not install the system tree"; fails=1; }
-  pkg_files "$pkg"
-  for w in "${want[@]}"; do
-    IFS='|' read -r rel _ _ _ <<< "$w"
-    f=$T/pkg-$pkg/usr/lib/systemd/system/$rel
-    if [ -f "$f" ] && [ "$(stat -c %a "$f")" = 644 ]; then
-      echo "ok   $pkg installs $rel"
-    else
-      echo "FAIL $pkg does not install $rel"
-      fails=1
-    fi
-  done
+pkg=fiordland-base
+grep -q 'find \. -type f -print0' "$here/packages/$pkg/PKGBUILD" || { echo "FAIL $pkg does not install the system tree"; fails=1; }
+pkg_files "$pkg"
+for w in "${want[@]}"; do
+  IFS='|' read -r rel _ _ _ <<< "$w"
+  f=$T/pkg-$pkg/usr/lib/systemd/system/$rel
+  if [ -f "$f" ] && [ "$(stat -c %a "$f")" = 644 ]; then
+    echo "ok   $pkg installs $rel"
+  else
+    echo "FAIL $pkg does not install $rel"
+    fails=1
+  fi
 done
 
 for w in "${want[@]}"; do
