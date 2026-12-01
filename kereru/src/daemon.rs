@@ -841,7 +841,11 @@ pub fn run(autostart: bool) -> Result<()> {
                 let item = cfg.wallpaper_for(screen).and_then(|k| lib.current(k));
                 match item.and_then(|i| i.video.map(|v| (v, i.preview))) {
                     Some((video, still)) => {
-                        desk.push(colors::DeskVideo { screen: screen.clone(), video, still });
+                        desk.push(colors::DeskVideo {
+                            screen: screen.clone(),
+                            video,
+                            still,
+                        });
                         false
                     }
                     None => true,
@@ -877,7 +881,11 @@ pub fn run(autostart: bool) -> Result<()> {
         } else if sup.gave_up_on.is_none() {
             notified = None;
         }
-        if problem.is_none() && cfg.wallpaper.is_some() && want.screens.is_empty() && desk.is_empty() {
+        if problem.is_none()
+            && cfg.wallpaper.is_some()
+            && want.screens.is_empty()
+            && desk.is_empty()
+        {
             problem = Some(if monitors.is_empty() {
                 "No screens found".into()
             } else if monitors

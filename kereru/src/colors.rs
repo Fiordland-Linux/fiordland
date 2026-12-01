@@ -224,7 +224,13 @@ pub fn accent_of(img: &DynamicImage) -> Option<[u8; 3]> {
     let min = rgb[0].min(rgb[1]).min(rgb[2]);
     let sat = ((max - min) / max).max(0.45);
     let val = max.clamp(0.6, 0.9);
-    let hue_part = rgb.map(|c| if max - min > 1e-6 { (c - min) / (max - min) } else { 0.0 });
+    let hue_part = rgb.map(|c| {
+        if max - min > 1e-6 {
+            (c - min) / (max - min)
+        } else {
+            0.0
+        }
+    });
     Some(hue_part.map(|t| ((val * (1.0 - sat * (1.0 - t))) * 255.0).round() as u8))
 }
 
@@ -341,7 +347,9 @@ fn kitty_reload() {
 }
 
 fn kitty_apply(accent: [u8; 3]) {
-    let Some(dir) = kitty_dir().filter(|d| d.is_dir()) else { return };
+    let Some(dir) = kitty_dir().filter(|d| d.is_dir()) else {
+        return;
+    };
     let main = dir.join("kitty.conf");
     if let Some(conf) = sys::read_limited(&main, 1 << 20) {
         if let Some(next) = kitty_include(&conf) {
@@ -352,13 +360,17 @@ fn kitty_apply(accent: [u8; 3]) {
         }
     }
     let tmp = dir.join(".kereru-colors.conf.tmp");
-    if std::fs::write(&tmp, kitty_conf(accent)).is_ok() && std::fs::rename(&tmp, dir.join("kereru-colors.conf")).is_ok() {
+    if std::fs::write(&tmp, kitty_conf(accent)).is_ok()
+        && std::fs::rename(&tmp, dir.join("kereru-colors.conf")).is_ok()
+    {
         kitty_reload();
     }
 }
 
 fn kitty_clear() {
-    let Some(f) = kitty_dir().map(|d| d.join("kereru-colors.conf")) else { return };
+    let Some(f) = kitty_dir().map(|d| d.join("kereru-colors.conf")) else {
+        return;
+    };
     if std::fs::remove_file(f).is_ok() {
         kitty_reload();
     }
@@ -373,7 +385,12 @@ impl Accent {
         Accent { last: None }
     }
 
-    pub fn follow(&mut self, key: Option<&str>, on: bool, preview: impl FnOnce(&str) -> Option<PathBuf>) {
+    pub fn follow(
+        &mut self,
+        key: Option<&str>,
+        on: bool,
+        preview: impl FnOnce(&str) -> Option<PathBuf>,
+    ) {
         if !on {
             if self.last.take().is_some() {
                 std::thread::spawn(kitty_clear);
@@ -387,9 +404,14 @@ impl Accent {
         self.last = Some(key.to_string());
         let Some(path) = preview(key) else { return };
         std::thread::spawn(move || {
-            let Some(c) = open_image(&path).as_ref().and_then(accent_of) else { return };
+            let Some(c) = open_image(&path).as_ref().and_then(accent_of) else {
+                return;
+            };
             if sys::kde() {
-                sys::spawn_detached("/usr/bin/plasma-apply-colorscheme", ["--accent-color", &hex(c)]);
+                sys::spawn_detached(
+                    "/usr/bin/plasma-apply-colorscheme",
+                    ["--accent-color", &hex(c)],
+                );
             }
             kitty_apply(c);
         });
@@ -401,9 +423,22 @@ pub const KDE_LOCK_PLUGIN: &str = "org.fiordland.kereru";
 type LockFiles = (Option<PathBuf>, Option<PathBuf>);
 
 fn kde_lock_group(key: &str) -> Vec<String> {
-    ["--file", "kscreenlockerrc", "--group", "Greeter", "--group", "Wallpaper", "--group", KDE_LOCK_PLUGIN, "--group", "General", "--key", key]
-        .map(String::from)
-        .to_vec()
+    [
+        "--file",
+        "kscreenlockerrc",
+        "--group",
+        "Greeter",
+        "--group",
+        "Wallpaper",
+        "--group",
+        KDE_LOCK_PLUGIN,
+        "--group",
+        "General",
+        "--key",
+        key,
+    ]
+    .map(String::from)
+    .to_vec()
 }
 
 fn kde_lock_set(key: &str, value: Option<&Path>) -> Vec<String> {
@@ -416,15 +451,30 @@ fn kde_lock_set(key: &str, value: Option<&Path>) -> Vec<String> {
 }
 
 fn kde_lock_plugin(id: &str) -> Vec<String> {
-    ["--file", "kscreenlockerrc", "--group", "Greeter", "--key", "WallpaperPlugin", id]
-        .map(String::from)
-        .to_vec()
+    [
+        "--file",
+        "kscreenlockerrc",
+        "--group",
+        "Greeter",
+        "--key",
+        "WallpaperPlugin",
+        id,
+    ]
+    .map(String::from)
+    .to_vec()
 }
 
-pub fn kde_lock_writes(current: &str, previous: &str, want: Option<&LockFiles>) -> Vec<Vec<String>> {
+pub fn kde_lock_writes(
+    current: &str,
+    previous: &str,
+    want: Option<&LockFiles>,
+) -> Vec<Vec<String>> {
     match want {
         Some((video, still)) => {
-            let mut w = vec![kde_lock_set("Video", video.as_deref()), kde_lock_set("Still", still.as_deref())];
+            let mut w = vec![
+                kde_lock_set("Video", video.as_deref()),
+                kde_lock_set("Still", still.as_deref()),
+            ];
             if current != KDE_LOCK_PLUGIN {
                 let mut keep = kde_lock_group("Previous");
                 keep.push(current.to_string());
@@ -434,7 +484,11 @@ pub fn kde_lock_writes(current: &str, previous: &str, want: Option<&LockFiles>) 
             w
         }
         None if current == KDE_LOCK_PLUGIN => {
-            let back = if previous.is_empty() || previous == KDE_LOCK_PLUGIN { "org.kde.image" } else { previous };
+            let back = if previous.is_empty() || previous == KDE_LOCK_PLUGIN {
+                "org.kde.image"
+            } else {
+                previous
+            };
             vec![kde_lock_plugin(back)]
         }
         None => Vec::new(),
@@ -445,7 +499,12 @@ fn kde_lock_installed() -> bool {
     sys::data_home()
         .into_iter()
         .chain([PathBuf::from("/usr/share")])
-        .any(|d| d.join("plasma/wallpapers").join(KDE_LOCK_PLUGIN).join("metadata.json").is_file())
+        .any(|d| {
+            d.join("plasma/wallpapers")
+                .join(KDE_LOCK_PLUGIN)
+                .join("metadata.json")
+                .is_file()
+        })
 }
 
 fn kde_read(args: &[&str]) -> String {
@@ -462,9 +521,29 @@ fn kde_read(args: &[&str]) -> String {
 }
 
 fn kde_lock_apply(want: Option<LockFiles>) {
-    let current = kde_read(&["--file", "kscreenlockerrc", "--group", "Greeter", "--key", "WallpaperPlugin", "--default", "org.kde.image"]);
+    let current = kde_read(&[
+        "--file",
+        "kscreenlockerrc",
+        "--group",
+        "Greeter",
+        "--key",
+        "WallpaperPlugin",
+        "--default",
+        "org.kde.image",
+    ]);
     let previous = kde_read(&[
-        "--file", "kscreenlockerrc", "--group", "Greeter", "--group", "Wallpaper", "--group", KDE_LOCK_PLUGIN, "--group", "General", "--key", "Previous",
+        "--file",
+        "kscreenlockerrc",
+        "--group",
+        "Greeter",
+        "--group",
+        "Wallpaper",
+        "--group",
+        KDE_LOCK_PLUGIN,
+        "--group",
+        "General",
+        "--key",
+        "Previous",
     ]);
     for args in kde_lock_writes(&current, &previous, want.as_ref()) {
         let _ = std::process::Command::new("/usr/bin/kwriteconfig6")
@@ -499,7 +578,12 @@ pub fn kde_screen_order(json: &str) -> Vec<String> {
         .into_iter()
         .flatten()
         .filter(|o| o["enabled"].as_bool() == Some(true))
-        .filter_map(|o| Some((o["priority"].as_u64().unwrap_or(u64::MAX), o["name"].as_str()?.to_string())))
+        .filter_map(|o| {
+            Some((
+                o["priority"].as_u64().unwrap_or(u64::MAX),
+                o["name"].as_str()?.to_string(),
+            ))
+        })
         .collect();
     outs.sort();
     outs.into_iter().map(|(_, n)| n).collect()
@@ -847,18 +931,28 @@ mod tests {
 
     #[test]
     fn kde_lock_takes_over_and_hands_back() {
-        let files = (Some(PathBuf::from("/w/a.mp4")), Some(PathBuf::from("/w/a.jpg")));
+        let files = (
+            Some(PathBuf::from("/w/a.mp4")),
+            Some(PathBuf::from("/w/a.jpg")),
+        );
         let on = kde_lock_writes("org.kde.image", "", Some(&files));
         assert_eq!(on.len(), 4);
         assert_eq!(on[0].last().unwrap(), "/w/a.mp4");
         assert_eq!(on[2].last().unwrap(), "org.kde.image");
         assert_eq!(on[3].last().unwrap(), KDE_LOCK_PLUGIN);
-        let again = kde_lock_writes(KDE_LOCK_PLUGIN, "org.kde.image", Some(&(None, Some(PathBuf::from("/w/b.png")))));
+        let again = kde_lock_writes(
+            KDE_LOCK_PLUGIN,
+            "org.kde.image",
+            Some(&(None, Some(PathBuf::from("/w/b.png")))),
+        );
         assert_eq!(again.len(), 2);
         assert_eq!(again[0].last().unwrap(), "--delete");
         let off = kde_lock_writes(KDE_LOCK_PLUGIN, "org.kde.potd", None);
         assert_eq!(off, vec![kde_lock_plugin("org.kde.potd")]);
-        assert_eq!(kde_lock_writes(KDE_LOCK_PLUGIN, "", None), vec![kde_lock_plugin("org.kde.image")]);
+        assert_eq!(
+            kde_lock_writes(KDE_LOCK_PLUGIN, "", None),
+            vec![kde_lock_plugin("org.kde.image")]
+        );
         assert!(kde_lock_writes("org.kde.image", "", None).is_empty());
     }
 
@@ -871,11 +965,21 @@ mod tests {
         let bg = get("background");
         assert!(u8::from_str_radix(&bg[5..7], 16).unwrap() <= 12, "{bg}");
         let red = get("color1");
-        assert!(u8::from_str_radix(&red[1..3], 16).unwrap() > u8::from_str_radix(&red[3..5], 16).unwrap(), "{red}");
+        assert!(
+            u8::from_str_radix(&red[1..3], 16).unwrap()
+                > u8::from_str_radix(&red[3..5], 16).unwrap(),
+            "{red}"
+        );
         assert!(kitty_conf([40, 110, 230]).contains("color15 #"));
-        assert_eq!(kitty_include("font_size 11\n").unwrap(), "font_size 11\ninclude kereru-colors.conf\n");
+        assert_eq!(
+            kitty_include("font_size 11\n").unwrap(),
+            "font_size 11\ninclude kereru-colors.conf\n"
+        );
         assert_eq!(kitty_include("a\ninclude kereru-colors.conf\n"), None);
-        assert_eq!(kitty_include("include ${HOME}/.config/kitty/kereru-colors.conf"), None);
+        assert_eq!(
+            kitty_include("include ${HOME}/.config/kitty/kereru-colors.conf"),
+            None
+        );
     }
 
     #[test]

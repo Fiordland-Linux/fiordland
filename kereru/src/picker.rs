@@ -650,12 +650,14 @@ fn steam_remove(ui: &App, key: String, title: String) {
                     s.leaving.retain(|(k, _)| *k != key);
                     s.leaving.push((key, Instant::now()));
                 }
-                ui.set_lib_status(format!("Unsubscribed from {title}. Steam is deleting it.").into());
+                ui.set_lib_status(
+                    format!("Unsubscribed from {title}. Steam is deleting it.").into(),
+                );
                 check_leaving(ui, st);
             }
-            steam::Event::NoSteam => ui.set_lib_status(
-                "Couldn't reach Steam. Open Steam and press remove again.".into(),
-            ),
+            steam::Event::NoSteam => {
+                ui.set_lib_status("Couldn't reach Steam. Open Steam and press remove again.".into())
+            }
             steam::Event::Failed(why) => {
                 ui.set_lib_status(format!("Couldn't remove {title}: {why}.").into())
             }
@@ -705,8 +707,7 @@ fn download(ui: &App, st: &Rc<std::cell::RefCell<State>>, root: PathBuf, user: S
                 steamcmd::Outcome::SignIn => {
                     ui.set_steam_state("out".into());
                     ui.set_steam_note(
-                        "Steam wants you to sign in again. Press sign in here."
-                            .into(),
+                        "Steam wants you to sign in again. Press sign in here.".into(),
                     );
                     open_in_steam(ui, st, &id, "Steam signed Kererū out. ");
                 }

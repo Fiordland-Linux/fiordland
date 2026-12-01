@@ -197,8 +197,18 @@ pub fn open_url(url: &str) {
 pub fn xdg_knows(desktop: &str) -> bool {
     matches!(
         desktop,
-        "Cinnamon" | "X-Cinnamon" | "ENLIGHTENMENT" | "KDE" | "DEEPIN" | "Deepin" | "deepin"
-            | "LXDE" | "LXQt" | "MATE" | "XFCE" | "X-Generic"
+        "Cinnamon"
+            | "X-Cinnamon"
+            | "ENLIGHTENMENT"
+            | "KDE"
+            | "DEEPIN"
+            | "Deepin"
+            | "deepin"
+            | "LXDE"
+            | "LXQt"
+            | "MATE"
+            | "XFCE"
+            | "X-Generic"
     ) || desktop.starts_with("GNOME")
 }
 

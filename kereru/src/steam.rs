@@ -53,7 +53,11 @@ fn answered(r: Option<Result<(), steamworks::SteamError>>) -> bool {
 }
 
 pub fn helper(action: &str, id: &str) -> i32 {
-    let Some(n) = id.parse::<u64>().ok().filter(|_| crate::config::valid_workshop_id(id)) else {
+    let Some(n) = id
+        .parse::<u64>()
+        .ok()
+        .filter(|_| crate::config::valid_workshop_id(id))
+    else {
         say("fail that isn't a Workshop item");
         return 2;
     };
@@ -78,7 +82,8 @@ pub fn helper(action: &str, id: &str) -> i32 {
             while start.elapsed() < DOWNLOAD_FOR {
                 client.run_callbacks();
                 let state = ugc.item_state(item);
-                let busy = ItemState::NEEDS_UPDATE | ItemState::DOWNLOADING | ItemState::DOWNLOAD_PENDING;
+                let busy =
+                    ItemState::NEEDS_UPDATE | ItemState::DOWNLOADING | ItemState::DOWNLOAD_PENDING;
                 if state.contains(ItemState::INSTALLED) && !state.intersects(busy) {
                     say("done");
                     return 0;
@@ -188,7 +193,10 @@ mod tests {
     fn reads_helper_lines() {
         assert_eq!(parse("kereru-steam done"), Some(Event::Done));
         assert_eq!(parse("kereru-steam nosteam"), Some(Event::NoSteam));
-        assert_eq!(parse("kereru-steam progress 5 10"), Some(Event::Progress(5, 10)));
+        assert_eq!(
+            parse("kereru-steam progress 5 10"),
+            Some(Event::Progress(5, 10))
+        );
         assert_eq!(
             parse("kereru-steam fail Steam didn't answer"),
             Some(Event::Failed("Steam didn't answer".to_string()))
