@@ -28,4 +28,4 @@ ops/repo/publish.sh --testing pkg.pkg.tar.zst
 ops/repo/publish.sh pkg.pkg.tar.zst
 ```
 
-The first command puts a package in testing. Running it again without `--testing` promotes the same file to `[fiordland]`. `--no-upload` runs everything except the upload. `--skip-gate REASON` is only for emergencies and prints the reason. Before an upload, the live database is backed up to `repo/db-backup/` on the server.
+The first command puts a package in testing. Running it again without `--testing` promotes the same file to `[fiordland]`. `--no-upload` runs everything except the upload. `--skip-gate REASON` is only for emergencies and prints the reason. Before an upload, the live database is backed up to `repo-backup/` on the server, outside the public repo.
