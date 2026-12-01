@@ -8,8 +8,6 @@
 |-
 | rawaru || Graphical installer. Disk setup, desktop choice, drivers.
 |-
-| crest || Fiordland's own Hyprland shell, one of the desktop options.
-|-
 | fiordland-desktop || Defaults: theme, icons, fonts, shell prompt, mirror ranking.
 |}
 

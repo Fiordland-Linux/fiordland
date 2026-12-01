@@ -6,7 +6,7 @@
    "name": "What is Fiordland Linux?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "An Arch-based desktop distribution with its own kernel (linux-fiord), installer (rawaru), package manager (tawaki), update app (kuaka), desktop switcher (weka) and Hyprland shell (crest). It takes a Btrfs snapshot before every update, ships system fixes to older installs as one-time migrations, sets up Flathub, tunes itself for weak hardware and installs gaming tools with one command."
+    "text": "An Arch-based desktop distribution with its own kernel (linux-fiord), installer (rawaru), package manager (tawaki), update app (kuaka) and desktop switcher (weka). It takes a Btrfs snapshot before every update, ships system fixes to older installs as one-time migrations, sets up Flathub, tunes itself for weak hardware and installs gaming tools with one command."
    }
   },
   {

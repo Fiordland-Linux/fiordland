@@ -22,7 +22,6 @@ body:
         - Live ISO or boot menu
         - rawaru installer
         - tawaki
-        - crest shell
         - Package repository or updates
         - Snapshots or rollback
         - Docs or website
@@ -33,7 +32,7 @@ body:
     id: desktop
     attributes:
       label: Desktop or window manager
-      description: What you picked in the installer, for example KDE Plasma, Hyprland with crest or niri.
+      description: What you picked in the installer, for example KDE Plasma, Hyprland with Noctalia or niri.
     validations:
       required: true
   - type: dropdown

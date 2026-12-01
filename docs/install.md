@@ -100,7 +100,7 @@ The page summarises your language, time zone, keyboard, disk, account and deskto
 
 The **Gaming tools** switch, off by default, adds Steam, gamemode, MangoHud, gamescope and tuned Proton and Wine builds. You can add them later with `sudo fiordland gaming on`. It is hidden when the Low-end PC option is on.
 
-If installing the packages fails for a reason other than the network, for example a package missing from the mirrors, the installer falls back to the Arch kernel and carries on without the gaming tools and the crest login screen. A download that fails because of the network is retried twice, three tries in all, then the install stops.
+If installing the packages fails for a reason other than the network, for example a package missing from the mirrors, the installer falls back to the Arch kernel and carries on without the gaming tools. A download that fails because of the network is retried twice, three tries in all, then the install stops.
 
 Graphics drivers are picked for you. NVIDIA Turing and newer cards get the open NVIDIA driver, older NVIDIA cards use nouveau, and Intel and AMD get the matching Vulkan and VA-API drivers. Multilib is enabled for Steam and Wine.
 
@@ -129,7 +129,7 @@ tawaki update
 
 Install your apps with `tawaki install`. See [tawaki.md](tawaki.md).
 
-To pair a Bluetooth device on the crest desktop, open quick settings and click the arrow on the Bluetooth tile, then click the device under **available**. If it shows a code or needs a PIN, crest asks for it.
+To pair a Bluetooth device, put it in pairing mode and pick it in your desktop's Bluetooth settings. On a window manager without a Bluetooth panel, run `bluetoothctl` in a terminal.
 
 ## If something goes wrong
 

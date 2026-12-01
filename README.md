@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center">Arch-based, fast and stable, with its own kernel, installer, package manager and shell.<br>
+<p align="center">Arch-based, fast and stable, with its own kernel, installer, package manager and update app.<br>
 Named after the Fiordland penguin, the tawaki.</p>
 
 <p align="center"><a href="https://fiordlandlinux.org">fiordlandlinux.org</a></p>
@@ -16,8 +16,6 @@ Fiordland is a desktop you install once and keep. It boots its own kernel, `linu
 
 <p align="center"><a href="https://donate.stripe.com/8x25kFfe96fn0WL6X12wU00"><img src=".github/donate.svg" alt="Donate to Fiordland"></a> <a href="https://discord.gg/gy4ANH2Q9V"><img src=".github/discord.svg" alt="Join the Fiordland Discord"></a></p>
 
-<p align="center"><img src="web/assets/shots/hyprland.webp" alt="Hyprland with crest, the Fiordland shell, showing its dashboard over kitty and Thunar"></p>
-
 <p align="center">
 <img src="web/assets/shots/plasma.webp" width="49%" alt="KDE Plasma with Breeze Dark, Dolphin and Konsole running tawaki search">
 <img src="web/assets/shots/niri.webp" width="49%" alt="niri with the Noctalia bar, tawaki search results and btop in two columns">
@@ -25,15 +23,14 @@ Fiordland is a desktop you install once and keep. It boots its own kernel, `linu
 
 <p align="center"><img src="web/assets/shots/installer.webp" width="80%" alt="The rawaru installer on the desktop step, with Hyprland and its shell options"></p>
 
-<p align="center"><sub>Hyprland with crest · KDE Plasma · niri · the rawaru installer</sub></p>
+<p align="center"><sub>KDE Plasma · niri · the rawaru installer</sub></p>
 
 ## What's inside
 
 | Path | What it is |
 |------|------------|
-| `crest/` | Fiordland's own Hyprland shell, one of the options in the installer. Bar, launcher, notifications, quick settings, lock screen, overview, settings. Plain QML on Quickshell with Material 3 Expressive shapes and glass over Hyprland's blur, no C++ plugin. `crest-greeter/` is its greetd login screen. |
 | [tawaki](https://github.com/Fiordland-Linux/tawaki) | Package manager in Rust, in its own repo. One command that picks the cleanest source: pacman, then Flathub, then AUR. |
-| [rawaru](https://github.com/Fiordland-Linux/rawaru) | Graphical installer, in its own repo (PySide6 + QML). Pick from 11 desktops and 13 window managers, with optional dotfiles (crest, Noctalia, Dux, Caelestia, end-4, HyDE, ML4W, JaKooLit, iNiR). Btrfs with snapper snapshots, zram, GRUB, GPU driver detection, Fiordland, Arch or CachyOS kernel, and Gaming tools and Low-end PC switches. |
+| [rawaru](https://github.com/Fiordland-Linux/rawaru) | Graphical installer, in its own repo (PySide6 + QML). Pick from 11 desktops and 13 window managers, with optional dotfiles (Noctalia, Dux, Caelestia, end-4, HyDE, ML4W, JaKooLit, iNiR). Btrfs with snapper snapshots, zram, GRUB, GPU driver detection, Fiordland, Arch or CachyOS kernel, and Gaming tools and Low-end PC switches. |
 | `packages/` | PKGBUILDs for everything above (tawaki and rawaru build from their tagged GitHub releases), plus `fiordland-desktop` (theme, icons, configs, defaults). |
 | `iso/` | archiso profile for the live ISO. |
 | `web/` | The website. |
@@ -77,17 +74,12 @@ Gaming tools are opt-in. Turn on the Gaming tools switch in the installer, or ru
 
 `fiordland-dev` is an opt-in meta package for programming: base-devel, git, git-lfs, github-cli, cmake, meson, ninja, clang, lldb, gdb, valgrind, strace, Python with pip and pipx, Node.js and npm, rustup, Go, OpenJDK, podman and podman-compose, shellcheck, jq, ripgrep, fd and man pages. Install it with `tawaki install fiordland-dev`, then run `rustup default stable` for Rust.
 
-## crest
-
-Runs with `qs -c crest`. Settings live in `~/.config/crest/config.json` and in the settings window (Super + I). Colours come from the wallpaper through matugen, with the Fiordland palette as the fallback. Low-end mode turns off blur, shadows and most animation, and switches on by itself under software rendering or with less than 4 GB of memory. See [crest/README.md](crest/README.md) for shortcuts and IPC.
-
 ## Building
 
 Needs an Arch-based host with `archiso`, `devtools` and `base-devel`.
 
 ```
 ./build.sh            build all packages and the ISO into out/
-SKIP_AUR=1 ./build.sh skip the chroot builds of crest and crest-greeter
 REBUILD_KERNEL=1 ./build.sh rebuild linux-fiord even if its version is published
 ./vm.sh --share       boot the ISO in QEMU
 ```
@@ -106,8 +98,6 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md). Signing key ha
 
 Fiordland Linux was created by [Apollo](https://apollo44.lat) ([3cfl](https://github.com/3cfl), u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It builds on:
 
-- [Caelestia shell](https://github.com/caelestia-dots/shell) by the Caelestia contributors, which the earlier crest was forked from, and [end-4's dots-hyprland](https://github.com/end-4/dots-hyprland), which crest 1 draws on (both GPL-3.0)
-- [Quickshell](https://quickshell.org) by outfoxxed and contributors, which crest is built on
 - [CachyOS](https://github.com/CachyOS/linux-cachyos), whose kernel packaging linux-fiord is forked from
 - [archiso](https://gitlab.archlinux.org/archlinux/archiso), the base of the ISO profile
 - AUR maintainers of the bundled PKGBUILDs in `packages/aur/`

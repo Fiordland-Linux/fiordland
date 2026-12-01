@@ -14,7 +14,6 @@ body:
         - ISO or live session
         - rawaru installer
         - tawaki
-        - crest shell
         - Packages or repository
         - Snapshots or rollback
         - Build or CI

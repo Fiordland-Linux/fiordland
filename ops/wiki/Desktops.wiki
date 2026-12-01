@@ -4,7 +4,7 @@ The installer offers 11 desktops and 13 window managers. KDE Plasma is the defau
 KDE Plasma, GNOME, COSMIC, Xfce, Cinnamon, Budgie, MATE, LXQt, Deepin, Enlightenment, LXDE.
 
 == Window managers ==
-Tiling and scrolling window managers such as Hyprland, niri, Sway and i3 are keyboard driven and need more setup. Some come with a ready-made "shell" (bar, launcher, notifications) you can pick in the installer, such as crest (Fiordland's own Hyprland shell), Noctalia or Caelestia.
+Tiling and scrolling window managers such as Hyprland, niri, Sway and i3 are keyboard driven and need more setup. Some come with a ready-made "shell" (bar, launcher, notifications) you can pick in the installer, such as Noctalia, Dux Shell or Caelestia.
 
 == Adding another desktop later ==
 Install it with tawaki, then pick it on the login screen. For example:

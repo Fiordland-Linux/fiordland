@@ -1,4 +1,4 @@
-local shell = "crest"
+local shell = "noctalia"
 local mod = "SUPER"
 local terminal = "kitty"
 local crested = shell == "crest"
