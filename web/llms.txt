@@ -8,7 +8,6 @@
 - [kuaka](https://github.com/Fiordland-Linux/kuaka): graphical update manager for system, AUR and Flatpak updates, with a snapshot before system and AUR updates.
 - [weka](https://github.com/Fiordland-Linux/weka): switches desktops and window managers cleanly while keeping apps, logins and passwords.
 - [rawaru](https://github.com/Fiordland-Linux/rawaru): graphical installer with 24 desktops and window managers and optional dotfiles.
-- crest: Fiordland's own Hyprland shell.
 - linux-fiord: an optional Fiordland kernel, forked from the CachyOS kernel packaging, with BORE, a 1000 Hz timer, BBRv3 as the default congestion control and an x86-64 baseline build.
 - fiordland-tune: picks memory and power settings for the hardware, including a low-end profile.
 

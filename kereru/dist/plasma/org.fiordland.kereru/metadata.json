@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "Fiordland" }],
+        "Description": "Plays the wallpaper kererū is showing",
+        "Icon": "kereru",
+        "Id": "org.fiordland.kereru",
+        "License": "GPL-3.0-only",
+        "Name": "kererū",
+        "Website": "https://fiordlandlinux.org"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

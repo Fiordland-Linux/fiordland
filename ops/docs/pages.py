@@ -13,7 +13,7 @@ FP = "11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200"
 
 SITE_LINKS = {
     "SECURITY.md": "/security/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
-    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "crest/README.md": "/docs/crest/", "live-wallpapers.md": "/docs/live-wallpapers/",
+    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "live-wallpapers.md": "/docs/live-wallpapers/",
 }
 
 
@@ -82,9 +82,7 @@ def home(ctx):
          term("tawaki install firefox steam\ntawaki search obs\ntawaki update\ntawaki install foo --from aur") +
          '<p>Packages are looked up in all three sources at once. A prebuilt package is preferred over a Flatpak that would pull in a large runtime you do not have yet.</p><a class="more" href="/docs/apps/">Read the tawaki guide</a>'),
         ("rawaru", "rawaru installer", "A graphical installer. Choose from 11 desktops and 13 window managers, install next to Windows or on a whole disk, and get Btrfs snapshots, zram and the right GPU driver.",
-         '<img src="/assets/shots/installer.webp?v=2" alt="The rawaru installer on the desktop step, with Hyprland and its shell options" width="2080" height="1400" loading="lazy"><a class="more" href="/docs/install/">Read the install guide</a>'),
-        ("crest", "crest", "The Fiordland shell for Hyprland, built on Quickshell: bar, dashboard, launcher, lock screen and settings, with colors taken from your wallpaper.",
-         '<img src="/assets/shots/hyprland.webp?v=2" alt="Hyprland with crest, the Fiordland shell, showing its dashboard over kitty and Thunar" width="1920" height="1080" loading="lazy"><a class="more" href="/docs/crest/">About crest</a>'),
+         '<img src="/assets/shots/installer.webp?v=3" alt="The rawaru installer on the desktop step, with Hyprland and its shell options" width="2080" height="1400" loading="lazy"><a class="more" href="/docs/install/">Read the install guide</a>'),
         ("plasma", "KDE Plasma", "The default live session and desktop, with Breeze Dark. Pick any of 24 desktops and window managers in the installer, or swap later with the Desktops app.",
          '<img src="/assets/shots/plasma.webp?v=2" alt="KDE Plasma with Breeze Dark, Dolphin and Konsole running tawaki search" width="1920" height="1080" loading="lazy"><a class="more" href="/software/">See all the software</a>'),
         ("niri", "niri with Noctalia", "Scrollable tiling on Wayland with the Noctalia shell, one of the dotfile sets the installer can set up for you.",
@@ -159,7 +157,6 @@ def about(ctx):
     parts = [
         ("tawaki", "package manager", "tawaki", "Installs, removes and updates software from pacman, Flathub and the AUR with one command."),
         ("rawaru", "installer", "rawaru", "A graphical installer with 11 desktops, 13 window managers, Btrfs and dual boot with Windows."),
-        ("crest", "desktop shell", "crest", "The Hyprland shell, written in plain QML for Quickshell."),
         ("Kuaka", "update app", "kuaka", "Shows pending updates, applies them in one click and puts the system back to a snapshot if one goes wrong."),
         ("weka", "Desktops app", "weka", "Adds, removes and swaps desktops and window managers cleanly, without reinstalling."),
     ]
@@ -167,7 +164,7 @@ def about(ctx):
     inner = f"""
 <section class="sec">
 <h2>What Fiordland is</h2>
-<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, updates from the Arch repos as a rolling release or from an optional stable channel pinned to an Arch snapshot, and takes a Btrfs snapshot before every system update so a bad one can be undone. The kernel, the installer, the package manager, the update app, the desktop switcher and the crest desktop shell are Fiordland projects.</p>
+<p>Fiordland Linux is a Linux distribution based on Arch Linux. It installs a complete desktop in a few clicks, updates from the Arch repos as a rolling release or from an optional stable channel pinned to an Arch snapshot, and takes a Btrfs snapshot before every system update so a bad one can be undone. The kernel, the installer, the package manager, the update app and the desktop switcher are Fiordland projects.</p>
 <p>Fiordland keeps an installed system current on its own. Changes to defaults ship as numbered migrations that run once after an update, so an install from the first ISO ends up the same as a fresh one. <code>fiordland-tune</code> picks lighter memory settings on weak hardware, systemd-oomd stops runaway apps before the desktop freezes, and the gaming tools are one command away with <code>sudo fiordland gaming on</code>.</p>
 <p>It is aimed at people who want Arch packages and a fast kernel without assembling the system by hand: new Linux users coming from Windows, gamers, and anyone with an older machine that deserves a second life. The same install adapts to the hardware it lands on.</p>
 </section>
@@ -188,14 +185,13 @@ def about(ctx):
 </section>
 <section class="sec">
 <h2>Who makes it</h2>
-<p>Fiordland Linux was created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It is developed in the open under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub: the <a href="{GH}">main repository</a> holds the packaging, crest, Kereru, the ISO profile, the website and the build scripts, and tawaki, rawaru, kuaka, weka and korimako have their own repositories. Each repository carries the GPL 3.0 license. See <a href="/contribute/">how to contribute</a> if you want to help. The website was designed by taz (<a href="https://github.com/jaxsonbunch">jaxsonbunch</a> on GitHub).</p>
+<p>Fiordland Linux was created by <a href="https://apollo44.lat">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a> on GitHub, u5sk on Discord), who designs and maintains it, with help from the contributors listed on GitHub. It is developed in the open under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub: the <a href="{GH}">main repository</a> holds the packaging, Kereru, the ISO profile, the website and the build scripts, and tawaki, rawaru, kuaka, weka and korimako have their own repositories. Each repository carries the GPL 3.0 license. See <a href="/contribute/">how to contribute</a> if you want to help. The website was designed by taz (<a href="https://github.com/jaxsonbunch">jaxsonbunch</a> on GitHub).</p>
 </section>
 <section class="sec">
 <h2>Built on the work of others</h2>
 <ul>
 <li><a href="https://archlinux.org">Arch Linux</a> and its package repositories, the base of everything.</li>
 <li><a href="https://cachyos.org">CachyOS</a>, whose <a href="https://github.com/CachyOS/linux-cachyos">kernel packaging</a> the Fiordland kernel is forked from, and whose Proton and Wine builds the optional gaming tools use.</li>
-<li><a href="https://quickshell.org">Quickshell</a> by outfoxxed and contributors, which crest is built on. crest 1 draws on the <a href="https://github.com/end-4/dots-hyprland">Hyprland dotfiles</a> by end 4, and the earlier crest was forked from <a href="https://github.com/caelestia-dots/shell">Caelestia shell</a>. Both are GPL 3.0.</li>
 <li><a href="https://gitlab.archlinux.org/archlinux/archiso">archiso</a>, the base of the live ISO.</li>
 <li>The maintainers of the AUR packages bundled in the repository.</li>
 </ul>
@@ -214,7 +210,6 @@ PROJECTS = [
         ("rawaru", "rawaru", "Installer", "The graphical installer on the live ISO. Whole disk, next to Windows or your own partitions, Btrfs with snapshots, GRUB on UEFI and BIOS, GPU driver detection and a choice of 11 desktops and 13 window managers.", "Python, PySide6 and QML", ORG + "/rawaru", "/docs/install/"),
         ("kuaka", "kuaka", "Update app", "Shows what is waiting, updates system packages and Flatpaks in one click, marks updates that need a restart, and undoes an update from its history tab through snapshots.", "Rust and Slint", ORG + "/kuaka", "/docs/updates/"),
         ("weka", "weka", "Desktops app", "Adds, removes and swaps desktops and window managers, sets up the login manager and removes what the old one left behind.", "Python, PySide6 and QML", ORG + "/weka", "/docs/first-steps/"),
-        ("crest", "crest", "Desktop shell", "The Hyprland shell: bar, launcher, notifications, dashboard, quick settings, lock screen, overview and settings, in plain QML with no C++ plugin. Includes the greetd login screen, crest greeter.", "QML on Quickshell", GH + "/tree/main/crest", "/docs/crest/"),
         ("kereru", "Kereru", "Live wallpapers", "An optional extra that plays Wallpaper Engine wallpapers you own on Steam, with a picker, a tray icon and a sandboxed engine.", "Rust and Slint", GH + "/tree/main/kereru", "/docs/live-wallpapers/"),
         ("korimako", "korimako", "Music player", "Streams from YouTube Music without an account, ads or tracking, with synced lyrics, downloads, Last.fm scrobbling and an optional Cloudflare WARP tunnel. Other distros can run it as an AppImage.", "Rust and Slint", ORG + "/korimako", None),
     ]),
@@ -242,14 +237,14 @@ def software(ctx):
     inner = "".join(out) + f"""
 <section class="sec">
 <h2>Licenses and source</h2>
-<p>Each Fiordland repository carries the GPL 3.0 license. The kernel and other upstream software keep their own licenses. The main repository holds crest, Kereru, the packaging, the ISO profile, the website and the build tools. tawaki, rawaru, kuaka, weka and korimako live in their own repositories under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub, and the main repository packages their tagged releases. Versions above are read from the package build files, so they match what is in the repo.</p>
+<p>Each Fiordland repository carries the GPL 3.0 license. The kernel and other upstream software keep their own licenses. The main repository holds Kereru, the packaging, the ISO profile, the website and the build tools. tawaki, rawaru, kuaka, weka and korimako live in their own repositories under the <a href="{ORG}">Fiordland Linux organization</a> on GitHub, and the main repository packages their tagged releases. Versions above are read from the package build files, so they match what is in the repo.</p>
 </section>
 <section class="sec">
 <h2>Desktops and window managers</h2>
 <p>The installer offers 11 desktops: KDE Plasma (the default), GNOME, COSMIC, Xfce, Cinnamon, Budgie, MATE, LXQt, Deepin, Enlightenment and LXDE. It offers 13 window managers: Hyprland, niri, Sway, labwc, i3, bspwm, awesome, Qtile, xmonad, herbstluftwm, Openbox, Fluxbox and IceWM.</p>
-<p>Some choices offer dotfile sets that bring their own setup: the Fiordland shell (crest), Noctalia, Dux Shell, Caelestia, illogical impulse, HyDE, ML4W, JaKooLit and iNiR.</p>
+<p>Some choices offer dotfile sets that bring their own setup: Noctalia, Dux Shell, Caelestia, illogical impulse, HyDE, ML4W, JaKooLit and iNiR.</p>
 </section>"""
-    return ("Software", "Every part of Fiordland Linux: the tawaki package manager, rawaru installer, crest shell, Kuaka and weka apps, the kernel and system packages.",
+    return ("Software", "Every part of Fiordland Linux: the tawaki package manager, rawaru installer, Kuaka and weka apps, the kernel and system packages.",
             "The parts Fiordland is made of, with their versions, languages, source and documentation.", inner)
 
 
@@ -342,10 +337,9 @@ DOC_META = {
     "apps": ("Installing apps", "Install, remove, search and update software with tawaki, which uses pacman, Flathub and the AUR, with its settings, update channels and AUR safety notes."),
     "snapshots": ("Snapshots and rollback", "Undo a bad update on Fiordland Linux with Btrfs snapshots, from a running system or from the GRUB menu when it does not boot."),
     "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
-    "crest": ("The crest shell", "The crest Hyprland shell: what is in it, how its colors and low end mode work, how to run it, its keyboard shortcuts and its IPC commands."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
 }
-DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "crest": "crest/README.md", "live-wallpapers": "docs/live-wallpapers.md"}
+DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "live-wallpapers": "docs/live-wallpapers.md"}
 
 
 def first_steps():
@@ -370,7 +364,7 @@ def first_steps():
 <li>GRUB, with other systems found by os-prober. On a dual boot, the menu lists both Fiordland and Windows.</li>
 </ul>
 <h2>Pair Bluetooth devices</h2>
-<p>On the crest desktop, open quick settings and click the arrow on the Bluetooth tile. Put the device in pairing mode and click it under <b>available</b>. If it shows a code or needs a PIN, crest asks for it. Other desktops have their own Bluetooth settings.</p>
+<p>Put the device in pairing mode, then pick it in your desktop's Bluetooth settings. On KDE Plasma that is the Bluetooth icon in the panel. On a window manager without a Bluetooth panel, run <code>bluetoothctl</code> in a terminal.</p>
 <h2>Make it yours</h2>
 <ul>
 <li><b>Change desktop.</b> Open Desktops (<code>weka</code>) to add, remove or swap desktops and window managers without reinstalling.</li>

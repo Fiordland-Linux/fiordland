@@ -30,7 +30,7 @@ Please allow 90 days, or until a fix is released, before public disclosure.
 
 In scope:
 
-- `rawaru` (installer), `tawaki` (package and app manager), `crest` (desktop shell)
+- `rawaru` (installer), `tawaki` (package and app manager), `kuaka` (update app), `weka` (desktop switcher)
 - `fiordland-desktop`, `fiordland-keyring` and the other packages in this repository
 - The live ISO and the defaults it installs (services, firewall, sudo, polkit, sysctl)
 - Package signing, the repository database and the mirror sync script

@@ -8,6 +8,7 @@ mod outputs;
 mod picker;
 mod scale;
 mod seccomp;
+mod steam;
 mod steamcmd;
 mod sys;
 mod workshop;
@@ -57,6 +58,11 @@ fn status() {
 fn main() -> anyhow::Result<()> {
     sys::reset_sigpipe();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [flag, action, id] = args.as_slice() {
+        if flag == "--steam" {
+            std::process::exit(steam::helper(action, id));
+        }
+    }
     if args.len() > 1 {
         eprintln!("{USAGE}");
         std::process::exit(2);

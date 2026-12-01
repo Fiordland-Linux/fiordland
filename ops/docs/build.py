@@ -154,7 +154,7 @@ def build_guides():
     for slug, build in (("first-steps", pages.first_steps), ("updates", pages.updates), ("help", pages.helping)):
         title, desc, lede, inner = build()
         emit(f"/docs/{slug}/", shell.docs_page(title, desc, f"/docs/{slug}/", lede, inner))
-    emit("/docs/", shell.docs_page("Documentation", "Official guides for installing and using Fiordland Linux: install, first steps, apps with tawaki, updates, snapshots, the kernel and the crest shell.",
+    emit("/docs/", shell.docs_page("Documentation", "Official guides for installing and using Fiordland Linux: install, first steps, apps with tawaki, updates, snapshots, the kernel and live wallpapers.",
                                    "/docs/", "Guides for installing and using Fiordland Linux. Most of them are also in the repository as plain Markdown.", docs_index()))
 
     (OUT / "fiordland.gpg").write_bytes((REPO / "ops" / "mirrors" / "fiordland.gpg").read_bytes())

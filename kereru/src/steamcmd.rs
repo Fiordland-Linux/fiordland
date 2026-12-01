@@ -398,6 +398,8 @@ mod tests {
         d
     }
 
+    static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn account_names() {
         assert!(valid_user("gaben_42"));
@@ -452,6 +454,7 @@ mod tests {
 
     #[test]
     fn removes_only_its_own_downloads() {
+        let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let root = scratch("rm");
         let item = content(&root).join("123");
         std::fs::create_dir_all(&item).unwrap();
@@ -463,9 +466,6 @@ mod tests {
             &root,
             Path::new("/home/k/.local/share/Steam/steamapps/workshop/content/431960/123")
         ));
-        while busy() {
-            std::thread::sleep(Duration::from_millis(20));
-        }
         assert!(remove(&root, "../..").is_err());
         assert!(remove(&root, "999").is_err());
         let outside = root.join("outside");
@@ -482,6 +482,7 @@ mod tests {
 
     #[test]
     fn runs_with_its_own_home_and_a_time_limit() {
+        let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let root = scratch("run");
         std::fs::create_dir_all(bin(&root)).unwrap();
         let fake = script(&root);

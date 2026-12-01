@@ -6,8 +6,8 @@ chroot=$root/chroot
 out=$root/packages/aur/out
 mkdir -p "$out"
 
-order=(crest crest-greeter)
-[ $# -gt 0 ] && order=("$@")
+[ $# -gt 0 ] || exit 0
+order=("$@")
 
 sudo arch-nspawn "$chroot/root" pacman -Syu --noconfirm >/dev/null
 

@@ -2,6 +2,7 @@ use anyhow::{bail, Context, Result};
 use std::ffi::OsStr;
 use std::io::{Read, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -164,7 +165,51 @@ pub fn self_exe() -> String {
 }
 
 pub fn open_url(url: &str) {
-    spawn_detached(XDG_OPEN, [url]);
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let mut c = Command::new(XDG_OPEN);
+    c.env("PATH", SAFE_PATH)
+        .arg(url)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0);
+    if !xdg_knows(&desktop) {
+        c.env("XDG_CURRENT_DESKTOP", "X-Generic");
+    }
+    if let Ok(mut child) = c.spawn() {
+        let pid = child.id() as i32;
+        std::thread::spawn(move || {
+            let start = std::time::Instant::now();
+            while start.elapsed() < std::time::Duration::from_secs(20) {
+                if child.try_wait().ok().flatten().is_some() {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
+            unsafe {
+                libc::kill(-pid, libc::SIGKILL);
+            }
+            let _ = child.wait();
+        });
+    }
+}
+
+pub fn xdg_knows(desktop: &str) -> bool {
+    matches!(
+        desktop,
+        "Cinnamon"
+            | "X-Cinnamon"
+            | "ENLIGHTENMENT"
+            | "KDE"
+            | "DEEPIN"
+            | "Deepin"
+            | "deepin"
+            | "LXDE"
+            | "LXQt"
+            | "MATE"
+            | "XFCE"
+            | "X-Generic"
+    ) || desktop.starts_with("GNOME")
 }
 
 pub fn on_battery() -> bool {
@@ -237,6 +282,14 @@ pub fn hypr_watch(mut changed: impl FnMut() -> bool) {
             return;
         }
     }
+}
+
+pub fn kde() -> bool {
+    std::env::var("XDG_CURRENT_DESKTOP")
+        .unwrap_or_default()
+        .split(':')
+        .any(|d| d.eq_ignore_ascii_case("kde"))
+        && Path::new("/usr/bin/plasma-apply-colorscheme").exists()
 }
 
 pub fn hyprland() -> bool {
@@ -428,6 +481,15 @@ pub fn clean_text(s: &str, max: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn unknown_desktops_skip_xprop() {
+        assert!(!xdg_knows("Hyprland"));
+        assert!(!xdg_knows("niri"));
+        assert!(!xdg_knows(""));
+        assert!(xdg_knows("KDE"));
+        assert!(xdg_knows("GNOME-Flashback"));
+    }
 
     #[test]
     fn hypr_events_that_cannot_change_coverage_are_ignored() {

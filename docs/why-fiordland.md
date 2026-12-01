@@ -6,7 +6,7 @@ Fiordland is an Arch-based desktop distribution with its own installer, package 
 
 - **Arch underneath.** Packages come from the Arch repos and the AUR, so the Arch Wiki applies. Fiordland adds one signed repository, `[fiordland]`, with its own tools, kernel and settings.
 - **Its own kernel.** New installs boot `linux-fiord`: the BORE scheduler, a 1000 Hz timer, BBRv3 networking and NTSYNC built in, built for every x86-64 CPU. The stock Arch kernel is always installed as a backup boot entry. See [kernel.md](kernel.md).
-- **Its own tools.** The rawaru installer with 11 desktops and 13 window managers, tawaki to install apps, kuaka for updates, weka to switch desktops and the crest shell for Hyprland.
+- **Its own tools.** The rawaru installer with 11 desktops and 13 window managers, tawaki to install apps, kuaka for updates and weka to switch desktops.
 - **Free and open source.** The source of every Fiordland tool and package is on GitHub.
 
 ## What Fiordland does
@@ -19,7 +19,7 @@ Fiordland is an Arch-based desktop distribution with its own installer, package 
 - **Settings that pick themselves on weak hardware.** `fiordland-tune` detects machines with less than 4 GB of memory, two or fewer CPU threads or no GPU acceleration and uses lighter memory settings on its own. You can switch to `low-end`, `balanced` or `performance` by hand.
 - **Out-of-memory handling that acts.** zram swap, and systemd-oomd watching the system and user slices, so a runaway app is stopped before the desktop freezes.
 - **Gaming in one command.** `sudo fiordland gaming on` installs Steam, gamemode, MangoHud, gamescope, umu launcher and tuned Proton and Wine builds. The installer has a switch for it too. It is off by default, so a desktop that does not play games stays lean.
-- **More than one Hyprland and niri setup.** The installer can set up crest, Noctalia, Caelestia, illogical impulse, HyDE, ML4W, JaKooLit, Dux Shell or iNiR.
+- **More than one Hyprland and niri setup.** The installer can set up Noctalia, Caelestia, illogical impulse, HyDE, ML4W, JaKooLit, Dux Shell or iNiR.
 - **A bug report in one command.** `fiordland report` collects logs, replaces your user and host names and uploads nothing.
 - **Safe defaults.** The ufw firewall is on, printing and firmware updates are set up, and GPU drivers are picked by the installer.
 

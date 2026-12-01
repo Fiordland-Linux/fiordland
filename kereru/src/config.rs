@@ -52,6 +52,7 @@ pub struct Config {
     pub scaling: Scaling,
     pub autostart: bool,
     pub lock_screen: bool,
+    pub match_accent: bool,
     pub steam_user: Option<String>,
 }
 
@@ -70,6 +71,7 @@ impl Default for Config {
             scaling: Scaling::Auto,
             autostart: true,
             lock_screen: true,
+            match_accent: true,
             steam_user: None,
         }
     }
@@ -149,6 +151,7 @@ impl Config {
                 "scaling" if v != "fill" => c.scaling = Scaling::parse(v).unwrap_or(c.scaling),
                 "autostart" => c.autostart = boolean(v).unwrap_or(c.autostart),
                 "lock_screen" => c.lock_screen = boolean(v).unwrap_or(c.lock_screen),
+                "match_accent" => c.match_accent = boolean(v).unwrap_or(c.match_accent),
                 "steam_user" => {
                     c.steam_user = crate::steamcmd::valid_user(v).then(|| v.to_string());
                 }
@@ -169,7 +172,7 @@ impl Config {
             }
         }
         out.push_str(&format!(
-            "paused = {}\npause_on_fullscreen = {}\npause_on_windows = {}\npause_on_battery = {}\nsound = {}\nvolume = {}\nfps = {}\nfit = {}\nautostart = {}\nlock_screen = {}\n",
+            "paused = {}\npause_on_fullscreen = {}\npause_on_windows = {}\npause_on_battery = {}\nsound = {}\nvolume = {}\nfps = {}\nfit = {}\nautostart = {}\nlock_screen = {}\nmatch_accent = {}\n",
             self.paused,
             self.pause_on_fullscreen,
             self.pause_on_windows,
@@ -179,7 +182,8 @@ impl Config {
             self.fps.clamp(5, 240),
             self.scaling.as_str(),
             self.autostart,
-            self.lock_screen
+            self.lock_screen,
+            self.match_accent
         ));
         if let Some(u) = self
             .steam_user
