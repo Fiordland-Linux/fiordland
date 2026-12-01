@@ -773,6 +773,10 @@ pub fn run(autostart: bool) -> Result<()> {
     let mut menu_scan = scanned;
     let mut broken_count = sup.broken.len();
     let mut publisher = colors::Publisher::new(colors::dir());
+    let mut accent = colors::Accent::new();
+    let mut kde_lock = colors::KdeLock::new();
+    let mut kde_desktop = colors::KdeDesktop::new();
+    let kde_desk = colors::kde_desktop_ready();
 
     loop {
         if QUIT.load(Ordering::SeqCst) {
@@ -831,6 +835,19 @@ pub fn run(autostart: bool) -> Result<()> {
         let fullscreen = cfg.pause_on_fullscreen && covered.fullscreen;
         let windows = cfg.pause_on_windows && covered.windows;
         let mut want = engine::plan(&cfg, &lib, monitors);
+        let mut desk = Vec::new();
+        if kde_desk {
+            want.screens.retain(|(screen, _)| {
+                let item = cfg.wallpaper_for(screen).and_then(|k| lib.current(k));
+                match item.and_then(|i| i.video.map(|v| (v, i.preview))) {
+                    Some((video, still)) => {
+                        desk.push(colors::DeskVideo { screen: screen.clone(), video, still });
+                        false
+                    }
+                    None => true,
+                }
+            });
+        }
         if hypr {
             want.fullscreen_pause = false;
         }
@@ -860,7 +877,7 @@ pub fn run(autostart: bool) -> Result<()> {
         } else if sup.gave_up_on.is_none() {
             notified = None;
         }
-        if problem.is_none() && cfg.wallpaper.is_some() && want.screens.is_empty() {
+        if problem.is_none() && cfg.wallpaper.is_some() && want.screens.is_empty() && desk.is_empty() {
             problem = Some(if monitors.is_empty() {
                 "No screens found".into()
             } else if monitors
@@ -880,7 +897,20 @@ pub fn run(autostart: bool) -> Result<()> {
         let playing = match (&sup.engine, &sup.running_plan) {
             (Some(_), Some(p)) => colors::playing_key(&p.screens, |m| cfg.wallpaper_for(m)),
             _ => None,
-        };
+        }
+        .or_else(|| desk.first().and_then(|d| cfg.wallpaper_for(&d.screen)));
+        accent.follow(playing, cfg.match_accent, |k| {
+            lib.current(k).and_then(|i| i.preview.clone())
+        });
+        kde_desktop.follow(&desk, pause);
+        kde_lock.follow(
+            playing
+                .filter(|_| cfg.lock_screen)
+                .and_then(|k| lib.current(k))
+                .as_ref()
+                .map(colors::Lock::of)
+                .as_ref(),
+        );
         publisher.publish(playing, cfg.lock_screen, |k| {
             let item = lib.current(k);
             (
@@ -921,6 +951,7 @@ pub fn run(autostart: bool) -> Result<()> {
         }
     }
     sup.stop();
+    kde_desktop.release();
     publisher.publish(None, false, |_| (None, None));
     drop(handle);
     Ok(())

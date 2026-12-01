@@ -2,7 +2,7 @@ use crate::config::Config;
 use crate::library::{self, Item, Library};
 use crate::outputs::{self, Monitor};
 use crate::workshop::{self, Query, Sort};
-use crate::{daemon, engine, steamcmd, sys, App, Screen, Shop, Theme, Wall};
+use crate::{daemon, engine, steam, steamcmd, sys, App, Screen, Shop, Theme, Wall};
 use anyhow::Result;
 use slint::{ComponentHandle, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 use std::collections::HashMap;
@@ -11,8 +11,8 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const THUMB_W: u32 = 384;
-const THUMB_H: u32 = 216;
+const THUMB_W: u32 = 640;
+const THUMB_H: u32 = 360;
 const WORKSHOP: &str = "steam://url/SteamWorkshopPage/431960";
 const STORE: &str = "steam://store/431960";
 
@@ -93,7 +93,11 @@ fn decode_reader<R: std::io::BufRead + std::io::Seek>(
     } else {
         img
     };
-    let thumb = img.resize_to_fill(THUMB_W, THUMB_H, image::imageops::FilterType::Triangle);
+    let thumb = if blur {
+        img.resize_to_fill(THUMB_W, THUMB_H, image::imageops::FilterType::Triangle)
+    } else {
+        img.resize(THUMB_W, THUMB_H, image::imageops::FilterType::CatmullRom)
+    };
     let rgba = thumb.to_rgba8();
     Some((rgba.width(), rgba.height(), rgba.into_raw()))
 }
@@ -110,6 +114,7 @@ struct State {
     pending: Vec<(String, Instant)>,
     downloading: Vec<String>,
     leaving: Vec<(String, Instant)>,
+    want: Option<String>,
 }
 
 const PENDING_FOR: Duration = Duration::from_secs(2 * 60 * 60);
@@ -160,6 +165,7 @@ fn refresh(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
                 has_preview: thumb.is_some(),
                 preview: thumb.as_ref().map(to_image).unwrap_or_default(),
                 hidden,
+                mature: i.mature,
                 selected: current.as_deref() == Some(i.key.as_str()),
                 unsupported: !i.kind.playable(),
                 removable: i.own || i.workshop,
@@ -167,6 +173,14 @@ fn refresh(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
             }
         })
         .collect();
+    ui.set_current_title(
+        current
+            .as_deref()
+            .and_then(|k| st_ref.lib.find(k))
+            .map(|i| i.title.as_str())
+            .unwrap_or("")
+            .into(),
+    );
     ui.set_walls(ModelRc::new(VecModel::from(walls)));
     ui.set_total(st_ref.lib.items.len() as i32);
     ui.set_screens(ModelRc::new(VecModel::from(
@@ -230,6 +244,8 @@ fn refresh(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
     ui.set_pause_windows(cfg.pause_on_windows);
     ui.set_can_pause_windows(crate::sys::hyprland());
     ui.set_lock_screen(cfg.lock_screen);
+    ui.set_match_accent(cfg.match_accent);
+    ui.set_is_kde(crate::sys::kde());
     ui.set_sound(cfg.sound);
     ui.set_autostart(cfg.autostart);
     ui.set_fps(cfg.fps as i32);
@@ -328,6 +344,7 @@ fn shop_rows(ui: &App, st: &State) -> Vec<Shop> {
                 has_preview: thumb.is_some(),
                 preview: thumb.as_ref().map(to_image).unwrap_or_default(),
                 hidden,
+                mature: e.mature,
                 state: shop_state(
                     e.kind.playable(),
                     st.lib.find(&e.id).is_some(),
@@ -497,6 +514,7 @@ fn rescan(ui: &App, st: &Rc<std::cell::RefCell<State>>) {
         s.lib = library::scan();
         s.monitors = outputs::list();
     }
+    ui.set_has_steam(st.borrow().lib.steam);
     refresh(ui, st);
     load_thumbs(ui, st);
     show_shop(ui, st);
@@ -561,6 +579,91 @@ fn open_in_steam(ui: &App, st: &Rc<std::cell::RefCell<State>>, id: &str, why: &s
     show_shop(ui, st);
 }
 
+fn shop_title(st: &Rc<std::cell::RefCell<State>>, id: &str) -> String {
+    st.borrow()
+        .shop
+        .iter()
+        .find(|e| e.id == id)
+        .map(|e| e.title.clone())
+        .unwrap_or_else(|| "The wallpaper".to_string())
+}
+
+fn steam_get(ui: &App, st: &Rc<std::cell::RefCell<State>>, id: String) {
+    let title = shop_title(st, &id);
+    st.borrow_mut().downloading.push(id.clone());
+    ui.set_progress(2.0);
+    ui.set_shop_status(format!("Getting {title} through Steam…").into());
+    show_shop(ui, st);
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let tick = weak.clone();
+        let name = title.clone();
+        let mut on = move |e: steam::Event| {
+            if let steam::Event::Progress(a, b) = e {
+                let pct = a.saturating_mul(100) / b.max(1);
+                let name = name.clone();
+                let _ = tick.upgrade_in_event_loop(move |ui| {
+                    ui.set_progress(pct.min(100) as f32 / 100.0);
+                    ui.set_shop_status(format!("Downloading {name}… {pct}%").into());
+                });
+            }
+        };
+        let end = steam::run("get", &id, &mut on);
+        let _ = weak.upgrade_in_event_loop(with_state(move |ui, st| {
+            st.borrow_mut().downloading.retain(|d| *d != id);
+            if st.borrow().downloading.is_empty() {
+                ui.set_progress(-1.0);
+            }
+            match end {
+                steam::Event::Done => {
+                    rescan(ui, st);
+                    let status = if apply(ui, st, id.clone()) {
+                        format!("{title} downloaded and is playing now.")
+                    } else {
+                        format!("{title} downloaded. {}.", library::WEB_NOTE)
+                    };
+                    ui.set_shop_status(status.into());
+                }
+                steam::Event::NoSteam => ui.set_shop_status(
+                    "Couldn't reach Steam. Open Steam, sign in with the account that owns Wallpaper Engine, and press Get again."
+                        .into(),
+                ),
+                steam::Event::Failed(why) => {
+                    ui.set_shop_status(format!("Couldn't get {title}: {why}.").into())
+                }
+                steam::Event::Progress(..) => {}
+            }
+            show_shop(ui, st);
+        }));
+    });
+}
+
+fn steam_remove(ui: &App, key: String, title: String) {
+    ui.set_lib_status(format!("Removing {title}…").into());
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let end = steam::run("remove", &key, &mut |_| {});
+        let _ = weak.upgrade_in_event_loop(with_state(move |ui, st| match end {
+            steam::Event::Done => {
+                {
+                    let mut s = st.borrow_mut();
+                    s.leaving.retain(|(k, _)| *k != key);
+                    s.leaving.push((key, Instant::now()));
+                }
+                ui.set_lib_status(format!("Unsubscribed from {title}. Steam is deleting it.").into());
+                check_leaving(ui, st);
+            }
+            steam::Event::NoSteam => ui.set_lib_status(
+                "Couldn't reach Steam. Open Steam and press remove again.".into(),
+            ),
+            steam::Event::Failed(why) => {
+                ui.set_lib_status(format!("Couldn't remove {title}: {why}.").into())
+            }
+            steam::Event::Progress(..) => {}
+        }));
+    });
+}
+
 fn download(ui: &App, st: &Rc<std::cell::RefCell<State>>, root: PathBuf, user: String, id: String) {
     let title = st
         .borrow()
@@ -570,6 +673,7 @@ fn download(ui: &App, st: &Rc<std::cell::RefCell<State>>, root: PathBuf, user: S
         .map(|e| e.title.clone())
         .unwrap_or_else(|| "The wallpaper".to_string());
     st.borrow_mut().downloading.push(id.clone());
+    ui.set_progress(2.0);
     ui.set_shop_status(
         if steamcmd::busy() {
             format!("{title} is next in line to download.")
@@ -584,6 +688,9 @@ fn download(ui: &App, st: &Rc<std::cell::RefCell<State>>, root: PathBuf, user: S
         let outcome = steamcmd::download(&root, &user, &id);
         let _ = weak.upgrade_in_event_loop(with_state(move |ui, st| {
             st.borrow_mut().downloading.retain(|d| *d != id);
+            if st.borrow().downloading.is_empty() {
+                ui.set_progress(-1.0);
+            }
             match outcome {
                 steamcmd::Outcome::Done => {
                     rescan(ui, st);
@@ -598,7 +705,7 @@ fn download(ui: &App, st: &Rc<std::cell::RefCell<State>>, root: PathBuf, user: S
                 steamcmd::Outcome::SignIn => {
                     ui.set_steam_state("out".into());
                     ui.set_steam_note(
-                        "Steam wants you to sign in again. Press sign in under one-click installs."
+                        "Steam wants you to sign in again. Press sign in here."
                             .into(),
                     );
                     open_in_steam(ui, st, &id, "Steam signed Kererū out. ");
@@ -641,6 +748,11 @@ fn sign_in(ui: &App) {
                     save(|c| c.steam_user = Some(user.clone()));
                     ui.set_steam_state("in".into());
                     ui.set_steam_note("".into());
+                    let want = st.borrow_mut().want.take();
+                    if let (Some(id), Some(root)) = (want, steamcmd::root()) {
+                        ui.set_tab(1);
+                        download(ui, st, root, user.clone(), id);
+                    }
                 }
                 Ok(false) => {
                     ui.set_steam_state("out".into());
@@ -688,6 +800,8 @@ fn remove(ui: &App, st: &Rc<std::cell::RefCell<State>>, key: String) {
         daemon::start_in_background();
         ui.set_lib_status(format!("Removed {}.", item.title).into());
         rescan(ui, st);
+    } else if item.workshop && st.borrow().lib.steam {
+        steam_remove(ui, key, item.title.clone());
     } else if item.workshop {
         let Some(url) = workshop::item_page(&key, st.borrow().lib.steam) else {
             return;
@@ -790,8 +904,10 @@ pub fn run() -> Result<()> {
         pending: Vec::new(),
         downloading: Vec::new(),
         leaving: Vec::new(),
+        want: None,
     }));
     STATE.with(|c| *c.borrow_mut() = Some(st.clone()));
+    ui.set_has_steam(st.borrow().lib.steam);
     let cfg = Config::load();
     if let Some(u) = cfg.steam_user.as_deref() {
         ui.set_steam_user(u.into());
@@ -811,6 +927,26 @@ pub fn run() -> Result<()> {
         if let Some(ui) = weak.upgrade() {
             apply(&ui, &s, key.to_string());
         }
+    });
+
+    let weak = ui.as_weak();
+    let s = st.clone();
+    ui.on_shuffle(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let walls = ui.get_walls();
+        let keys: Vec<String> = (0..walls.row_count())
+            .filter_map(|r| walls.row_data(r))
+            .filter(|w| !w.unsupported && !w.selected)
+            .map(|w| w.key.to_string())
+            .collect();
+        if keys.is_empty() {
+            return;
+        }
+        let seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.subsec_nanos() as usize ^ d.as_secs() as usize)
+            .unwrap_or(0);
+        apply(&ui, &s, keys[seed % keys.len()].clone());
     });
 
     let weak = ui.as_weak();
@@ -850,12 +986,33 @@ pub fn run() -> Result<()> {
         if !playable || s.borrow().downloading.iter().any(|d| *d == id.as_str()) {
             return;
         }
+        if s.borrow().lib.steam {
+            steam_get(&ui, &s, id.to_string());
+            return;
+        }
         let user = Config::load().steam_user;
         match (user, steamcmd::root()) {
             (Some(user), Some(root)) if ui.get_steam_state() == "in" => {
                 download(&ui, &s, root, user, id.to_string())
             }
-            _ => open_in_steam(&ui, &s, &id, ""),
+            _ => {
+                let title = s
+                    .borrow()
+                    .shop
+                    .iter()
+                    .find(|e| e.id == id.as_str())
+                    .map(|e| e.title.clone())
+                    .unwrap_or_else(|| "the wallpaper".to_string());
+                s.borrow_mut().want = Some(id.to_string());
+                ui.set_shop_status(
+                    format!("Sign in once under settings, then {title} downloads by itself.")
+                        .into(),
+                );
+                ui.set_steam_note(
+                    "Type the name you sign in to Steam with and press sign in. Kererū remembers it.".into(),
+                );
+                ui.invoke_reveal_sign_in();
+            }
         }
     });
 
@@ -919,6 +1076,7 @@ pub fn run() -> Result<()> {
     ui.on_settings_changed(move || {
         let Some(ui) = weak.upgrade() else { return };
         let lock = ui.get_lock_screen();
+        let accent = ui.get_match_accent();
         let win = ui.get_pause_windows();
         let fit = crate::config::Scaling::parse(ui.get_fit().as_str());
         let (fs, bat, snd, auto, fps) = (
@@ -933,6 +1091,7 @@ pub fn run() -> Result<()> {
             c.pause_on_battery = bat;
             c.pause_on_windows = win;
             c.lock_screen = lock;
+            c.match_accent = accent;
             c.sound = snd;
             c.autostart = auto;
             c.fps = fps.clamp(5, 240) as u32;
@@ -1095,6 +1254,10 @@ mod tests {
         img.save(&p).unwrap();
         let (w, h, sharp) = decode(&p, false).unwrap();
         assert_eq!((w, h), (THUMB_W, THUMB_H));
+        let sq = dir.join("sq.png");
+        image::RgbaImage::new(100, 100).save(&sq).unwrap();
+        let (w, h, _) = decode(&sq, false).unwrap();
+        assert_eq!((w, h), (THUMB_H, THUMB_H));
         let (_, _, soft) = decode(&p, true).unwrap();
         let spread = |b: &[u8]| {
             let px: Vec<u8> = b.chunks(4).map(|c| c[0]).collect();

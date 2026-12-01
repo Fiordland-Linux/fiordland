@@ -24,15 +24,20 @@ or `sudo pacman -S kereru`. Then:
 1. In Steam, turn on Steam Play for all titles and install Wallpaper Engine.
    It downloads the shared assets that scene wallpapers need. You don't have to
    run it.
-2. Open **Live Wallpapers** from the app menu. In the **workshop** tab, find a
-   wallpaper and press **get**. Steam opens its page. Press **Subscribe**
-   there. Once Steam has downloaded it, Kererū starts playing it.
-3. Wallpapers you already subscribed to are in the **my wallpapers** tab.
+2. Open **Live Wallpapers** from the app menu. In **Workshop**, find a
+   wallpaper and press **get**. Steam downloads it in the background and
+   Kererū starts playing it when it's done.
+3. Wallpapers you already subscribed to are in **Library**.
 
 Kererū starts on its own when you log in. On Hyprland, Fiordland starts it from
 its Hyprland config. On niri, GNOME, KDE and other desktops it uses XDG autostart.
 On sway, labwc, i3, bspwm and openbox, rawaru adds it to your window manager's
 startup.
+
+Kererū colors the kitty terminal to match the playing wallpaper. On KDE
+Plasma it also sets Plasma's accent color to match, and plays the wallpaper on
+the lock screen. Each can be turned off in **Settings**. Turning the lock screen off gives the lock screen back its old
+wallpaper.
 
 ## Using it
 

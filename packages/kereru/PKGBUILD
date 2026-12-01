@@ -1,6 +1,6 @@
 pkgname=kereru
 pkgver=0.1.0
-pkgrel=9
+pkgrel=10
 pkgdesc="Live Wallpaper Engine wallpapers for Fiordland, with a tray icon and a picker"
 arch=('x86_64')
 url='https://fiordlandlinux.org'
@@ -9,7 +9,7 @@ depends=('linux-wallpaperengine' 'bubblewrap>=0.8' 'qt6-multimedia' 'qt6-multime
          'libxkbcommon-x11' 'wayland' 'libglvnd' 'libx11' 'libxcursor' 'libxrandr' 'libxi')
 makedepends=('cargo')
 options=('!lto' '!debug')
-optdepends=('steam: Wallpaper Engine and its Workshop downloads'
+optdepends=('steam: Wallpaper Engine and one-click Workshop installs'
             'lib32-gcc-libs: one-click Workshop installs with steamcmd'
             'xdg-utils: open the Steam Workshop from the picker'
             'xorg-xrandr: screen names on X11 window managers'
@@ -33,8 +33,12 @@ check() {
 package() {
   local d="$startdir/../../kereru"
   install -Dm755 "$srcdir/target/release/kereru" "$pkgdir/usr/bin/kereru"
+  install -Dm755 "$(find "$srcdir/target/release/build" -path '*steamworks-sys*/out/libsteam_api.so' | head -1)" "$pkgdir/usr/lib/kereru/libsteam_api.so"
   install -Dm644 "$d/dist/kereru.desktop" "$pkgdir/usr/share/applications/kereru.desktop"
   install -Dm644 "$d/dist/kereru-autostart.desktop" "$pkgdir/etc/xdg/autostart/kereru.desktop"
+  for f in metadata.json contents/config/main.xml contents/ui/main.qml; do
+    install -Dm644 "$d/dist/plasma/org.fiordland.kereru/$f" "$pkgdir/usr/share/plasma/wallpapers/org.fiordland.kereru/$f"
+  done
   install -Dm644 "$d/dist/kereru.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/kereru.svg"
   install -Dm644 "$d/README.md" "$pkgdir/usr/share/doc/kereru/README.md"
   install -Dm644 "$d/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
