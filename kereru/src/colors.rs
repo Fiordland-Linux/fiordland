@@ -22,12 +22,37 @@ pub struct Lock {
     pub still: Option<PathBuf>,
 }
 
+pub fn shots_dir() -> Option<PathBuf> {
+    Some(sys::cache_home()?.join("kereru").join("shots"))
+}
+
+pub fn shot_path(key: &str) -> Option<PathBuf> {
+    let name: String = key
+        .chars()
+        .rev()
+        .take(96)
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    (!name.is_empty()).then(|| shots_dir().map(|d| d.join(format!("{name}.png"))))?
+}
+
 impl Lock {
     pub fn of(item: &crate::library::Item) -> Lock {
         Lock {
             kind: item.kind.label(),
             video: item.video.clone(),
-            still: item.preview.clone(),
+            still: shot_path(&item.key)
+                .filter(|p| p.is_file())
+                .or_else(|| item.preview.clone()),
         }
     }
 
@@ -1000,5 +1025,15 @@ mod tests {
         let give = kde_desktop_script(&order, &[], false);
         assert!(give.contains("var want = {}"));
         assert!(give.contains("'org.kde.image'"));
+    }
+
+    #[test]
+    fn shot_names_are_plain_files() {
+        let a = shot_path("3464599061").unwrap();
+        assert_eq!(a.file_name().unwrap(), "3464599061.png");
+        let b = shot_path("/home/k/walls/../my wall").unwrap();
+        assert_eq!(b.file_name().unwrap(), "_home_k_walls____my_wall.png");
+        assert_eq!(b.parent(), shots_dir().as_deref());
+        assert!(shot_path("").is_none());
     }
 }

@@ -52,6 +52,7 @@ pub struct Plan {
     pub scaling: &'static str,
     pub letterbox: Vec<String>,
     pub fullscreen_pause: bool,
+    pub shot: Option<PathBuf>,
 }
 
 pub fn plan(cfg: &Config, lib: &Library, monitors: &[Monitor]) -> Plan {
@@ -71,6 +72,7 @@ pub fn plan(cfg: &Config, lib: &Library, monitors: &[Monitor]) -> Plan {
         scaling: cfg.scaling.as_str(),
         letterbox: Vec::new(),
         fullscreen_pause: cfg.pause_on_fullscreen,
+        shot: None,
     }
 }
 
@@ -85,6 +87,10 @@ impl Plan {
         }
         if !self.fullscreen_pause {
             a.push("--no-fullscreen-pause".into());
+        }
+        if let Some(shot) = &self.shot {
+            a.push("--screenshot".into());
+            a.push(shot.clone().into_os_string());
         }
         if let Some(assets) = &self.assets {
             a.push("--assets-dir".into());
@@ -306,6 +312,9 @@ pub fn sandbox_args(
     dirs.extend(plan.screens.iter().map(|(_, d)| d.clone()));
     for d in &dirs {
         push(&[s("--ro-bind"), d.as_os_str(), d.as_os_str()]);
+    }
+    if let Some(d) = plan.shot.as_deref().and_then(Path::parent) {
+        push(&[s("--bind-try"), d.as_os_str(), d.as_os_str()]);
     }
     if let Some(r) = &host.runtime {
         push(&[
@@ -723,6 +732,7 @@ mod tests {
             scaling: "auto",
             letterbox: vec!["B".into()],
             fullscreen_pause: true,
+            shot: None,
         };
         let a = strings(&p).join(" ");
         assert!(a.contains("--screen-root A --bg /w/1 --scaling fill --screen-root B"));
@@ -1106,5 +1116,23 @@ print(repr(out))
     #[test]
     fn own_process_reports_signal_mask() {
         assert!(caught_signals(std::process::id() as i32).is_some());
+    }
+
+    #[test]
+    fn screenshot_dir_is_the_only_writable_bind() {
+        let mut p = plan(&Config::default(), &Library::default(), &[]);
+        p.shot = Some(PathBuf::from("/home/k/.cache/kereru/shots/42.png"));
+        let a = strings(&p);
+        let i = a.iter().position(|x| x == "--screenshot").unwrap();
+        assert_eq!(a[i + 1], "/home/k/.cache/kereru/shots/42.png");
+        let b = sandbox(&p, &host());
+        let w = b.iter().position(|x| x == "--bind-try").unwrap();
+        assert_eq!(b[w + 1], "/home/k/.cache/kereru/shots");
+        assert_eq!(
+            b.iter()
+                .filter(|x| *x == "--bind-try" || *x == "--bind")
+                .count(),
+            1
+        );
     }
 }

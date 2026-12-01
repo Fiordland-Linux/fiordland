@@ -777,6 +777,7 @@ pub fn run(autostart: bool) -> Result<()> {
     let mut kde_lock = colors::KdeLock::new();
     let mut kde_desktop = colors::KdeDesktop::new();
     let kde_desk = colors::kde_desktop_ready();
+    let shots_ready = colors::shots_dir().is_some_and(|d| std::fs::create_dir_all(d).is_ok());
 
     loop {
         if QUIT.load(Ordering::SeqCst) {
@@ -855,6 +856,12 @@ pub fn run(autostart: bool) -> Result<()> {
         if hypr {
             want.fullscreen_pause = false;
         }
+        want.shot = want
+            .screens
+            .first()
+            .and_then(|(m, _)| cfg.wallpaper_for(m))
+            .and_then(colors::shot_path)
+            .filter(|_| shots_ready);
         fitter.apply(&mut want, monitors);
         scaler.apply(&mut want, monitors);
         let bin = engine::engine_path();
@@ -1082,6 +1089,7 @@ mod tests {
             scaling: "fill",
             letterbox: Vec::new(),
             fullscreen_pause: true,
+            shot: None,
         };
         let bin = std::path::Path::new("/bin/false");
         for _ in 0..=MAX_INSTANT {
@@ -1106,6 +1114,7 @@ mod tests {
             scaling: "fill",
             letterbox: Vec::new(),
             fullscreen_pause: true,
+            shot: None,
         };
         let bin = std::path::Path::new("/bin/false");
         for _ in 0..(MAX_FAILURES * 2) {
@@ -1143,6 +1152,7 @@ mod tests {
             scaling: "fill",
             letterbox: Vec::new(),
             fullscreen_pause: true,
+            shot: None,
         }
     }
 
