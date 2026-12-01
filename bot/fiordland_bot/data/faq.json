@@ -1,0 +1,212 @@
+[
+ {
+  "id": "rollback",
+  "title": "Undo a bad update",
+  "aliases": [
+   "snapshot",
+   "snapshots",
+   "revert",
+   "broken update"
+  ],
+  "body": "Fiordland takes a Btrfs snapshot before and after every package change, and one every hour.\n\nWhile the system still works, find the pre and post numbers and undo the change:\n```\nsnapper -c root list\nsudo snapper -c root undochange PRE..POST\n```\nIf it does not boot, restart, open **Fiordland snapshots** in the GRUB menu and pick one from before the problem. To keep it, run `sudo fiordland-rollback` and restart. `sudo fiordland-rollback --clean` frees the old system afterwards.\n\nSnapshots cover `/` only. `/home` is separate and a rollback never changes it.",
+  "link": "/docs/snapshots/"
+ },
+ {
+  "id": "secure-boot",
+  "title": "Secure Boot",
+  "aliases": [
+   "secureboot",
+   "uefi",
+   "boot fails",
+   "wont boot usb"
+  ],
+  "body": "Fiordland's boot files are not signed, so Secure Boot has to be off. Open the firmware settings before booting the USB stick and turn Secure Boot off, then pick the stick from the boot menu. The key for the boot menu is usually F12, F11, F8, Esc or F2.",
+  "link": "/docs/install/"
+ },
+ {
+  "id": "write-usb",
+  "title": "Write the ISO to a USB stick",
+  "aliases": [
+   "usb",
+   "rufus",
+   "etcher",
+   "dd",
+   "flash"
+  ],
+  "body": "Use **Rufus** on Windows and pick **DD image mode** when it asks. balenaEtcher works on Windows and macOS. On Linux:\n```\nsudo dd if=fiordland-*.iso of=/dev/sdX bs=4M status=progress oflag=sync\n```\nReplace `sdX` with the stick. `lsblk` lists your drives, and the wrong one gets erased.",
+  "link": "/docs/install/"
+ },
+ {
+  "id": "verify",
+  "title": "Verify the download",
+  "aliases": [
+   "checksum",
+   "sha256",
+   "gpg",
+   "signature"
+  ],
+  "body": "Download the `.sha256` and `.sha256.sig` files next to the ISO, then:\n```\ngpgv --keyring ./fiordland.gpg fiordland-VERSION-x86_64.iso.sha256.sig fiordland-VERSION-x86_64.iso.sha256\nsha256sum -c fiordland-VERSION-x86_64.iso.sha256\n```\n`gpgv` must report a good signature from `11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200` and `sha256sum` must print OK.",
+  "link": "/docs/install/"
+ },
+ {
+  "id": "disk-missing",
+  "title": "Disk missing in the installer",
+  "aliases": [
+   "no disk",
+   "nvme",
+   "raid",
+   "ahci",
+   "rst"
+  ],
+  "body": "If the disk does not show up, change the SATA mode in the firmware settings from RAID or Intel RST to AHCI, then start the installer again.",
+  "link": "/docs/install/"
+ },
+ {
+  "id": "live-session",
+  "title": "Live session login",
+  "aliases": [
+   "live",
+   "password",
+   "fiord user",
+   "try"
+  ],
+  "body": "The live session starts on KDE Plasma and opens the installer by itself. You are logged in as `fiord` with no password. Nothing is written to your disks until you press Install on the Summary page.",
+  "link": "/docs/install/"
+ },
+ {
+  "id": "tawaki",
+  "title": "Install apps with tawaki",
+  "aliases": [
+   "install",
+   "package manager",
+   "apps",
+   "flatpak",
+   "aur",
+   "pacman"
+  ],
+  "body": "```\ntawaki install firefox steam   (i)\ntawaki remove steam            (r, rm)\ntawaki update                  (u, up)\ntawaki search obs              (s)\ntawaki list                    (ls)\ntawaki install foo --from aur\n```\ntawaki looks in the pacman repos, Flathub and the AUR and installs from the first that has the app. It skips a Flatpak that would pull in a big runtime you do not have when a prebuilt package exists.",
+  "link": "/docs/apps/"
+ },
+ {
+  "id": "update",
+  "title": "Update the system",
+  "aliases": [
+   "upgrade",
+   "updates",
+   "kuaka"
+  ],
+  "body": "Run `tawaki update`. It updates the system, AUR packages and Flatpaks together, and prints the release notes when the Fiordland version changes. Close games and apps first, and restart afterwards if the kernel was updated.",
+  "link": "/docs/updates/"
+ },
+ {
+  "id": "kernel",
+  "title": "The linux-fiord kernel",
+  "aliases": [
+   "bore",
+   "scheduler",
+   "linux-fiord",
+   "arch kernel",
+   "bbr"
+  ],
+  "body": "New installs boot `linux-fiord`: the BORE scheduler, a 1000 Hz timer, full preemption, BBRv3 and NTSYNC built in, built for every x86-64 CPU. The stock Arch kernel stays installed as a backup entry in the boot menu.\n\nChange behaviour without another kernel:\n```\nsysctl kernel.sched_bore=0          # plain EEVDF\nsysctl net.ipv4.tcp_congestion_control=cubic\n```\nPreemption is `preempt=voluntary` or `preempt=lazy` on the kernel command line.",
+  "link": "/docs/kernel/"
+ },
+ {
+  "id": "gaming",
+  "title": "Gaming",
+  "aliases": [
+   "steam",
+   "proton",
+   "wine",
+   "games"
+  ],
+  "body": "Gaming tools are off by default so a desktop that does not play games stays lean. Turn them on with:\n```\nsudo fiordland gaming on\n```\nThat installs Steam, gamemode, MangoHud, gamescope, umu launcher and tuned Proton and Wine builds.",
+  "link": "/why/"
+ },
+ {
+  "id": "low-end",
+  "title": "Old or weak hardware",
+  "aliases": [
+   "lowend",
+   "slow",
+   "old pc",
+   "ram",
+   "fiordland-tune"
+  ],
+  "body": "`fiordland-tune` picks the low end profile by itself with under 4 GB of RAM, two or fewer CPU threads or no GPU acceleration. To choose by hand:\n```\nsudo fiordland-tune apply low-end      # or balanced, performance\nsudo fiordland-tune apply auto\nfiordland-tune status\n```\nLight desktops: Xfce, LXQt, MATE, LXDE, and lighter still Openbox, IceWM, Fluxbox, i3, labwc and Sway. Switch later with `weka`.",
+  "link": "/low-end/"
+ },
+ {
+  "id": "report",
+  "title": "Collect a bug report",
+  "aliases": [
+   "logs",
+   "log",
+   "bug",
+   "debug",
+   "inxi",
+   "journalctl"
+  ],
+  "body": "```\nfiordland report\ninxi -Fxz\njournalctl -b -p err --no-pager | tail -50\n```\n`fiordland report` writes one file in your home folder with your user and host names replaced and uploads nothing. If the installer fails, press **Save log** on the failure page and attach it.",
+  "link": "/docs/help/"
+ },
+ {
+  "id": "stable",
+  "title": "The stable channel",
+  "aliases": [
+   "channel",
+   "archive",
+   "pinned",
+   "rolling"
+  ],
+  "body": "`sudo fiordland-channel stable` pins the Arch core, extra and multilib repos to one date in the Arch Linux Archive and adds security updates from newer dates on top. Each release is tested in a container for install, upgrade and boot. Releases are made by hand with no fixed schedule. New installs start on rolling.",
+  "link": "/why/"
+ },
+ {
+  "id": "dns",
+  "title": "Encrypted DNS",
+  "aliases": [
+   "dot",
+   "dns over tls",
+   "privacy"
+  ],
+  "body": "One command turns it on:\n```\nsudo fiordland dns tls\n```",
+  "link": "/docs/first-steps/"
+ },
+ {
+  "id": "apparmor",
+  "title": "AppArmor",
+  "aliases": [
+   "security",
+   "lsm"
+  ],
+  "body": "It is available but off by default because most desktop apps ship no profiles. Install it with `sudo pacman -S apparmor`, add `lsm=landlock,lockdown,yama,integrity,apparmor,bpf` to the kernel command line in `/etc/default/grub`, then:\n```\nsudo grub-mkconfig -o /boot/grub/grub.cfg\nsudo systemctl enable apparmor\n```",
+  "link": "/why/"
+ },
+ {
+  "id": "desktop",
+  "title": "Switch desktop or window manager",
+  "aliases": [
+   "weka",
+   "de",
+   "wm",
+   "hyprland",
+   "plasma",
+   "crest"
+  ],
+  "body": "Use `weka` to switch desktops without reinstalling. The installer offers 11 desktops and 13 window managers, and crest is Fiordland's own Hyprland shell.",
+  "link": "/docs/crest/"
+ },
+ {
+  "id": "security-report",
+  "title": "Report a security problem",
+  "aliases": [
+   "vulnerability",
+   "cve",
+   "exploit",
+   "security"
+  ],
+  "body": "Do not post it publicly. Use **Security, Report a vulnerability** on the affected GitHub repository, or open a security ticket in this server. We acknowledge reports within 7 days and ask for 90 days before public disclosure.",
+  "link": "/security/"
+ }
+]
