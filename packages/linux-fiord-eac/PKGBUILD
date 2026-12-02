@@ -1,0 +1,203 @@
+# Maintainer: Fiordland Linux <https://fiordlandlinux.org>
+# Contributor: Peter Jung ptr1337 <admin@ptr1337.dev>
+# Contributor: Vasiliy Stelmachenok <ventureo@cachyos.org>
+# Contributor: Piotr Gorski <piotrgorski@cachyos.org>
+# Contributor: Jan Alexander Steffens (heftig) <jan.steffens@gmail.com>
+# Contributor: Tobias Powalowski <tpowa@archlinux.org>
+# Contributor: Thomas Baechler <thomas@archlinux.org>
+
+: "${_processor_opt:=generic_v1}"
+: "${_use_llvm_lto:=none}"
+: "${_eac_sbsign_key:=}"
+: "${_eac_sbsign_cert:=}"
+
+pkgbase=linux-fiord-eac
+pkgname=(linux-fiord-eac)
+_major=7.3
+_minor=6
+pkgver=${_major}.${_minor}
+_tagrel=1
+pkgrel=1
+_srcname=cachyos-${_major}.${_minor}-${_tagrel}
+_patchcommit=0551280ade71e606d7df08ca56e4af83c0daf9e5
+_patchsource="https://raw.githubusercontent.com/CachyOS/kernel-patches/${_patchcommit}/${_major}"
+_kernver="${pkgver}-${pkgrel}"
+pkgdesc='Locked down, Secure Boot signed Fiordland kernel for Easy Anti-Cheat Linux v2'
+arch=('x86_64')
+url='https://github.com/Fiordland-Linux/fiordland'
+license=('GPL-2.0-only')
+options=('!strip' '!debug' '!lto')
+makedepends=(
+  bc
+  binutils
+  cpio
+  gettext
+  glibc
+  libelf
+  libgcc
+  openssl
+  pahole
+  perl
+  python
+  rust
+  rust-bindgen
+  rust-src
+  sbsigntools
+  tar
+  xxhash
+  xz
+  zlib
+  zstd
+)
+source=(
+  "https://github.com/CachyOS/linux/releases/download/${_srcname}/${_srcname}.tar.gz"
+  "https://github.com/CachyOS/linux/releases/download/${_srcname}/${_srcname}.tar.gz.asc"
+  "0001-bore-cachy.patch::${_patchsource}/sched/0001-bore-cachy.patch"
+  config
+  fiord.config
+  eac.config
+)
+validpgpkeys=(
+  E18447AC260021D31F3FF6C4C8A2A4774B8B63C4
+  E8B9AA39F054E30E8290D492C3C4820857F654FE
+)
+sha256sums=('fb5ce813b8c55a127dc0ed603572f8253c401839e4537e80eeaf65cb21b86f3f'
+            '87944e72801812e44743eff0bfa82a3062e6b6950a85c62bd8a68403bf737b41'
+            'd2eaa8e8dbf1f56bfb304f8b437a7dc30a65408f90a93701367baf8adc2173b4'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+b2sums=('67e2a98ad5df5469afae493c34a3f2155932abb94b16c016a8782790bf3a305f91c03b126555294bd4f88d74952bb997f4839b5769980dafbcad08d0579ac7ea'
+        '7e1b794fb06d9edebdf23edfc4cd80e3a5a195a784e623bc9d230bdc7ec11a3bbdfc2ecdd2769f754236b361e441904742e09ae20146929bbc8181c5a5e33a4d'
+        '355a279dea4edf0148cc6499b770bb6d07c55623ea334e6b0db52eba746454d5afafe58bbcf357c9bc53aaa1319a610cd167dba77f6c866835077aed85a2d45c'
+        'SKIP'
+        'SKIP'
+        'SKIP')
+
+BUILD_FLAGS=()
+_lto_deps=(clang llvm lld)
+case "$_use_llvm_lto" in
+  none) ;;
+  thin|full)
+    makedepends+=("${_lto_deps[@]}")
+    BUILD_FLAGS=(CC=clang LD=ld.lld LLVM=1 LLVM_IAS=1)
+    source+=("dkms-clang.patch::${_patchsource}/misc/dkms-clang.patch")
+    sha256sums+=('6f45ef083841792e88fbadbfefb0630abd738a131f9782333fbc61f8b6712b4b')
+    b2sums+=('c992567bd7dd8553432be496ffa1c17e2f5ebe9c7edb51945cf977e1b742dd6517c210d8843bb82744ca705efd07f8027cd7dde41b50215ebd707a34aa81462e')
+    ;;
+esac
+
+export KBUILD_BUILD_HOST=fiordland
+export KBUILD_BUILD_USER="$pkgbase"
+if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
+  KBUILD_BUILD_TIMESTAMP="$(date -Rud "@$SOURCE_DATE_EPOCH")"
+else
+  KBUILD_BUILD_TIMESTAMP="$(date -Ru)"
+fi
+export KBUILD_BUILD_TIMESTAMP
+
+_die() {
+  error "$@"
+  exit 1
+}
+
+_check_config() {
+  local key val bad=0
+  while IFS='=' read -r key val; do
+    [ -n "$key" ] || continue
+    if [ "$val" = n ]; then
+      if grep -q -- "^${key}=" .config; then
+        error "$key is still enabled"
+        bad=1
+      fi
+    elif ! grep -qxF -- "${key}=${val}" .config; then
+      error "$key=$val did not stick, got: $(grep -- "^${key}=" .config || echo unset)"
+      bad=1
+    fi
+  done < "$1"
+  [ "$bad" = 0 ] || _die "fiord.config was not applied cleanly"
+}
+
+prepare() {
+  [ -f "$_eac_sbsign_key" ] && [ -f "$_eac_sbsign_cert" ] || _die "set _eac_sbsign_key and _eac_sbsign_cert, an unsigned EAC kernel is useless"
+  cd "$_srcname"
+
+  echo "-$pkgrel" > localversion.10-pkgrel
+
+  local entry name
+  for entry in "${source[@]}"; do
+    name="${entry%%::*}"
+    name="${name##*/}"
+    [[ $name = *.patch ]] || continue
+    msg2 "Applying $name"
+    patch -Np1 -i "../$name"
+  done
+
+  cp ../config .config
+  scripts/kconfig/merge_config.sh -m .config ../fiord.config ../eac.config
+
+  local march="${_processor_opt^^}"
+  case "$march" in
+    GENERIC_V[1-4])
+      scripts/config -e GENERIC_CPU -d MZEN4 -d X86_NATIVE_CPU --set-val X86_64_VERSION "${march#GENERIC_V}" ;;
+    ZEN4) scripts/config -d GENERIC_CPU -e MZEN4 -d X86_NATIVE_CPU ;;
+    NATIVE) scripts/config -d GENERIC_CPU -d MZEN4 -e X86_NATIVE_CPU ;;
+    *) _die "_processor_opt '$_processor_opt' is not one of generic_v1..generic_v4, zen4, native" ;;
+  esac
+
+  case "$_use_llvm_lto" in
+    none) scripts/config -e LTO_NONE -d LTO_CLANG_THIN -d LTO_CLANG_FULL ;;
+    thin) scripts/config -d LTO_NONE -e LTO_CLANG_THIN -d LTO_CLANG_FULL ;;
+    full) scripts/config -d LTO_NONE -d LTO_CLANG_THIN -e LTO_CLANG_FULL ;;
+    *) _die "_use_llvm_lto '$_use_llvm_lto' is not one of none, thin, full" ;;
+  esac
+
+  scripts/config --set-str DRM_PANIC_SCREEN qr_code -e DRM_PANIC_SCREEN_QR_CODE \
+    --set-str DRM_PANIC_SCREEN_QR_CODE_URL 'https://panic.archlinux.org/panic_report#' \
+    --set-val DRM_PANIC_SCREEN_QR_VERSION 40
+
+  printf '%s\n' \
+    'sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md' \
+    "linux,1,The Linux Developers,linux,${pkgver},https://www.kernel.org" \
+    "linux.fiordland,1,Fiordland Linux,${pkgbase},${pkgver}-${pkgrel},https://fiordlandlinux.org" \
+    > "$srcdir/sbat.csv"
+  scripts/config --set-str EFI_SBAT_FILE "$srcdir/sbat.csv"
+
+  make "${BUILD_FLAGS[@]}" olddefconfig
+  diff -u ../config .config || :
+  _check_config <(awk -F= 'NR==FNR{k[$1]=1;next} !($1 in k)' ../eac.config ../fiord.config)
+  _check_config ../eac.config
+  grep -q '^CONFIG_LSM=".*bpf' .config || _die "CONFIG_LSM does not contain bpf"
+
+  make "${BUILD_FLAGS[@]}" -s kernelrelease > version
+  [ "$(<version)" = "${_kernver}-fiord-eac" ] || _die "unexpected kernel release $(<version)"
+  msg2 "Prepared $pkgbase version $(<version)"
+}
+
+build() {
+  cd "$_srcname"
+  make "${BUILD_FLAGS[@]}" -j"$(nproc)" all
+}
+
+package_linux-fiord-eac() {
+  depends=('coreutils' 'kmod' 'initramfs')
+  optdepends=('wireless-regdb: to set the correct wireless channels of your country'
+              'linux-firmware: firmware images needed for some devices'
+              'scx-scheds: to use sched-ext schedulers')
+  provides=(VIRTUALBOX-GUEST-MODULES WIREGUARD-MODULE KSMBD-MODULE V4L2LOOPBACK-MODULE NTSYNC-MODULE VHBA-MODULE ADIOS-MODULE)
+
+  cd "$_srcname"
+  local modulesdir
+  modulesdir="$pkgdir/usr/lib/modules/$(<version)"
+
+  install -dm755 "$modulesdir"
+  sbsign --key "$_eac_sbsign_key" --cert "$_eac_sbsign_cert" \
+    --output "$modulesdir/vmlinuz" "$(make "${BUILD_FLAGS[@]}" -s image_name)"
+  chmod 644 "$modulesdir/vmlinuz"
+  echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir/pkgbase"
+
+  ZSTD_CLEVEL=19 make "${BUILD_FLAGS[@]}" -j"$(nproc)" INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+    DEPMOD=/doesnt/exist modules_install
+
+  rm "$modulesdir/build"
+}

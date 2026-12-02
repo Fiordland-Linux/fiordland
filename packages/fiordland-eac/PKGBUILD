@@ -1,0 +1,32 @@
+# Maintainer: Fiordland Linux <https://fiordlandlinux.org>
+
+pkgname=fiordland-eac
+pkgver=1.0
+pkgrel=1
+pkgdesc="Easy Anti-Cheat Linux v2 setup for Fiordland: Secure Boot keys, EAC boot entry and checks"
+arch=('any')
+url="https://github.com/Fiordland-Linux/fiordland"
+license=('GPL-3.0-only' 'GPL-1.0-only')
+depends=('bash' 'openssl' 'sbctl' 'sbsigntools' 'tpm2-tools' 'efibootmgr' 'systemd')
+provides=('cachyos-eac-signing-key' 'cachyos-eac-grub-hook')
+conflicts=('cachyos-eac-signing-key' 'cachyos-eac-grub-hook')
+replaces=('cachyos-eac-signing-key' 'cachyos-eac-grub-hook')
+backup=('etc/initcpio/post/sbctl')
+source=(fiordland-eac setup status fiordland-eac-esp sbctl-post fiordland-eac-ca.crt cachyos-eac-ca.crt)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 fiordland-eac "$pkgdir/usr/bin/fiordland-eac"
+  install -Dm755 setup "$pkgdir/usr/lib/fiordland-eac/setup"
+  install -Dm755 status "$pkgdir/usr/lib/fiordland-eac/status"
+  install -Dm755 fiordland-eac-esp "$pkgdir/usr/lib/initcpio/post/fiordland-eac-esp"
+  install -Dm755 sbctl-post "$pkgdir/etc/initcpio/post/sbctl"
+
+  local name
+  for name in fiordland cachyos; do
+    install -Dm644 "$name-eac-ca.crt" "$pkgdir/usr/share/$name-eac/$name-eac-ca.crt"
+    openssl x509 -in "$name-eac-ca.crt" -outform DER -out "$name-eac-ca.der"
+    install -Dm644 "$name-eac-ca.der" "$pkgdir/usr/share/$name-eac/$name-eac-ca.der"
+    install -Dm644 "$name-eac-ca.der" "$pkgdir/var/lib/sbctl/keys/custom/db/$name-eac-ca.der"
+  done
+}

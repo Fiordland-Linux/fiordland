@@ -15,6 +15,7 @@ usage: fiordland COMMAND [ARGS]
   kernel [NAME]       show kernels, or boot linux-fiord or the default kernel
   dns [MODE]          DNS mode: tls (encrypted DNS) or default
   gaming [on]         show or install the gaming tools (Steam, Proton, ...)
+  eac [CMD]           Easy Anti-Cheat Linux v2 boot: setup, boot or status
 USAGE
   exit "${1:-0}"
 }
@@ -58,6 +59,13 @@ case $cmd in
   kernel) exec /usr/lib/fiordland/kernel "$@" ;;
   dns) exec /usr/lib/fiordland/dns "$@" ;;
   gaming) exec /usr/lib/fiordland/gaming "$@" ;;
+  eac)
+    if [ ! -x /usr/bin/fiordland-eac ]; then
+      echo "fiordland-eac is not installed: sudo pacman -S fiordland-eac" >&2
+      exit 1
+    fi
+    exec /usr/bin/fiordland-eac "$@"
+    ;;
   -h|--help|help) usage ;;
   *) usage 2 ;;
 esac
