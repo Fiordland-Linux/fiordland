@@ -1,7 +1,7 @@
 {
   "logo": {
     "type": "file-raw",
-    "source": "/usr/share/fiordland/tux.ans",
+    "source": "/usr/share/fiordland/logo.ans",
     "padding": {
       "right": 3
     }
@@ -9,9 +9,9 @@
   "display": {
     "separator": "  ",
     "color": {
-      "keys": "38;2;142;197;255",
-      "output": "38;2;210;212;216",
-      "title": "38;2;142;197;255"
+      "keys": "38;2;0;95;175",
+      "output": "38;2;255;255;255",
+      "title": "38;2;0;95;175"
     },
     "key": {
       "width": 3
@@ -24,9 +24,9 @@
       "format": "{user-name-colored}{at-symbol-colored}{host-name-colored}",
       "key": " ",
       "color": {
-        "user": "38;2;142;197;255",
-        "at": "38;2;120;126;134",
-        "host": "38;2;226;226;226"
+        "user": "38;2;255;215;0",
+        "at": "38;2;255;255;255",
+        "host": "38;2;0;95;175"
       }
     },
     "break",

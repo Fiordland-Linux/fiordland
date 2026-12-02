@@ -1,6 +1,6 @@
 pkgname=crest-greeter
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Login screen for greetd in the crest style, running Quickshell inside cage"
 arch=('any')
 url='https://fiordlandlinux.org'

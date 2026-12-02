@@ -8,7 +8,7 @@ GH = "https://github.com/Fiordland-Linux/fiordland"
 DONATE = "https://donate.stripe.com/8x25kFfe96fn0WL6X12wU00"
 DISCORD = "https://discord.gg/gy4ANH2Q9V"
 MAIL = "fiordlandlinux@gmail.com"
-CSS_V, JS_V, SITE_JS_V, OG_V = "41", "4", "9", "7"
+CSS_V, JS_V, SITE_JS_V, OG_V = "42", "4", "9", "8"
 TAGLINE = "A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell."
 
 MENUS = [
@@ -66,7 +66,7 @@ def header(cur=""):
         out.append(f'<div class="dd{on}"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">{esc(label)}<i></i></button><div class="dd-menu{wide}">{rows}</div></div>')
     out.append('<a class="mi" href="/donate/">Donate</a>')
     return ('<a class="skip" href="#main">Skip to content</a>\n<header class="nav">\n  <div class="nav-in">\n'
-            '    <a class="brand" href="/" aria-label="Fiordland Linux home"><img src="/assets/brand/lockup-dark.svg" alt="Fiordland Linux" width="153" height="32"></a>\n'
+            '    <a class="brand" href="/" aria-label="Fiordland Linux home"><img src="/assets/brand/lockup-dark.svg" alt="Fiordland Linux" width="158" height="32"></a>\n'
             '    <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>\n'
             '    <nav class="menu" aria-label="Main">\n      ' + "\n      ".join(out) + '\n    </nav>\n'
             '    <a class="btn sm" href="/download/">Download</a>\n  </div>\n</header>')
@@ -76,10 +76,10 @@ def footer():
     cols = "".join(
         f'<div><h2>{esc(label)}</h2>' + "".join(f'<a href="{esc(h)}">{esc(t)}</a>' for h, t, _ in links) + '</div>'
         for label, _, links in MENUS)
-    return (f'<footer class="foot">\n  <div class="wrap foot-grid">\n    <div class="foot-brand"><a href="/"><img src="/assets/brand/lockup-dark.svg" alt="Fiordland Linux" width="153" height="32"></a>'
+    return (f'<footer class="foot">\n  <div class="wrap foot-grid">\n    <div class="foot-brand"><a href="/"><img src="/assets/brand/lockup-dark.svg" alt="Fiordland Linux" width="158" height="32"></a>'
             f'<p>{esc(TAGLINE)}</p><a class="btn sm ghost" href="/donate/">Donate</a></div>\n    {cols}\n  </div>\n'
             '  <div class="wrap foot-badge"><span class="badge88"><button type="button" class="badge88-btn" title="Copy the HTML for this button"><img src="/assets/fiordland-88x31.gif" width="88" height="31" alt="Powered by Fiordland Linux"></button><span class="badge88-msg">Use Fiordland? Click to copy our button for your site.</span></span></div>\n'
-            f'  <div class="wrap foot-bot"><span>Linux is the registered trademark of Linus Torvalds in the U.S. and other countries. Tux by <a href="https://isc.tamu.edu/~lewing/linux/">Larry Ewing</a>, Simon Budig and Garrett LeSage, made with The GIMP.</span>'
+            f'  <div class="wrap foot-bot"><span>Linux is the registered trademark of Linus Torvalds in the U.S. and other countries.</span>'
             f'<span><a href="mailto:{MAIL}">{MAIL}</a> &middot; Created by <a href="https://apollo44.lat" rel="author">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a>)</span></div>\n</footer>')
 
 
@@ -124,7 +124,7 @@ def head(title, desc, path, full_title=False, noindex=False, ld=None):
         f"<title>{esc(t)}</title>", f'<meta name="description" content="{esc(desc)}">', f'<meta name="robots" content="{robots}">',
         f'<link rel="canonical" href="{url}">' if not noindex else "",
         '<meta name="theme-color" content="#1c1c1c">', '<meta name="author" content="Apollo (3cfl)">', '<meta name="color-scheme" content="dark">',
-        '<link rel="icon" href="/assets/brand/favicon.svg?v=2" type="image/svg+xml">', '<link rel="icon" href="/assets/brand/favicon.ico?v=2" sizes="48x48">',
+        '<link rel="icon" href="/assets/brand/favicon.svg?v=3" type="image/svg+xml">', '<link rel="icon" href="/assets/brand/favicon.ico?v=3" sizes="48x48">',
         '<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">', '<link rel="manifest" href="/site.webmanifest">',
         '<meta property="og:type" content="website">', f'<meta property="og:url" content="{url}">', f'<meta property="og:title" content="{esc(t)}">',
         f'<meta property="og:description" content="{esc(desc)}">', f'<meta property="og:image" content="{img}">',
