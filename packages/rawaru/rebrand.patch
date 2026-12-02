@@ -75,10 +75,10 @@ index 0115805..f6ee820 100644
                              role: Theme.titleL
                              emphasized: true
 diff --git a/qml/Icon.qml b/qml/Icon.qml
-index 235039e..5501fbb 100644
+index 235039e..b3938a3 100644
 --- a/qml/Icon.qml
 +++ b/qml/Icon.qml
-@@ -8,9 +8,13 @@ Text {
+@@ -8,9 +8,12 @@ Text {
      property int size: 24
      property int weight: 400
  
@@ -87,7 +87,6 @@ index 235039e..5501fbb 100644
 -    text: Theme.hasSymbols ? name : ""
 +    width: shown ? size : 0
 +    height: shown ? size : 0
-+    // plain installer: only glyphs that carry meaning stay, the rest are dropped
 +    readonly property bool shown: ["check", "expand_more", "expand_less", "search", "lock", "lock_reset", "visibility", "visibility_off", "error", "close", "edit"].indexOf(name) >= 0
 +
 +    visible: shown
