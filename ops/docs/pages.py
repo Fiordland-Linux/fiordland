@@ -82,9 +82,9 @@ def home(ctx):
          term("tawaki install firefox steam\ntawaki search obs\ntawaki update\ntawaki install foo --from aur") +
          '<p>Packages are looked up in all three sources at once. A prebuilt package is preferred over a Flatpak that would pull in a large runtime you do not have yet.</p><a class="more" href="/docs/apps/">Read the tawaki guide</a>'),
         ("rawaru", "rawaru installer", "A graphical installer. Choose from 11 desktops and 13 window managers, install next to Windows or on a whole disk, and get Btrfs snapshots, zram and the right GPU driver.",
-         '<img src="/assets/shots/installer.webp?v=3" alt="The rawaru installer on the desktop step, with Hyprland and its shell options" width="2080" height="1400" loading="lazy"><a class="more" href="/docs/install/">Read the install guide</a>'),
+         '<img src="/assets/shots/installer.webp?v=4" alt="The rawaru installer on the desktop step, with KDE Plasma recommended" width="2080" height="1400" loading="lazy"><a class="more" href="/docs/install/">Read the install guide</a>'),
         ("plasma", "KDE Plasma", "The default live session and desktop, with Breeze Dark. Pick any of 24 desktops and window managers in the installer, or swap later with the Desktops app.",
-         '<img src="/assets/shots/plasma.webp?v=2" alt="KDE Plasma with Breeze Dark, Dolphin and Konsole running tawaki search" width="1920" height="1080" loading="lazy"><a class="more" href="/software/">See all the software</a>'),
+         '<img src="/assets/shots/plasma.webp?v=3" alt="KDE Plasma with Breeze Dark, Dolphin and Konsole running tawaki search" width="1920" height="1080" loading="lazy"><a class="more" href="/software/">See all the software</a>'),
         ("niri", "niri with Noctalia", "Scrollable tiling on Wayland with the Noctalia shell, one of the dotfile sets the installer can set up for you.",
          '<img src="/assets/shots/niri.webp?v=2" alt="niri with the Noctalia bar, tawaki search results and btop in two columns" width="1920" height="1080" loading="lazy"><a class="more" href="/software/">See all the software</a>'),
     ]
@@ -104,7 +104,7 @@ def home(ctx):
       <div class="cta"><a class="btn" href="/download/">Download</a><a class="btn ghost" href="/why/">Why Fiordland</a></div>
       <p class="meta" id="dl-meta">x86_64 &middot; about 3 GB</p>
     </div>
-    <div class="laptop"><div class="lid"><img src="/assets/shots/plasma.webp" alt="The Fiordland live session: KDE Plasma with Breeze Dark, Dolphin and Konsole running tawaki search" width="1920" height="1080"></div><div class="base"></div></div>
+    <div class="laptop"><div class="lid"><img src="/assets/shots/plasma.webp?v=3" alt="The Fiordland live session: KDE Plasma with Breeze Dark, Dolphin and Konsole running tawaki search" width="1920" height="1080"></div><div class="base"></div></div>
   </div>
   <svg class="edge" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path class="to-light" d="M0 52C180 92 360 94 560 62C760 30 940 8 1140 30C1260 43 1360 60 1440 52V90H0Z"/></svg>
 </section>
