@@ -338,8 +338,9 @@ DOC_META = {
     "snapshots": ("Snapshots and rollback", "Undo a bad update on Fiordland Linux with Btrfs snapshots, from a running system or from the GRUB menu when it does not boot."),
     "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
+    "eac": ("Easy Anti-Cheat", "Play Fortnite and other Easy Anti-Cheat Linux v2 games on Fiordland: Secure Boot keys, the signed EAC kernel, the boot entry and fixes."),
 }
-DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "live-wallpapers": "docs/live-wallpapers.md"}
+DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "live-wallpapers": "docs/live-wallpapers.md", "eac": "docs/eac.md"}
 
 
 def first_steps():

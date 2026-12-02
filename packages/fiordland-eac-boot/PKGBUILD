@@ -1,0 +1,31 @@
+# Maintainer: Fiordland Linux <https://fiordlandlinux.org>
+
+: "${_eac_sbsign_key:=}"
+: "${_eac_sbsign_cert:=}"
+
+_sdver=$(pacman -Q systemd 2>/dev/null | awk '{print $2}')
+pkgname=fiordland-eac-boot
+pkgver=${_sdver%-*}
+pkgver=${pkgver//[:-]/_}
+pkgrel=1
+pkgdesc="systemd-boot signed with the Fiordland EAC CA, for the Easy Anti-Cheat boot entry"
+arch=('x86_64')
+url="https://github.com/Fiordland-Linux/fiordland"
+license=('LGPL-2.1-or-later')
+depends=("systemd=${_sdver}")
+makedepends=('sbsigntools' 'systemd')
+source=(update 95-fiordland-eac-boot.hook)
+sha256sums=('SKIP' 'SKIP')
+
+build() {
+  [ -f "$_eac_sbsign_key" ] && [ -f "$_eac_sbsign_cert" ] || { error "set _eac_sbsign_key and _eac_sbsign_cert"; return 1; }
+  sbsign --key "$_eac_sbsign_key" --cert "$_eac_sbsign_cert" \
+    --output systemd-bootx64.efi.signed /usr/lib/systemd/boot/efi/systemd-bootx64.efi
+  sbverify --cert "$_eac_sbsign_cert" systemd-bootx64.efi.signed
+}
+
+package() {
+  install -Dm644 systemd-bootx64.efi.signed "$pkgdir/usr/lib/fiordland-eac/systemd-bootx64.efi.signed"
+  install -Dm644 95-fiordland-eac-boot.hook "$pkgdir/usr/share/libalpm/hooks/95-fiordland-eac-boot.hook"
+  install -Dm755 update "$pkgdir/usr/share/libalpm/scripts/fiordland-eac-boot-update"
+}

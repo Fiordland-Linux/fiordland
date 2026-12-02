@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  setup) exec /usr/lib/fiordland-eac/setup "$@" ;;
+  boot) exec /usr/lib/fiordland-eac/setup boot ;;
+  status) exec /usr/lib/fiordland-eac/status "$@" ;;
+  *)
+    cat <<USAGE
+usage: fiordland-eac COMMAND
+
+  setup [-y]   enroll the Secure Boot keys and set up the EAC boot entry
+  boot         reboot into the EAC boot entry
+  status       check this system against the Easy Anti-Cheat Linux v2 requirements
+
+The kernel is picked with EAC_FLAVOR=cachyos (default, the key CachyOS says Epic trusts)
+or EAC_FLAVOR=fiordland (linux-fiord-eac, needs Epic to trust the Fiordland EAC CA).
+USAGE
+    [ -z "$cmd" ] || [ "$cmd" = help ] || [ "$cmd" = -h ] || [ "$cmd" = --help ] || exit 2
+    ;;
+esac

@@ -1,0 +1,18 @@
+#!/usr/bin/bash
+
+for kpkg in linux-cachyos-eac linux-fiord-eac; do
+    kernel=/boot/vmlinuz-$kpkg
+    initramfs=/boot/initramfs-$kpkg.img
+    [ "$2" = "$initramfs" ] || continue
+    [ -f "$kernel" ] && [ -f "$initramfs" ] || exit 0
+
+    esp="$(bootctl --print-esp-path 2>/dev/null)" || exit 0
+    dir="$esp/$(cat /etc/machine-id)/$kpkg"
+    [ -f "$dir/vmlinuz" ] || exit 0
+
+    if ! install -m644 "$kernel" "$dir/vmlinuz" || ! install -m644 "$initramfs" "$dir/initramfs"; then
+        echo "Failed to copy the EAC kernel to $dir, the Easy Anti-Cheat boot entry will not start" >&2
+        exit 1
+    fi
+    echo "Copied the EAC kernel and its initramfs to $dir"
+done
