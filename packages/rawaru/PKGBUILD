@@ -11,7 +11,7 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"
         "rebrand.patch"
         "rawaru.svg")
 sha256sums=('6dc0c2ffacfec4e2d671f93670bc26fd917bbb0e738ea0018c8313ad15c85b10'
-            '2001444a2a6619d89099707ee71647e8bc00803329c3167fb40d260baa40810f'
+            '97f5bf743d0fc7f45120ac3ddf57e0caf99c7f8dfd2ca869ff51ea4d70de3feb'
             '44a95409e7bb26b2af086345f0a823c35dc827e30778cd48d643a62712cf79ca')
 
 prepare() {

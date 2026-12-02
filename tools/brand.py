@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "brand"
 BRAND = ROOT / "web/assets/brand"
 
-# the only colours the brand uses, all taken from the logo
 BLUE = (32, 103, 183)
 INK = (29, 29, 30)
 WHITE = (254, 254, 254)
@@ -45,7 +44,7 @@ def font(path, size, weight=None):
     buf.seek(0)
     f = ImageFont.truetype(buf, size)
     if weight:
-        f.set_variation_by_axes([max(14, min(32, size)), weight])  # Inter's axes are opsz, then wght
+        f.set_variation_by_axes([max(14, min(32, size)), weight])
     return f
 
 
@@ -100,7 +99,6 @@ def badge_gif(path):
         pixel_text(d, (31, 2), "powered by", small, WHITE)
         pixel_text(d, (30, 9), "fiordland", face, BLUE)
         pixel_text(d, (31, 21), "linux", small, WHITE)
-        # a diagonal glint crosses the badge between frames 4 and 20
         pos = (i - 4) * 7 - 8
         if 0 <= i - 4 <= 16:
             px = im.load()
