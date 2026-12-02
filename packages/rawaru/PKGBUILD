@@ -1,6 +1,6 @@
 pkgname=rawaru
-pkgver=2.3.0
-pkgrel=2
+pkgver=2.4.0
+pkgrel=1
 pkgdesc="The Fiordland Linux installer"
 arch=('any')
 url="https://github.com/Fiordland-Linux/rawaru"
@@ -8,15 +8,12 @@ license=('GPL-3.0-only')
 depends=('python' 'pyside6' 'qt6-wayland' 'arch-install-scripts' 'gptfdisk' 'btrfs-progs' 'dosfstools' 'psmisc'
          'parted' 'util-linux' 'ntfs-3g' 'os-prober' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"
-        "rebrand.patch"
         "rawaru.svg")
-sha256sums=('6dc0c2ffacfec4e2d671f93670bc26fd917bbb0e738ea0018c8313ad15c85b10'
-            '97f5bf743d0fc7f45120ac3ddf57e0caf99c7f8dfd2ca869ff51ea4d70de3feb'
+sha256sums=('ada9f96d530aaf64e170b04d81c8cb55613bfacf9b390ca3750ee48d6054cec7'
             '44a95409e7bb26b2af086345f0a823c35dc827e30778cd48d643a62712cf79ca')
 
 prepare() {
   cd "$srcdir/$pkgname-$pkgver"
-  patch -Np1 -i "$srcdir/rebrand.patch"
   sed -i 's/^Icon=.*/Icon=rawaru/' rawaru.desktop
 }
 
