@@ -102,7 +102,6 @@ Fiordland Linux was created by [Apollo](https://apollo44.lat) ([3cfl](https://gi
 - [archiso](https://gitlab.archlinux.org/archlinux/archiso), the base of the ISO profile
 - AUR maintainers of the bundled PKGBUILDs in `packages/aur/`
 - Tawaki photos on the website from Wikimedia Commons, credited per photo
-- Tux by Larry Ewing, Simon Budig and Garrett LeSage, made with The GIMP. Used as the temporary Fiordland mascot and logo.
 
 ## License
 
