@@ -1,0 +1,232 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+EFI_GLOBAL=8be4df61-93ca-11d2-aa0d-00e098032b8c
+DB_KEY=/var/lib/sbctl/keys/db/db.key
+DB_CERT=/var/lib/sbctl/keys/db/db.pem
+GRUB_MODULES="all_video bli boot btrfs cat chain configfile echo efifwsetup efinet ext2 fat font gettext gfxmenu gfxterm gfxterm_background gzio halt help iso9660 jpeg keystatus loadenv loopback linux ls lsefi minicmd normal ntfs part_gpt part_msdos png probe reboot regexp search search_fs_file search_fs_uuid search_label sleep smbios squash4 test tpm true video"
+DOCS_URL=https://fiordlandlinux.org/docs/secure-boot/
+
+yes=0
+
+usage() {
+  cat <<USAGE
+usage: fiordland secureboot [status | setup [-y] | sign]
+
+status      whether Secure Boot is on, and which boot files are signed
+setup       sign GRUB and your kernels with your own key, then enroll that key
+            together with Microsoft's keys, so Windows and Fiordland both boot
+            with Secure Boot on. The firmware has to be in Setup Mode first.
+sign        sign GRUB and the kernels again, for example after running
+            grub-install by hand. Kernel updates are signed automatically.
+
+Guide: $DOCS_URL
+USAGE
+  exit "${1:-0}"
+}
+
+step() { printf '\n==> %s\n' "$*"; }
+msg() { printf '    %s\n' "$*"; }
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+confirm() {
+  local answer
+  [ "$yes" -eq 1 ] && return 0
+  read -r -p "    $* [y/N] " answer
+  [[ "$answer" == [yY]* ]]
+}
+
+efi_flag() {
+  local byte
+  byte=$(tail -c +5 "/sys/firmware/efi/efivars/$1-$EFI_GLOBAL" 2>/dev/null | od -An -tu1 | tr -d ' ')
+  [ "$byte" = 1 ]
+}
+
+need_root() {
+  [ "$(id -u)" -eq 0 ] || die "Run this with sudo."
+}
+
+find_esp() {
+  [ -d /sys/firmware/efi ] || die "This system was not booted in UEFI mode. Secure Boot needs UEFI."
+  ESP=$(bootctl --print-esp-path 2>/dev/null) || die "Could not find the EFI system partition."
+  mountpoint -q "$ESP" || die "$ESP is not mounted."
+  FALLBACK="$ESP/EFI/BOOT/BOOTX64.EFI"
+}
+
+find_grub() {
+  local file
+  local -a grubs=()
+  while IFS= read -r file; do
+    [[ "${file,,}" == "${ESP,,}/efi/boot/"* ]] || grubs+=("$file")
+  done < <(compgen -G "$ESP/EFI/*/grubx64.efi" || true)
+  [ "${#grubs[@]}" -eq 1 ] || die "Expected one GRUB on $ESP, found ${#grubs[@]}. Only GRUB installs are supported."
+  GRUB=${grubs[0]}
+  GRUB_ID=$(basename "$(dirname "$GRUB")")
+}
+
+kernels() {
+  find /boot -maxdepth 1 -name 'vmlinuz-*' ! -name 'vmlinuz-*-eac' -print0
+}
+
+signed() {
+  [ -f "$DB_CERT" ] && sbverify --cert "$DB_CERT" "$1" >/dev/null 2>&1
+}
+
+enrolled() {
+  local tmp der hit=1
+  [ -f "$DB_CERT" ] || return 1
+  tmp=$(mktemp -d)
+  if sbctl --disable-landlock --quiet export-enrolled-keys --dir "$tmp/keys" >/dev/null 2>&1 \
+     && openssl x509 -in "$DB_CERT" -outform DER -out "$tmp/db.der" 2>/dev/null; then
+    for der in "$tmp"/keys/DB/*.der; do
+      cmp -s "$der" "$tmp/db.der" && hit=0
+    done
+  fi
+  rm -rf "$tmp"
+  return "$hit"
+}
+
+is_grub() {
+  [ -f "$1" ] && grep -aq "GNU GRUB" "$1"
+}
+
+status() {
+  local f state
+  [ -d /sys/firmware/efi ] || { echo "secure boot  not available (booted in BIOS mode)"; return; }
+  if efi_flag SecureBoot; then state=on; else state=off; fi
+  efi_flag SetupMode && state="$state, firmware in Setup Mode"
+  printf 'secure boot  %s\n' "$state"
+  if ! command -v sbverify >/dev/null || [ ! -f "$DB_CERT" ]; then
+    echo "own key      not created (sudo fiordland secureboot setup)"
+    return
+  fi
+  if [ "$(id -u)" -eq 0 ]; then
+    if enrolled; then echo "own key      enrolled"; else echo "own key      created, not enrolled"; fi
+  fi
+  find_esp
+  for f in "$ESP"/EFI/*/grubx64.efi "$FALLBACK" $(kernels | tr '\0' ' '); do
+    [ -f "$f" ] || continue
+    [ "$f" = "$FALLBACK" ] && ! is_grub "$f" && continue
+    if signed "$f"; then state=signed; else state=UNSIGNED; fi
+    printf '%-12s %s\n' "$state" "$f"
+  done
+}
+
+install_tools() {
+  local -a args=(--needed)
+  [ "$yes" -eq 1 ] && args+=(--noconfirm)
+  command -v sbctl >/dev/null && command -v sbverify >/dev/null && return
+  step "Installing sbctl and sbsigntools"
+  pacman -S "${args[@]}" sbctl sbsigntools
+}
+
+check_system() {
+  local boot_dev
+  step "Checking the system"
+  grep -q '\.snapshots' /proc/cmdline && die "This boot is a snapshot. Boot your normal system first."
+  if ! compgen -G "/sys/class/tpm/tpm*" >/dev/null; then
+    die "No TPM found. GRUB needs one to boot with Secure Boot on. Turn on the TPM (fTPM, PTT or 'Security Device Support') in the firmware settings and run this again."
+  fi
+  boot_dev=$(findmnt -no SOURCE --target /boot)
+  if lsblk -sno TYPE "${boot_dev%%\[*}" 2>/dev/null | grep -qx crypt; then
+    die "/boot is encrypted, which GRUB cannot do with Secure Boot."
+  fi
+  find_grub
+  msg "EFI system partition: $ESP, GRUB: $GRUB"
+}
+
+sign_file() {
+  sbctl sign -s "$1" >/dev/null
+  signed "$1" || die "$1 could not be signed."
+  msg "signed $1"
+}
+
+sign_all() {
+  local kernel replace_fallback=0
+  step "Signing GRUB and the kernels with your key"
+  is_grub "$FALLBACK" && replace_fallback=1
+  grub-install --target=x86_64-efi --efi-directory="$ESP" --bootloader-id="$GRUB_ID" \
+    --modules="$GRUB_MODULES" --disable-shim-lock
+  sign_file "$GRUB"
+  if [ "$replace_fallback" -eq 1 ]; then
+    cp "$GRUB" "$FALLBACK"
+    sign_file "$FALLBACK"
+  fi
+  while IFS= read -r -d '' kernel; do
+    sign_file "$kernel"
+  done < <(kernels)
+  if [ -f /usr/lib/fwupd/efi/fwupdx64.efi ]; then
+    sbctl sign -s -o /usr/lib/fwupd/efi/fwupdx64.efi.signed /usr/lib/fwupd/efi/fwupdx64.efi >/dev/null || true
+  fi
+}
+
+enroll() {
+  local vendor
+  local -a flags=(--microsoft)
+  step "Enrolling your key"
+  if enrolled; then
+    msg "Your key is already enrolled."
+    return
+  fi
+  if ! efi_flag SetupMode; then
+    msg "The firmware is not in Setup Mode, so it does not accept new keys. Reboot into the"
+    msg "firmware settings, find Secure Boot and pick 'Reset to Setup Mode' or 'Clear all"
+    msg "Secure Boot keys'. Leave Secure Boot off, save, and run this again:"
+    msg "  systemctl reboot --firmware-setup"
+    msg "Your boot files are already signed, so nothing else changes until then."
+    exit 1
+  fi
+  vendor=$(cat /sys/class/dmi/id/board_vendor 2>/dev/null || true)
+  if [ -e "/sys/firmware/efi/efivars/dbDefault-$EFI_GLOBAL" ] && [[ ! "${vendor,,}" =~ asus|gigabyte ]]; then
+    flags+=(--firmware-builtin)
+  fi
+  msg "This enrolls your own key and Microsoft's keys. Windows keeps booting, and so do"
+  msg "graphics cards and other parts whose firmware Microsoft signed. BitLocker can ask for"
+  msg "its recovery key once on the next Windows boot. Have it ready."
+  if [[ "${vendor,,}" == *micro-star* ]]; then
+    msg "MSI boards: set 'Image Execution Policy' to 'Deny Execute' in the Secure Boot settings,"
+    msg "otherwise the firmware does not check the boot files at all."
+  fi
+  confirm "Enroll the keys now?" || die "Stopped. Your boot files are signed, no keys were changed."
+  sbctl enroll-keys "${flags[@]}"
+  enrolled || die "The firmware did not keep your key."
+  msg "Your key is enrolled."
+}
+
+setup() {
+  need_root
+  find_esp
+  install_tools
+  check_system
+  [ -f "$DB_KEY" ] || { step "Creating your Secure Boot key"; sbctl create-keys; }
+  sign_all
+  enroll
+  step "Done"
+  if efi_flag SecureBoot; then
+    msg "Secure Boot is on."
+  else
+    msg "Now turn Secure Boot on in the firmware settings:"
+    msg "  systemctl reboot --firmware-setup"
+  fi
+  msg "Kernel updates are signed automatically. If you ever run grub-install yourself,"
+  msg "run 'sudo fiordland secureboot sign' before you reboot."
+}
+
+sign() {
+  need_root
+  find_esp
+  [ -f "$DB_KEY" ] || die "There is no key yet. Run: sudo fiordland secureboot setup"
+  check_system
+  sign_all
+}
+
+case ${1:-status} in
+  status) status ;;
+  setup)
+    case ${2:-} in -y|--yes) yes=1 ;; "") ;; *) usage 2 ;; esac
+    setup
+    ;;
+  sign) sign ;;
+  -h|--help|help) usage ;;
+  *) usage 2 ;;
+esac

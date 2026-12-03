@@ -15,6 +15,7 @@ usage: fiordland COMMAND [ARGS]
   kernel [NAME]       show kernels, or boot linux-fiord or the default kernel
   dns [MODE]          DNS mode: tls (encrypted DNS) or default
   gaming [on]         show or install the gaming tools (Steam, Proton, ...)
+  secureboot [CMD]    set up Secure Boot with your own key (status, setup, sign)
 USAGE
   exit "${1:-0}"
 }
@@ -58,6 +59,7 @@ case $cmd in
   kernel) exec /usr/lib/fiordland/kernel "$@" ;;
   dns) exec /usr/lib/fiordland/dns "$@" ;;
   gaming) exec /usr/lib/fiordland/gaming "$@" ;;
+  secureboot) exec /usr/lib/fiordland/secureboot "$@" ;;
   -h|--help|help) usage ;;
   *) usage 2 ;;
 esac

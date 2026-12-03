@@ -30,7 +30,7 @@
    "name": "What does Fiordland not do yet?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "It uses Arch's generic x86-64 packages rather than builds for x86-64-v3, v4 or Zen 4, does not install ananicy-cpp, does not sign its boot files for Secure Boot, and has a short track record: Fiordland 1 is the first release out of beta."
+    "text": "It uses Arch's generic x86-64 packages rather than builds for x86-64-v3, v4 or Zen 4, does not install ananicy-cpp, ships a live USB that is not signed for Secure Boot (an installed system can be signed with fiordland secureboot), and has a short track record: Fiordland 1 is the first release out of beta."
    }
   },
   {

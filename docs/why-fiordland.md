@@ -27,7 +27,7 @@ Fiordland is an Arch-based desktop distribution with its own installer, package 
 
 - **Packages built for newer CPUs.** Some Arch-based distributions, CachyOS for example, rebuild the Arch repos for x86-64-v3, v4 and Zen 4. Fiordland uses Arch's generic x86-64 packages everywhere.
 - **Process priority rules.** ananicy-cpp is not installed. It is in the Arch repos if you want it.
-- **Secure Boot.** Fiordland's boot files are not signed, so Secure Boot has to be off.
+- **A signed installer.** The live USB is not signed, so Secure Boot has to be off while you install. An installed system can [boot with Secure Boot on](secure-boot.md) using your own key.
 - **A long track record.** Fiordland 1 is the first release out of beta.
 
 ## Security notes

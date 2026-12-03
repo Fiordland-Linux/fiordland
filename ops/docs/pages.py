@@ -13,7 +13,7 @@ FP = "11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200"
 
 SITE_LINKS = {
     "SECURITY.md": "/security/", "PRIVACY.md": "/privacy/", "CODE_OF_CONDUCT.md": "/conduct/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
-    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "live-wallpapers.md": "/docs/live-wallpapers/",
+    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "live-wallpapers.md": "/docs/live-wallpapers/", "secure-boot.md": "/docs/secure-boot/",
 }
 
 
@@ -305,7 +305,7 @@ sha256sum -c <span data-iso-name>fiordland-VERSION-x86_64.iso</span>.sha256</cod
 <tr><th scope="row">Disk</th><td>20 GB at least, 30 GB or more is better, either a whole disk (which is erased) or free room next to Windows on a UEFI computer.</td></tr>
 <tr><th scope="row">USB stick</th><td>4 GB or more.</td></tr>
 <tr><th scope="row">Network</th><td>An internet connection during the install. Packages are downloaded fresh, so you get current software.</td></tr>
-<tr><th scope="row">Secure Boot</th><td>Turn it off in the firmware settings first. Fiordland's boot files are not signed.</td></tr>
+<tr><th scope="row">Secure Boot</th><td>Turn it off in the firmware settings to install, because the live USB is not signed. An installed system can <a href="/docs/secure-boot/">turn it back on</a>.</td></tr>
 </tbody></table></div>
 <p>Back up anything you want to keep before you start. Installing on a whole disk removes everything on it.</p>
 </section>
@@ -337,9 +337,10 @@ DOC_META = {
     "apps": ("Installing apps", "Install, remove, search and update software with tawaki, which uses pacman, Flathub and the AUR, with its settings, update channels and AUR safety notes."),
     "snapshots": ("Snapshots and rollback", "Undo a bad update on Fiordland Linux with Btrfs snapshots, from a running system or from the GRUB menu when it does not boot."),
     "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
+    "secure-boot": ("Secure Boot", "Boot Fiordland Linux with Secure Boot on, next to Windows: sign GRUB and the kernels with your own key, enroll it with Microsoft's keys, and keep it working through updates."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
 }
-DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "live-wallpapers": "docs/live-wallpapers.md"}
+DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "live-wallpapers": "docs/live-wallpapers.md", "secure-boot": "docs/secure-boot.md"}
 
 
 def first_steps():
@@ -373,6 +374,7 @@ def first_steps():
 <li><b>Pick a channel.</b> Desktop installs start on rolling. <code>sudo fiordland-channel stable</code> pins the Arch repos to one Arch Linux Archive date instead.</li>
 <li><b>Tune for the machine.</b> Fiordland picks lighter settings on weak hardware by itself. <code>fiordland-tune status</code> shows what is in use, and <code>sudo fiordland-tune apply low-end</code>, <code>balanced</code> or <code>performance</code> chooses by hand.</li>
 <li><b>Live wallpapers.</b> If you own Wallpaper Engine on Steam, <a href="/docs/live-wallpapers/">Kereru</a> plays your wallpapers.</li>
+<li><b>Turn Secure Boot back on.</b> If Windows games on the same PC need it, <code>sudo fiordland secureboot setup</code> signs Fiordland with your own key. See <a href="/docs/secure-boot/">Secure Boot</a>.</li>
 </ul>
 <h2>Terminal basics</h2>
 <ul>

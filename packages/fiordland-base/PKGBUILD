@@ -1,6 +1,6 @@
 pkgname=fiordland-base
 pkgver=1.0.0
-pkgrel=9
+pkgrel=10
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
 url='https://fiordlandlinux.org'
@@ -14,7 +14,9 @@ depends=('base' 'linux-firmware' 'btrfs-progs' 'dosfstools' 'networkmanager' 'su
          'noto-fonts' 'noto-fonts-cjk' 'noto-fonts-emoji'
          'ffmpeg' 'gst-plugins-base' 'gst-plugins-good' 'gst-plugins-bad' 'gst-plugins-ugly' 'gst-libav'
          'gst-plugin-va')
-optdepends=('power-profiles-daemon: power profiles, used by fiordland-tune performance'
+optdepends=('sbctl: Secure Boot with your own key, used by fiordland secureboot'
+            'sbsigntools: checking Secure Boot signatures, used by fiordland secureboot'
+            'power-profiles-daemon: power profiles, used by fiordland-tune performance'
             'system-config-printer: printer settings outside KDE and GNOME'
             'gutenprint: drivers for many older printers'
             'foomatic-db: more printer drivers'
@@ -38,6 +40,7 @@ package() {
   install -Dm755 "$f/gaming" "$pkgdir/usr/lib/fiordland/gaming"
   install -Dm755 "$f/kernel" "$pkgdir/usr/lib/fiordland/kernel"
   install -Dm755 "$f/dns" "$pkgdir/usr/lib/fiordland/dns"
+  install -Dm755 "$f/secureboot" "$pkgdir/usr/lib/fiordland/secureboot"
   install -Dm644 "$f/lib.sh" "$pkgdir/usr/lib/fiordland/lib.sh"
   install -Dm755 -t "$pkgdir/usr/lib/fiordland/migrations" "$f"/migrations/*.sh
   install -Dm644 -t "$pkgdir/usr/share/fiordland/news" "$f"/news/*.txt

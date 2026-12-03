@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure Boot | Fiordland Linux</title>
+<meta name="description" content="Boot Fiordland Linux with Secure Boot on, next to Windows: sign GRUB and the kernels with your own key, enroll it with Microsoft&#x27;s keys, and keep it working through updates.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://fiordlandlinux.org/docs/secure-boot/">
+<meta name="theme-color" content="#1c1c1c">
+<meta name="author" content="Apollo (3cfl)">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/assets/brand/favicon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="/assets/brand/favicon.ico?v=3" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fiordlandlinux.org/docs/secure-boot/">
+<meta property="og:title" content="Secure Boot | Fiordland Linux">
+<meta property="og:description" content="Boot Fiordland Linux with Secure Boot on, next to Windows: sign GRUB and the kernels with your own key, enroll it with Microsoft&#x27;s keys, and keep it working through updates.">
+<meta property="og:image" content="https://fiordlandlinux.org/assets/og.png?v=8">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fiordland Linux logo and tagline">
+<meta property="og:site_name" content="Fiordland Linux">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Secure Boot | Fiordland Linux">
+<meta name="twitter:description" content="Boot Fiordland Linux with Secure Boot on, next to Windows: sign GRUB and the kernels with your own key, enroll it with Microsoft&#x27;s keys, and keep it working through updates.">
+<meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=8">
+<meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
+<link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=42">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"Secure Boot","item":"https://fiordlandlinux.org/docs/secure-boot/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/" aria-label="Fiordland Linux home"><img src="/assets/brand/lockup-dark.svg?v=2" alt="Fiordland Linux" width="158" height="32"></a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav class="menu" aria-label="Main">
+      <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Fiordland<i></i></button><div class="dd-menu"><a href="/about/"><b>About</b><span>What Fiordland is and who makes it</span></a><a href="/software/"><b>Software</b><span>The parts Fiordland is made of</span></a><a href="/why/"><b>Why Fiordland</b><span>What Fiordland is and does</span></a><a href="/low-end/"><b>Low end PCs</b><span>Fiordland on older hardware</span></a><a href="/news/"><b>News</b><span>What changed in each release</span></a></div></div>
+      <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Download<i></i></button><div class="dd-menu"><a href="/download/"><b>Download the ISO</b><span>Latest build, checksum and requirements</span></a><a href="/mirrors/"><b>Mirrors</b><span>Servers that carry the repo and the ISOs</span></a><a href="/repo/x86_64/"><b>Package repo</b><span>Browse the signed packages</span></a></div></div>
+      <div class="dd cur"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Docs<i></i></button><div class="dd-menu wide"><a href="/docs/install/"><b>Install</b><span>From a download to a working desktop</span></a><a href="/docs/first-steps/"><b>First steps</b><span>What to do after the first boot</span></a><a href="/docs/apps/"><b>Installing apps</b><span>Use tawaki for every source</span></a><a href="/docs/updates/"><b>Updates</b><span>Stay current and know what changed</span></a><a href="/docs/snapshots/"><b>Snapshots</b><span>Undo a bad update</span></a><a href="/docs/kernel/"><b>The kernel</b><span>What the Fiordland kernel sets and why</span></a><a href="/docs/secure-boot/"><b>Secure Boot</b><span>Boot with Secure Boot on, next to Windows</span></a><a href="/docs/live-wallpapers/"><b>Live wallpapers</b><span>Wallpaper Engine on Fiordland</span></a><a href="/docs/help/"><b>Getting help</b><span>Where to ask and what to include</span></a></div></div>
+      <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Community<i></i></button><div class="dd-menu"><a href="/wiki/"><b>Wiki</b><span>Community guides and fixes</span></a><a href="https://discord.gg/gy4ANH2Q9V"><b>Discord</b><span>Chat with users and the developer</span></a><a href="https://github.com/Fiordland-Linux/fiordland"><b>GitHub</b><span>Source code and issues</span></a><a href="/contribute/"><b>Contribute</b><span>Reports, docs and code</span></a><a href="/security/"><b>Security</b><span>Report a problem, check signatures</span></a></div></div>
+      <a class="mi" href="/donate/">Donate</a>
+    </nav>
+    <a class="btn sm" href="/download/">Download</a>
+  </div>
+</header>
+<main id="main" class="wrap dlayout">
+<aside class="dside" aria-label="Docs navigation"><input id="dq" type="search" placeholder="Filter pages" aria-label="Filter docs pages"><div class="grp"><p>Getting started</p><ul><li><a href="/docs/install/">Install Fiordland</a></li><li><a href="/docs/first-steps/">First steps</a></li></ul></div><div class="grp"><p>Using Fiordland</p><ul><li><a href="/docs/apps/">Installing apps</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/snapshots/">Snapshots and rollback</a></li><li><a href="/docs/kernel/">The kernel</a></li><li><a href="/docs/secure-boot/" aria-current="page">Secure Boot</a></li><li><a href="/docs/live-wallpapers/">Live wallpapers</a></li></ul></div><div class="grp"><p>Help</p><ul><li><a href="/docs/help/">Getting help</a></li><li><a href="/wiki/">Community wiki</a></li></ul></div></aside>
+<article class="dmain">
+<h1>Secure Boot</h1>
+<p class="lede">Fiordland can boot with Secure Boot on, using a key that is made on your own PC. One command signs GRUB and your kernels with that key and enrolls it in the firmware next to Microsoft's keys, so Windows keeps booting too.</p>
+<h2 id="who-needs-it">Who needs it</h2>
+<ul><li><strong>Dual boot with Windows games that require Secure Boot.</strong> Some anti cheat systems on Windows, such as Riot Vanguard (Valorant) and Javelin (Battlefield 6), refuse to start when Secure Boot is off. With this set up you no longer have to switch it off for Fiordland and on again for Windows.</li><li><strong>Anyone who wants the firmware to refuse boot files nobody signed.</strong> With Secure Boot on, a GRUB or kernel that was changed or swapped by someone else does not start.</li></ul>
+<p>Games on Linux do not need it. Proton games with Easy Anti Cheat or BattlEye do not check Secure Boot.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul><li>Fiordland is installed and boots in UEFI mode with GRUB, which is what the installer sets up.</li><li>The TPM is on. It is called fTPM on AMD boards, PTT on Intel boards, and sometimes "Security Device Support". Windows 11 needs it, so it is usually on already. GRUB cannot boot with Secure Boot on without it.</li><li>If Windows uses BitLocker, have the recovery key ready. Windows can ask for it once after the keys change. It is at <a href="https://aka.ms/myrecoverykey">aka.ms/myrecoverykey</a> if you signed in with a Microsoft account.</li></ul>
+<p>The live USB is not signed, so Secure Boot still has to be off to install Fiordland. Set it up once the installed system boots.</p>
+<h2 id="set-it-up">Set it up</h2>
+<ol><li><strong>Put the firmware in Setup Mode.</strong> Restart into the firmware settings with <code>systemctl reboot --firmware-setup</code>. Find the Secure Boot page and pick the option that clears the keys. It is called "Reset to Setup Mode", "Clear Secure Boot keys" or "Delete all keys" depending on the board. On some boards the option only shows when the Secure Boot mode is set to Custom. Leave Secure Boot off, save and boot Fiordland.</li><li><p><strong>Run the setup.</strong></p>
+<pre class="lang-sh"><code>sudo fiordland secureboot setup</code></pre>
+<p>It installs <code>sbctl</code> and <code>sbsigntools</code> if they are missing, makes your key, installs GRUB again with the modules it needs built in, signs GRUB and every kernel in <code>/boot</code>, and enrolls your key together with Microsoft's keys. It asks once before it changes the keys in the firmware. Boot files are signed before any key is enrolled, so stopping halfway never leaves the PC unable to boot.</p></li><li><strong>Turn Secure Boot on.</strong> Restart into the firmware settings again with <code>systemctl reboot --firmware-setup</code>, turn Secure Boot on and save.</li><li><p><strong>Check it.</strong></p>
+<pre class="lang-sh"><code>sudo fiordland secureboot status</code></pre>
+<pre><code>secure boot  on
+own key      enrolled
+signed       /efi/EFI/Fiordland/grubx64.efi
+signed       /efi/EFI/BOOT/BOOTX64.EFI
+signed       /boot/vmlinuz-linux-fiord
+signed       /boot/vmlinuz-linux</code></pre></li></ol>
+<h3 id="notes-for-some-boards">Notes for some boards</h3>
+<ul><li><strong>ASUS and Gigabyte.</strong> The setup leaves out the keys built into the firmware, because enrolling them causes trouble on some of these boards. Microsoft's keys are still enrolled.</li><li><strong>MSI.</strong> Set "Image Execution Policy" to "Deny Execute" on the Secure Boot page. With the default setting the firmware does not check boot files at all, and Secure Boot only looks on.</li></ul>
+<h2 id="updates">Updates</h2>
+<p>Kernel updates are signed for you. <code>sbctl</code> adds a pacman hook that signs every file it signed before, each time an update changes a kernel or anything in <code>/boot</code> or on the EFI partition. A GRUB package update does not change the GRUB on the EFI partition, so there is nothing to do for it either.</p>
+<p>If you ever run <code>grub-install</code> yourself, sign again before you restart:</p>
+<pre class="lang-sh"><code>sudo fiordland secureboot sign</code></pre>
+<h2 id="snapshots">Snapshots</h2>
+<p>Snapshots from after the setup boot normally from the GRUB menu, because the kernels in them are signed. Snapshots from before the setup have unsigned kernels. To boot one of those, turn Secure Boot off first.</p>
+<h2 id="turn-it-off-again">Turn it off again</h2>
+<p>Turn Secure Boot off in the firmware settings. Fiordland and Windows both boot the same as before the setup. To go back to the keys the PC came with, pick "Restore factory keys" or "Install default Secure Boot keys" on the same page.</p>
+<p>Your key is in <code>/var/lib/sbctl/keys</code>, readable only by root. Anyone who has it can sign boot files your PC will trust, so do not copy it anywhere.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The setup says the firmware is not in Setup Mode.</strong> Clear the keys as in step 1, then run the setup again. Your boot files are already signed.</li><li><strong>The setup says no TPM was found.</strong> Turn on fTPM, PTT or "Security Device Support" in the firmware settings.</li><li><strong>GRUB says verification was requested but nobody cares.</strong> The TPM was turned off. Turn it back on, or turn Secure Boot off.</li><li><strong>GRUB says it cannot load the image, or the firmware says a boot file failed the security check.</strong> Something is not signed with your key. Turn Secure Boot off, boot, run <code>sudo fiordland secureboot sign</code> and turn Secure Boot back on.</li><li><strong>Windows asks for the BitLocker recovery key.</strong> Enter it once. Windows does not ask again until the keys change.</li></ul>
+<p>Still stuck? Ask on the <a href="https://discord.gg/gy4ANH2Q9V">Discord</a> or the <a href="https://fiordlandlinux.org/wiki/Help_desk">wiki help desk</a>, with the output of <code>sudo fiordland secureboot status</code>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pg prev" href="/docs/kernel/"><span>Previous</span>The kernel</a><a class="pg next" href="/docs/live-wallpapers/"><span>Next</span>Live wallpapers</a></nav>
+</article>
+<aside class="dtoc" aria-label="On this page"><p>On this page</p><ul id="toc"></ul></aside>
+</main>
+<section class="band cta-band" aria-labelledby="questions-h">
+  <svg class="edge top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-light" d="M0 80V52L1440 8V80Z"/></svg>
+  <div class="wrap"><h2 id="questions-h">Questions?</h2><p class="sub">Fiordland is a small project. Ask in the Discord, search the wiki or open an issue.</p>
+  <p class="links-row"><a href="https://discord.gg/gy4ANH2Q9V">Discord</a><a href="/wiki/">Wiki</a><a href="https://github.com/Fiordland-Linux/fiordland/issues/new/choose">GitHub issues</a><a href="/contribute/">Contribute</a></p></div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-base" d="M0 80V56Q720 -16 1440 56V80Z"/></svg>
+</section>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand"><a href="/"><img src="/assets/brand/lockup-dark.svg?v=2" alt="Fiordland Linux" width="158" height="32"></a><p>A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell.</p><a class="btn sm ghost" href="/donate/">Donate</a></div>
+    <div><h2>Fiordland</h2><a href="/about/">About</a><a href="/software/">Software</a><a href="/why/">Why Fiordland</a><a href="/low-end/">Low end PCs</a><a href="/news/">News</a></div><div><h2>Download</h2><a href="/download/">Download the ISO</a><a href="/mirrors/">Mirrors</a><a href="/repo/x86_64/">Package repo</a></div><div><h2>Docs</h2><a href="/docs/install/">Install</a><a href="/docs/first-steps/">First steps</a><a href="/docs/apps/">Installing apps</a><a href="/docs/updates/">Updates</a><a href="/docs/snapshots/">Snapshots</a><a href="/docs/kernel/">The kernel</a><a href="/docs/secure-boot/">Secure Boot</a><a href="/docs/live-wallpapers/">Live wallpapers</a><a href="/docs/help/">Getting help</a></div><div><h2>Community</h2><a href="/wiki/">Wiki</a><a href="https://discord.gg/gy4ANH2Q9V">Discord</a><a href="https://github.com/Fiordland-Linux/fiordland">GitHub</a><a href="/contribute/">Contribute</a><a href="/security/">Security</a></div>
+  </div>
+  <div class="wrap foot-badge"><span class="badge88"><button type="button" class="badge88-btn" title="Copy the HTML for this button"><img src="/assets/fiordland-88x31.gif?v=2" width="88" height="31" alt="Powered by Fiordland Linux"></button><span class="badge88-msg">Use Fiordland? Click to copy our button for your site.</span></span></div>
+  <div class="wrap foot-bot"><span>Linux is the registered trademark of Linus Torvalds in the U.S. and other countries.</span><span><a href="/privacy/">Privacy</a> &middot; <a href="/conduct/">Code of conduct</a> &middot; <a href="mailto:fiordlandlinux@gmail.com">fiordlandlinux@gmail.com</a> &middot; Created by <a href="https://apollo44.lat" rel="author">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a>)</span></div>
+</footer>
+<script src="/assets/js/site.js?v=9" defer></script>
+<script src="/assets/js/nav.js?v=4" defer></script>
+</body>
+</html>

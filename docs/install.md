@@ -39,7 +39,7 @@ Back up anything you want to keep before you start. Installing on a whole disk r
 ## Boot from it
 
 1. Restart and open the boot menu while the logo shows. The key is usually F12, F11, F8, Esc or F2.
-2. Turn off **Secure Boot** in the firmware settings first. Fiordland's boot files are not signed.
+2. Turn off **Secure Boot** in the firmware settings first. The live USB is not signed. Once Fiordland is installed you can [turn Secure Boot back on](secure-boot.md).
 3. Pick the USB stick, then **Fiordland Linux live** from the menu. The entry marked "with speech" starts the same session with a screen reader.
 
 If the disk does not show up later in the installer, change the SATA mode in the firmware settings from RAID or Intel RST to AHCI.
