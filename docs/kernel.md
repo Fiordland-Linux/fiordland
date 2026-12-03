@@ -66,7 +66,7 @@ New installs boot linux-fiord already, with the stock Arch `linux` kernel as a b
 sudo fiordland kernel fiord
 ```
 
-The other kernels stay in the boot menu under "Advanced options". Check with `uname -r` after a reboot. `sudo fiordland kernel default` boots the other kernel first again.
+To pick a different kernel, see [kernels.md](kernels.md). The other kernels stay in the boot menu under "Advanced options". Check with `uname -r` after a reboot. `sudo fiordland kernel default` boots the other kernel first again.
 
 ### NVIDIA
 

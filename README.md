@@ -35,7 +35,7 @@ Fiordland is a desktop you install once and keep. It boots its own kernel, `linu
 | `iso/` | archiso profile for the live ISO. |
 | `web/` | The website. |
 | `tools/` | Build helpers: chroot builds, colour scheme and wallpaper generators, VM control, lint and release checks. |
-| `docs/` | Guides: [installing](docs/install.md), [tawaki](docs/tawaki.md), [undoing an update](docs/rollback.md), the [linux-fiord kernel](docs/kernel.md), and the [signing key](docs/signing-key.md) for maintainers. |
+| `docs/` | Guides: [installing](docs/install.md), [tawaki](docs/tawaki.md), [undoing an update](docs/rollback.md), the [linux-fiord kernel](docs/kernel.md), [choosing a kernel](docs/kernels.md), and the [signing key](docs/signing-key.md) for maintainers. |
 
 ## tawaki
 

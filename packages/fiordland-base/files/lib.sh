@@ -92,3 +92,41 @@ apply_default_channel() {
     echo "channel: no channel was recorded and the Arch repos were on $now, switched to stable, the default. To go back: fiordland-channel rolling"
   fi
 }
+
+CACHY_FPR=882DCFE48E2051D48E2562ABF3B607488DB35A47
+CACHY_KEYSERVER=keyserver.ubuntu.com
+CACHY_URL=https://mirror.cachyos.org/repo/x86_64/cachyos
+CACHY_PKGS=(cachyos-keyring-20240331-1-any.pkg.tar.zst cachyos-mirrorlist-27-1-any.pkg.tar.zst)
+PACCONF=/etc/pacman.conf
+
+cachyos_repo_present() {
+  grep -Eq '^\[cachyos\][[:space:]]*$' "$PACCONF"
+}
+
+cachyos_repo_ensure() {
+  local noconfirm=() pk saved urls=()
+  [ "${1:-}" = --yes ] && noconfirm=(--noconfirm)
+  if ! pacman-key --finger "$CACHY_FPR" >/dev/null 2>&1; then
+    echo "Fetching the CachyOS signing key ($CACHY_FPR)."
+    pacman-key --recv-keys "$CACHY_FPR" --keyserver "$CACHY_KEYSERVER" || { echo "couldn't fetch the CachyOS signing key" >&2; return 1; }
+  fi
+  if ! pacman-key --finger "$CACHY_FPR" 2>/dev/null | tr -d ' ' | grep -qx "$CACHY_FPR"; then
+    echo "the CachyOS key did not match the expected fingerprint, nothing was changed" >&2
+    return 1
+  fi
+  pacman-key --lsign-key "$CACHY_FPR" || { echo "couldn't trust the CachyOS signing key" >&2; return 1; }
+  if [ ! -f /etc/pacman.d/cachyos-mirrorlist ] || ! pacman -Q cachyos-keyring >/dev/null 2>&1; then
+    for pk in "${CACHY_PKGS[@]}"; do
+      urls+=("$CACHY_URL/$pk")
+    done
+    pacman -U "${noconfirm[@]}" "${urls[@]}" || { echo "couldn't install the CachyOS keyring and mirrorlist" >&2; return 1; }
+  fi
+  cachyos_repo_present && return 0
+  saved=$(backup "$PACCONF")
+  printf '\n[cachyos]\nSigLevel = Required DatabaseOptional\nInclude = /etc/pacman.d/cachyos-mirrorlist\n' >> "$PACCONF"
+  if ! pacman -Sy; then
+    cp -a "$saved" "$PACCONF"
+    echo "couldn't sync the CachyOS repository, $PACCONF was put back as it was" >&2
+    return 1
+  fi
+}
