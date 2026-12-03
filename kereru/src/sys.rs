@@ -519,7 +519,7 @@ mod tests {
 
     #[test]
     fn layer_pids_are_read_from_every_level() {
-        let j = r#"{"HDMI-A-1":{"levels":{"0":[{"namespace":"crest-background","pid":20}],"1":[{"namespace":"linux-wallpaperengine","pid":31},{"namespace":"x","pid":20}],"2":[]}},"DP-1":{"levels":{"1":[{"pid":1},{"pid":44}]}}}"#;
+        let j = r#"{"HDMI-A-1":{"levels":{"0":[{"namespace":"shell-background","pid":20}],"1":[{"namespace":"linux-wallpaperengine","pid":31},{"namespace":"x","pid":20}],"2":[]}},"DP-1":{"levels":{"1":[{"pid":1},{"pid":44}]}}}"#;
         let mut got = layer_pids_in(j);
         got.sort();
         assert_eq!(got, [20, 31, 44]);

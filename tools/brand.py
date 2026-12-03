@@ -133,7 +133,6 @@ def main():
 
     wall = Image.open(SRC / "wallpaper-source.png").convert("RGB")
     wall.resize((3840, 2160), Image.LANCZOS).save(ROOT / "packages/fiordland-desktop/files/wallpaper.png", optimize=True)
-    wall.resize((1920, 1080), Image.LANCZOS).save(ROOT / "crest/assets/wallpaper.webp", quality=88)
     cover(shade(wall, 0.35), 640, 480).save(ROOT / "iso/syslinux/splash.png", optimize=True)
 
     og = shade(cover(wall, 1200, 630), 0.55)

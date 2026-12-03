@@ -71,7 +71,7 @@ def pkg(name):
 RELEASE_BLURBS = {
     "0.9.0": "Updates carry system changes, so an install keeps up with new ISOs. New installs use GRUB with snapshots you can boot, and the installer can put Fiordland next to Windows.",
     "0.9.1": "An optional stable channel pinned to an Arch snapshot, gaming packages that come with Fiordland, and an installer that cleans up and shows the reason when something fails.",
-    "1.0.0": "Out of beta, with the Fiordland kernel, crest 1, tawaki 1.0, Kuaka 1.0, weka 1.1, a redesigned installer, faster boot, shutdowns that no longer hang and automatic tuning for weak hardware.",
+    "1.0.0": "Out of beta, with the Fiordland kernel, tawaki 1.0, Kuaka 1.0, weka 1.1, a redesigned installer, faster boot, shutdowns that no longer hang and automatic tuning for weak hardware.",
 }
 
 

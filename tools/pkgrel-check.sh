@@ -7,8 +7,6 @@ failed=0
 
 sources() {
   case $1 in
-    crest) echo crest ':!crest/tests' ;;
-    crest-greeter) echo crest-greeter crest/theme crest/components crest/assets/wallpaper.webp crest/LICENSE ;;
     kereru) echo kereru ;;
   esac
 }

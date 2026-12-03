@@ -1,6 +1,6 @@
 pkgname=fiordland-desktop
 pkgver=1.0
-pkgrel=34
+pkgrel=35
 pkgdesc="Fiordland Linux desktop defaults and branding"
 arch=('any')
 url='https://fiordlandlinux.org'
@@ -24,7 +24,6 @@ package() {
   for v in 3.0 4.0; do
     install -Dm644 "$f/gtk/settings.ini" "$pkgdir/usr/share/fiordland/xdg/gtk-$v/settings.ini"
     install -Dm644 "$f/gtk/gtk.css" "$pkgdir/etc/skel/.config/gtk-$v/gtk.css"
-    install -Dm644 "$f/gtk/crest.css" "$pkgdir/etc/skel/.config/gtk-$v/crest.css"
   done
   install -Dm644 "$f/gtk/dconf" "$pkgdir/etc/dconf/db/local.d/00-fiordland"
   install -Dm644 /dev/stdin "$pkgdir/etc/dconf/profile/user" <<< $'user-db:user\nsystem-db:local'
