@@ -1,7 +1,7 @@
 Fiordland 1
 - Fiordland is out of beta. Installed systems move to Fiordland 1 with a normal update; nothing needs reinstalling.
 - New `linux-fiord` kernel, our fork of the CachyOS kernel with BORE, built for the x86-64 baseline so it also runs on older CPUs. Pick it in the installer or switch with `sudo fiordland kernel fiord`.
-- crest has moved to Fiordland-Linux/crest as a community project that Fiordland does not maintain.
+- crest has moved to `Fiordland-Linux/crest` as a community project that Fiordland does not maintain.
 - tawaki 1.0, kuaka 1.0 and weka 1.1: one command for the Arch repos, Flathub and the AUR, a redesigned update manager with tray notices, and a redesigned desktop switcher.
 - The rawaru installer 2.0 is redesigned, checks your disk and settings before it starts, and has a Low-end PC switch.
 - Restarting and shutting down no longer hang. Services get 10 seconds to stop (your own apps 5), and if something still blocks, the system restarts anyway after 3 minutes instead of waiting forever.

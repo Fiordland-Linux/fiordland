@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choosing a kernel | Fiordland Linux</title>
+<meta name="description" content="Switch Fiordland Linux between six kernels: linux fiord, the CachyOS kernel, the CachyOS Easy Anti Cheat kernel for Fortnite, Linux LTS, Zen and the stock Arch kernel, from Fiordland Setup or one command.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://fiordlandlinux.org/docs/kernels/">
+<meta name="theme-color" content="#1c1c1c">
+<meta name="author" content="Apollo (3cfl)">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/assets/brand/favicon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="/assets/brand/favicon.ico?v=3" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fiordlandlinux.org/docs/kernels/">
+<meta property="og:title" content="Choosing a kernel | Fiordland Linux">
+<meta property="og:description" content="Switch Fiordland Linux between six kernels: linux fiord, the CachyOS kernel, the CachyOS Easy Anti Cheat kernel for Fortnite, Linux LTS, Zen and the stock Arch kernel, from Fiordland Setup or one command.">
+<meta property="og:image" content="https://fiordlandlinux.org/assets/og.png?v=8">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fiordland Linux logo and tagline">
+<meta property="og:site_name" content="Fiordland Linux">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Choosing a kernel | Fiordland Linux">
+<meta name="twitter:description" content="Switch Fiordland Linux between six kernels: linux fiord, the CachyOS kernel, the CachyOS Easy Anti Cheat kernel for Fortnite, Linux LTS, Zen and the stock Arch kernel, from Fiordland Setup or one command.">
+<meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=8">
+<meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
+<link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=42">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://fiordlandlinux.org/docs/"},{"@type":"ListItem","position":3,"name":"Choosing a kernel","item":"https://fiordlandlinux.org/docs/kernels/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/" aria-label="Fiordland Linux home"><img src="/assets/brand/lockup-dark.svg?v=2" alt="Fiordland Linux" width="158" height="32"></a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav class="menu" aria-label="Main">
+      <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Fiordland<i></i></button><div class="dd-menu"><a href="/about/"><b>About</b><span>What Fiordland is and who makes it</span></a><a href="/software/"><b>Software</b><span>The parts Fiordland is made of</span></a><a href="/why/"><b>Why Fiordland</b><span>What Fiordland is and does</span></a><a href="/low-end/"><b>Low end PCs</b><span>Fiordland on older hardware</span></a><a href="/news/"><b>News</b><span>What changed in each release</span></a></div></div>
+      <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Download<i></i></button><div class="dd-menu"><a href="/download/"><b>Download the ISO</b><span>Latest build, checksum and requirements</span></a><a href="/mirrors/"><b>Mirrors</b><span>Servers that carry the repo and the ISOs</span></a><a href="/repo/x86_64/"><b>Package repo</b><span>Browse the signed packages</span></a></div></div>
+      <div class="dd cur"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Docs<i></i></button><div class="dd-menu wide"><a href="/docs/install/"><b>Install</b><span>From a download to a working desktop</span></a><a href="/docs/first-steps/"><b>First steps</b><span>What to do after the first boot</span></a><a href="/docs/apps/"><b>Installing apps</b><span>Use tawaki for every source</span></a><a href="/docs/updates/"><b>Updates</b><span>Stay current and know what changed</span></a><a href="/docs/snapshots/"><b>Snapshots</b><span>Undo a bad update</span></a><a href="/docs/kernel/"><b>The kernel</b><span>What the Fiordland kernel sets and why</span></a><a href="/docs/secure-boot/"><b>Secure Boot</b><span>Boot with Secure Boot on, next to Windows</span></a><a href="/fortnite/"><b>Fortnite</b><span>Check your PC and set it up for Fortnite</span></a><a href="/docs/live-wallpapers/"><b>Live wallpapers</b><span>Wallpaper Engine on Fiordland</span></a><a href="/docs/help/"><b>Getting help</b><span>Where to ask and what to include</span></a></div></div>
+      <div class="dd"><button class="mi" type="button" aria-expanded="false" aria-haspopup="true">Community<i></i></button><div class="dd-menu"><a href="/wiki/"><b>Wiki</b><span>Community guides and fixes</span></a><a href="https://discord.gg/gy4ANH2Q9V"><b>Discord</b><span>Chat with users and the developer</span></a><a href="https://github.com/Fiordland-Linux/fiordland"><b>GitHub</b><span>Source code and issues</span></a><a href="/contribute/"><b>Contribute</b><span>Reports, docs and code</span></a><a href="/security/"><b>Security</b><span>Report a problem, check signatures</span></a></div></div>
+      <a class="mi" href="/donate/">Donate</a>
+    </nav>
+    <a class="btn sm" href="/download/">Download</a>
+  </div>
+</header>
+<main id="main" class="wrap dlayout">
+<aside class="dside" aria-label="Docs navigation"><input id="dq" type="search" placeholder="Filter pages" aria-label="Filter docs pages"><div class="grp"><p>Getting started</p><ul><li><a href="/docs/install/">Install Fiordland</a></li><li><a href="/docs/first-steps/">First steps</a></li></ul></div><div class="grp"><p>Using Fiordland</p><ul><li><a href="/docs/apps/">Installing apps</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/snapshots/">Snapshots and rollback</a></li><li><a href="/docs/kernel/">The kernel</a></li><li><a href="/docs/kernels/" aria-current="page">Choosing a kernel</a></li><li><a href="/docs/secure-boot/">Secure Boot</a></li><li><a href="/fortnite/">Fortnite</a></li><li><a href="/docs/live-wallpapers/">Live wallpapers</a></li></ul></div><div class="grp"><p>Help</p><ul><li><a href="/docs/help/">Getting help</a></li><li><a href="/wiki/">Community wiki</a></li></ul></div></aside>
+<article class="dmain">
+<h1>Choosing a kernel</h1>
+<p class="lede">The kernel is the part of the system that talks to your hardware. Fiordland boots its own kernel, <code>linux-fiord</code>, by default, and you can switch to another one at any time. Fiordland Setup has a Kernel page that does the same thing as the commands below.</p>
+<div class="tbl"><table><thead><tr><th scope="col">Name</th><th scope="col"><code>ID</code></th><th scope="col">Where it comes from</th><th scope="col">Good for</th></tr></thead><tbody><tr><td>Fiordland kernel</td><td><code>fiord</code></td><td>Fiordland repo</td><td>The default, tuned for everyday use and games. See <a href="/docs/kernel/">kernel guide</a>.</td></tr><tr><td>CachyOS kernel</td><td><code>cachyos</code></td><td>CachyOS repo</td><td>Desktop and gaming tuning from the CachyOS project.</td></tr><tr><td>CachyOS Easy Anti Cheat kernel</td><td><code>cachyos-eac</code></td><td>CachyOS repo</td><td>Games that use Easy Anti Cheat, such as Fortnite.</td></tr><tr><td>Linux LTS</td><td><code>lts</code></td><td>Arch</td><td>A <code>slow-moving</code> kernel that makes a safe fallback.</td></tr><tr><td>Linux Zen</td><td><code>zen</code></td><td>Arch</td><td>A kernel tuned for responsiveness.</td></tr><tr><td>Linux (Arch)</td><td><code>linux</code></td><td>Arch</td><td>The standard Arch kernel.</td></tr></tbody></table></div>
+<h2 id="see-what-you-have">See what you have</h2>
+<pre><code>fiordland kernel list</code></pre>
+<p><code>running</code> is the kernel you are using now. <code>first</code> is the one GRUB starts at the next restart. Programs can read the same list with <code>fiordland kernel list --json</code>.</p>
+<h2 id="switch">Switch</h2>
+<pre><code>sudo fiordland kernel use lts</code></pre>
+<p>This installs the kernel and its headers if you do not have them yet, makes it the first entry in the GRUB menu and tells you when it is done. Restart to start using it. It asks once before it does anything; add <code>--yes</code> to skip the question.</p>
+<p>Your previous kernel stays installed and stays in the GRUB menu under "Advanced options", so if the new kernel does not start you can pick the old one there. If anything goes wrong while switching, the boot menu is put back exactly as it was. The kernel you are running is never removed.</p>
+<p>The choice survives kernel updates.</p>
+<h2 id="remove-a-kernel-you-no-longer-use">Remove a kernel you no longer use</h2>
+<pre><code>sudo fiordland kernel remove zen</code></pre>
+<p>You cannot remove the kernel you are running, the one that boots first, or the last kernel on the machine. Switch to another kernel and restart first.</p>
+<h2 id="nvidia">NVIDIA</h2>
+<p>Arch's <code>nvidia</code> and <code>nvidia-open</code> packages are built for one kernel only (<code>nvidia-lts</code> for LTS). If you use one of those and switch to a kernel it does not cover, <code>use</code> swaps it for the matching DKMS driver (<code>nvidia-dkms</code> or <code>nvidia-open-dkms</code>), which builds itself for every kernel, and installs headers for each kernel you have. The kernels list marks these cases with a note.</p>
+<h2 id="cachyos-kernels">CachyOS kernels</h2>
+<p>The first time you pick a CachyOS kernel, Fiordland adds the CachyOS repository:</p>
+<ul><li>It downloads CachyOS's signing key and checks it against a fingerprint built into Fiordland (<code>882DCFE48E2051D48E2562ABF3B607488DB35A47</code>), then trusts it for this repository only.</li><li>It adds a <code>[cachyos]</code> section at the very end of <code>/etc/pacman.conf</code>, after every Arch and Fiordland repository. Pacman takes a package from the first repository that has it, so CachyOS can only provide packages that exist nowhere else. It never replaces core system packages.</li><li>Only the plain <code>x86_64</code> repository is used, not the v3 or v4 ones. Signature checking stays on.</li><li>Adding it again does nothing.</li></ul>
+<p>To take the repository out again:</p>
+<pre><code>sudo fiordland kernel remove-cachyos-repo</code></pre>
+<p>It refuses while any installed package still comes from CachyOS. Remove those first, for example <code>sudo fiordland kernel remove cachyos</code>.</p>
+<h3 id="easy-anti-cheat-fortnite">Easy Anti Cheat (Fortnite)</h3>
+<p>Easy Anti Cheat only accepts a signed boot chain, which plain GRUB cannot give it. So <code>sudo fiordland kernel use cachyos-eac</code> does not change your default kernel. It runs <code>fiordland gaming eac-setup</code>, which sets the kernel up as a separate "Fiordland (EAC)" boot entry that starts through Secure Boot. Your normal kernel keeps booting by default, and you pick the EAC entry only when you want to play. This kernel loads only signed modules, so DKMS drivers do not work on it; for NVIDIA, <code>use</code> installs CachyOS's matching prebuilt driver for it instead. It needs Secure Boot and a TPM 2.0, see <a href="/docs/secure-boot/"><code>secure-boot</code>.md</a>.</p>
+<h2 id="if-something-looks-wrong">If something looks wrong</h2>
+<ul><li><code>sudo fiordland kernel use ID</code> says a package is not available: run <code>sudo pacman -Syu</code> and try again.</li><li>The new kernel does not start: restart, choose "Advanced options for Arch Linux" in GRUB and start your old kernel, then run <code>sudo fiordland kernel default</code>.</li></ul>
+<nav class="pager" aria-label="Previous and next page"><a class="pg prev" href="/docs/kernel/"><span>Previous</span>The kernel</a><a class="pg next" href="/docs/secure-boot/"><span>Next</span>Secure Boot</a></nav>
+</article>
+<aside class="dtoc" aria-label="On this page"><p>On this page</p><ul id="toc"></ul></aside>
+</main>
+<section class="band cta-band" aria-labelledby="questions-h">
+  <svg class="edge top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-light" d="M0 80V52L1440 8V80Z"/></svg>
+  <div class="wrap"><h2 id="questions-h">Questions?</h2><p class="sub">Fiordland is a small project. Ask in the Discord, search the wiki or open an issue.</p>
+  <p class="links-row"><a href="https://discord.gg/gy4ANH2Q9V">Discord</a><a href="/wiki/">Wiki</a><a href="https://github.com/Fiordland-Linux/fiordland/issues/new/choose">GitHub issues</a><a href="/contribute/">Contribute</a></p></div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-base" d="M0 80V56Q720 -16 1440 56V80Z"/></svg>
+</section>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand"><a href="/"><img src="/assets/brand/lockup-dark.svg?v=2" alt="Fiordland Linux" width="158" height="32"></a><p>A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell.</p><a class="btn sm ghost" href="/donate/">Donate</a></div>
+    <div><h2>Fiordland</h2><a href="/about/">About</a><a href="/software/">Software</a><a href="/why/">Why Fiordland</a><a href="/low-end/">Low end PCs</a><a href="/news/">News</a></div><div><h2>Download</h2><a href="/download/">Download the ISO</a><a href="/mirrors/">Mirrors</a><a href="/repo/x86_64/">Package repo</a></div><div><h2>Docs</h2><a href="/docs/install/">Install</a><a href="/docs/first-steps/">First steps</a><a href="/docs/apps/">Installing apps</a><a href="/docs/updates/">Updates</a><a href="/docs/snapshots/">Snapshots</a><a href="/docs/kernel/">The kernel</a><a href="/docs/secure-boot/">Secure Boot</a><a href="/fortnite/">Fortnite</a><a href="/docs/live-wallpapers/">Live wallpapers</a><a href="/docs/help/">Getting help</a></div><div><h2>Community</h2><a href="/wiki/">Wiki</a><a href="https://discord.gg/gy4ANH2Q9V">Discord</a><a href="https://github.com/Fiordland-Linux/fiordland">GitHub</a><a href="/contribute/">Contribute</a><a href="/security/">Security</a></div>
+  </div>
+  <div class="wrap foot-badge"><span class="badge88"><button type="button" class="badge88-btn" title="Copy the HTML for this button"><img src="/assets/fiordland-88x31.gif?v=2" width="88" height="31" alt="Powered by Fiordland Linux"></button><span class="badge88-msg">Use Fiordland? Click to copy our button for your site.</span></span></div>
+  <div class="wrap foot-bot"><span>Linux is the registered trademark of Linus Torvalds in the U.S. and other countries.</span><span><a href="/privacy/">Privacy</a> &middot; <a href="/conduct/">Code of conduct</a> &middot; <a href="mailto:fiordlandlinux@gmail.com">fiordlandlinux@gmail.com</a> &middot; Created by <a href="https://apollo44.lat" rel="author">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a>)</span></div>
+</footer>
+<script src="/assets/js/site.js?v=9" defer></script>
+<script src="/assets/js/nav.js?v=4" defer></script>
+</body>
+</html>

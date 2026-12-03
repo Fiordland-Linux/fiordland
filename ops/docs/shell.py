@@ -48,7 +48,7 @@ MENUS = [
 DOCS_GROUPS = [
     ("Getting started", [("/docs/install/", "Install Fiordland"), ("/docs/first-steps/", "First steps")]),
     ("Using Fiordland", [("/docs/apps/", "Installing apps"), ("/docs/updates/", "Updates"), ("/docs/snapshots/", "Snapshots and rollback"),
-                         ("/docs/kernel/", "The kernel"), ("/docs/secure-boot/", "Secure Boot"), ("/fortnite/", "Fortnite"), ("/docs/live-wallpapers/", "Live wallpapers")]),
+                         ("/docs/kernel/", "The kernel"), ("/docs/kernels/", "Choosing a kernel"), ("/docs/secure-boot/", "Secure Boot"), ("/fortnite/", "Fortnite"), ("/docs/live-wallpapers/", "Live wallpapers")]),
     ("Help", [("/docs/help/", "Getting help"), ("/wiki/", "Community wiki")]),
 ]
 DOCS_ORDER = [h for _, links in DOCS_GROUPS for h, _ in links if h.startswith("/docs/")]

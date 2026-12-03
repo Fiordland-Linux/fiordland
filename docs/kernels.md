@@ -1,6 +1,6 @@
 # Choosing a kernel
 
-The kernel is the part of the system that talks to your hardware. Fiordland boots its own kernel, `linux-fiord`, by default, and you can switch to another one at any time. The settings app has a Kernels page that does the same thing as the commands below.
+The kernel is the part of the system that talks to your hardware. Fiordland boots its own kernel, `linux-fiord`, by default, and you can switch to another one at any time. Fiordland Setup has a Kernel page that does the same thing as the commands below.
 
 | Name | `ID` | Where it comes from | Good for |
 | --- | --- | --- | --- |

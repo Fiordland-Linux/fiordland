@@ -13,7 +13,7 @@ FP = "11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200"
 
 SITE_LINKS = {
     "SECURITY.md": "/security/", "PRIVACY.md": "/privacy/", "CODE_OF_CONDUCT.md": "/conduct/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
-    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "live-wallpapers.md": "/docs/live-wallpapers/", "secure-boot.md": "/docs/secure-boot/", "fortnite.md": "/fortnite/",
+    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "live-wallpapers.md": "/docs/live-wallpapers/", "secure-boot.md": "/docs/secure-boot/", "fortnite.md": "/fortnite/", "kernels.md": "/docs/kernels/",
 }
 
 
@@ -27,7 +27,7 @@ def link(u):
 
 
 LINK_NAMES = {"tawaki.md": "tawaki guide", "rollback.md": "snapshots and rollback", "SECURITY.md": "security policy", "PRIVACY.md": "privacy policy", "CODE_OF_CONDUCT.md": "code of conduct", "CONTRIBUTING.md": "contributing guide",
-              "install.md": "install guide", "kernel.md": "kernel guide"}
+              "install.md": "install guide", "kernel.md": "kernel guide", "kernels.md": "kernel choices"}
 
 
 def names(text):
@@ -64,7 +64,7 @@ def pkg(name):
     var = dict(re.findall(r"^(_?[a-z]+)=([^\n$]+)$", src, re.M))
     ver = re.search(r"^pkgver=(.*)$", src, re.M).group(1).strip("\"'")
     ver = re.sub(r"\$\{?(_?\w+)\}?", lambda m: var.get(m.group(1), "").strip("\"'"), ver)
-    desc = re.search(r"^pkgdesc=(.*)$", src, re.M).group(1).strip("\"'")
+    desc = re.search(r"^\s*pkgdesc=(.*)$", src, re.M).group(1).strip("\"'")
     return ver, desc
 
 
@@ -337,11 +337,12 @@ DOC_META = {
     "apps": ("Installing apps", "Install, remove, search and update software with tawaki, which uses pacman, Flathub and the AUR, with its settings, update channels and AUR safety notes."),
     "snapshots": ("Snapshots and rollback", "Undo a bad update on Fiordland Linux with Btrfs snapshots, from a running system or from the GRUB menu when it does not boot."),
     "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
+    "kernels": ("Choosing a kernel", "Switch Fiordland Linux between six kernels: linux-fiord, the CachyOS kernel, the CachyOS Easy Anti-Cheat kernel for Fortnite, Linux LTS, Zen and the stock Arch kernel, from Fiordland Setup or one command."),
     "secure-boot": ("Secure Boot", "Boot Fiordland Linux with Secure Boot on, next to Windows: sign GRUB and the kernels with your own key, enroll it with Microsoft's keys, and keep it working through updates."),
     "fortnite": ("Fortnite on Fiordland", "Play Fortnite on Fiordland Linux: check your PC for Epic's Easy Anti-Cheat requirements, switch to the CachyOS EAC kernel, set up Secure Boot, TPM and IOMMU with BIOS names for ASUS, MSI, Gigabyte, ASRock, Lenovo, HP, Dell and Acer, and install the Epic launcher."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
 }
-DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "live-wallpapers": "docs/live-wallpapers.md", "secure-boot": "docs/secure-boot.md", "fortnite": "docs/fortnite.md"}
+DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "kernels": "docs/kernels.md", "live-wallpapers": "docs/live-wallpapers.md", "secure-boot": "docs/secure-boot.md", "fortnite": "docs/fortnite.md"}
 
 
 def first_steps():
