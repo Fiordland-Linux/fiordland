@@ -97,7 +97,7 @@ fi
 
 echo "== upload to $host:$srv/$sub"
 ts=$(date -u +%Y%m%d-%H%M%S)
-bak=$srv/db-backup/$ts-$repo
+bak=${srv%/*}/repo-backup/$ts-$repo
 remote "$backup" "$srv/$sub" "$repo" "$bak"
 (cd "$work/repo" && tar -cf - --dereference -- *.pkg.tar.zst *.pkg.tar.zst.sig "$repo".db* "$repo".files*) |
   remote "$unpack" "$srv/$sub" "$srv/x86_64"
