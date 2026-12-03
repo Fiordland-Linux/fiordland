@@ -485,13 +485,18 @@ remove() {
     done
     if [ "${#pkgs[@]}" -gt 0 ]; then
       [ "$yes" -eq 1 ] && args+=(--noconfirm)
-      pacman -Rns "${args[@]}" "${pkgs[@]}" || msg "Warning: pacman could not remove ${pkgs[*]}. Remove them by hand with: sudo pacman -Rns ${pkgs[*]}"
+      if pacman -Rns "${args[@]}" "${pkgs[@]}"; then
+        step "Taking the EAC kernel out of the GRUB menu"
+        grub_regen || msg "Warning: grub-mkconfig failed, run: sudo grub-mkconfig -o /boot/grub/grub.cfg"
+      else
+        msg "Warning: pacman could not remove ${pkgs[*]}. Remove them by hand with: sudo pacman -Rns ${pkgs[*]}"
+      fi
     fi
   fi
   step "Done"
   msg "$EAC_CA_NAME stays in your Secure Boot keys. It only lets files signed by CachyOS's EAC key"
   msg "boot, and the firmware can't drop one certificate without replacing the whole key set."
-  msg "GRUB and your normal kernels were never changed. The CachyOS repository stays in pacman.conf."
+  msg "Your normal kernels were never changed. The CachyOS repository stays in pacman.conf."
 }
 
 hook_sync() {

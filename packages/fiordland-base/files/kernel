@@ -216,14 +216,14 @@ cmd_list() {
     printf ']\n'
     return 0
   fi
-  printf '%-12s %-32s %-9s %-8s %s\n' ID NAME STATUS SOURCE NOTE
+  printf '%-12s %-32s %-15s %-9s %s\n' ID NAME STATUS SOURCE NOTE
   while IFS='|' read -r id name desc inst run def src ok note; do
     local st=available
     [ "$inst" = true ] && st=installed
     [ "$run" = true ] && st=running
     [ "$def" = true ] && st="$st,first"
     [ "$ok" = false ] && note="NVIDIA: needs a driver change. $note"
-    printf '%-12s %-32s %-9s %-8s %s\n' "$id" "$name" "$st" "$src" "$note"
+    printf '%-12s %-32s %-15s %-9s %s\n' "$id" "$name" "$st" "$src" "$note"
   done < <(emit_rows)
   echo
   echo "first = the kernel GRUB boots next. Switch with: sudo fiordland kernel use ID"
