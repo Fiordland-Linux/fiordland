@@ -351,12 +351,26 @@ fn kitty_dir() -> Option<PathBuf> {
     sys::config_home().map(|d| d.join("kitty"))
 }
 
-pub fn kitty_include(conf: &str) -> Option<String> {
-    let has = conf.lines().any(|l| {
+fn includes_colors(conf: &str) -> bool {
+    conf.lines().any(|l| {
         let l = l.trim();
         l.starts_with("include") && l.ends_with("kereru-colors.conf")
+    })
+}
+
+pub fn kitty_include(conf: &str, read: impl Fn(&str) -> Option<String>) -> Option<String> {
+    if includes_colors(conf) {
+        return None;
+    }
+    let nested = conf.lines().any(|l| {
+        l.trim()
+            .strip_prefix("include ")
+            .map(str::trim)
+            .filter(|f| f.starts_with('/'))
+            .and_then(&read)
+            .is_some_and(|c| includes_colors(&c))
     });
-    if has {
+    if nested {
         return None;
     }
     let mut out = conf.to_string();
@@ -377,7 +391,9 @@ fn kitty_apply(accent: [u8; 3]) {
     };
     let main = dir.join("kitty.conf");
     if let Some(conf) = sys::read_limited(&main, 1 << 20) {
-        if let Some(next) = kitty_include(&conf) {
+        if let Some(next) = kitty_include(&conf, |f| {
+            sys::read_limited(std::path::Path::new(f), 1 << 20)
+        }) {
             let tmp = dir.join(".kitty.conf.kereru");
             if std::fs::write(&tmp, next).is_ok() {
                 let _ = std::fs::rename(&tmp, &main);
@@ -997,14 +1013,29 @@ mod tests {
         );
         assert!(kitty_conf([40, 110, 230]).contains("color15 #"));
         assert_eq!(
-            kitty_include("font_size 11\n").unwrap(),
+            kitty_include("font_size 11\n", |_| None).unwrap(),
             "font_size 11\ninclude kereru-colors.conf\n"
         );
-        assert_eq!(kitty_include("a\ninclude kereru-colors.conf\n"), None);
         assert_eq!(
-            kitty_include("include ${HOME}/.config/kitty/kereru-colors.conf"),
+            kitty_include("a\ninclude kereru-colors.conf\n", |_| None),
             None
         );
+        assert_eq!(
+            kitty_include("include ${HOME}/.config/kitty/kereru-colors.conf", |_| None),
+            None
+        );
+        let sys_conf = |f: &str| {
+            (f == "/usr/share/fiordland/xdg/kitty/kitty.conf")
+                .then(|| "include ${HOME}/.config/kitty/kereru-colors.conf\n".to_string())
+        };
+        assert_eq!(
+            kitty_include(
+                "include /usr/share/fiordland/xdg/kitty/kitty.conf\n",
+                sys_conf
+            ),
+            None
+        );
+        assert!(kitty_include("include /etc/other.conf\n", sys_conf).is_some());
     }
 
     #[test]
