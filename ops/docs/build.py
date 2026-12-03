@@ -173,6 +173,6 @@ if "--news" not in sys.argv[2:]:
     build_guides()
 
 order = (["/", "/download/", "/donate/", "/about/", "/software/", "/why/", "/low-end/", "/news/", "/mirrors/", "/docs/"]
-         + [f"/docs/{href.split('/')[2]}/" for href in shell.DOCS_ORDER] + ["/contribute/", "/security/"])
+         + [f"/docs/{href.split('/')[2]}/" for href in shell.DOCS_ORDER] + ["/contribute/", "/security/", "/privacy/", "/conduct/"])
 sitemap.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                    + "".join(f"  <url><loc>{BASE}{url}</loc><lastmod>{modified.get(url, previous.get(url, TODAY))}</lastmod></url>\n" for url in order) + "</urlset>\n", encoding="utf-8")
