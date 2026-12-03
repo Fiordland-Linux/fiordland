@@ -16,6 +16,7 @@ usage: fiordland COMMAND [ARGS]
   dns [MODE]          DNS mode: tls (encrypted DNS) or default
   gaming [on]         show or install the gaming tools (Steam, Proton, ...)
   gaming eac-check    is this PC ready for Fortnite on Linux
+  gaming eac-setup    set up the Fortnite boot (also eac-boot, eac-remove)
   secureboot [CMD]    set up Secure Boot with your own key (status, setup, sign)
 USAGE
   exit "${1:-0}"

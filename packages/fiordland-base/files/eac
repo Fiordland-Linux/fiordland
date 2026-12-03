@@ -1,0 +1,534 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+R=${FIORDLAND_SYSROOT:-}
+. /usr/lib/fiordland/lib.sh
+
+EAC_CA=$R/usr/share/cachyos-eac/cachyos-eac-ca.crt
+EAC_CA_NAME="CachyOS EAC CA"
+EAC_REQ="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
+EAC_LABEL="Fiordland (EAC)"
+EAC_LOADER='\EFI\cachyos-eac\systemd-bootx64.efi'
+SDBOOT_SIGNED=$R/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed
+SDBOOT_UNSIGNED=$R/usr/lib/systemd/boot/efi/systemd-bootx64.efi
+SBCTL_DB_KEY=$R/var/lib/sbctl/keys/db/db.key
+SBCTL_DB_CERT=$R/var/lib/sbctl/keys/db/db.pem
+SBCTL_KEK_KEY=$R/var/lib/sbctl/keys/KEK/KEK.key
+EFI_GLOBAL=8be4df61-93ca-11d2-aa0d-00e098032b8c
+KERNEL_PKG=linux-cachyos-eac
+KERNEL_IMG=$R/boot/vmlinuz-$KERNEL_PKG
+KERNEL_INITRAMFS=$R/boot/initramfs-$KERNEL_PKG.img
+HOOK_DIR=$R/etc/pacman.d/hooks
+HOOK_SYNC=$HOOK_DIR/99-fiordland-eac-sync.hook
+HOOK_REMOVE=$HOOK_DIR/99-fiordland-eac-remove.hook
+STATE_DIR=$R/var/lib/fiordland/eac
+GRUB_DEFAULT_FILE=$R/etc/default/grub
+GRUB_CFG=$R/boot/grub/grub.cfg
+SELF=/usr/lib/fiordland/eac
+GUIDE=https://fiordlandlinux.org/fortnite
+LOADER_CONF_BODY=$'default cachyos-eac.conf\ntimeout 0\neditor no\n'
+
+yes=0
+keep_packages=0
+no_reboot=0
+ESP=
+
+step() { printf '\n==> %s\n' "$*"; }
+msg() { printf '    %s\n' "$*"; }
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+confirm() {
+  local answer
+  [ "$yes" -eq 1 ] && return 0
+  read -r -p "    $* [y/N] " answer
+  [[ "$answer" == [yY]* ]]
+}
+
+usage() {
+  cat <<USAGE
+usage: fiordland gaming eac-setup [--yes]
+       fiordland gaming eac-boot [--yes] [--no-reboot]
+       fiordland gaming eac-remove [--yes] [--keep-packages]
+
+eac-setup   prepare this PC for Fortnite (Easy Anti-Cheat v2) with CachyOS's EAC
+            kernel. It needs Secure Boot with your own keys first:
+            sudo fiordland secureboot setup. GRUB stays your default boot.
+eac-boot    restart once into the "$EAC_LABEL" entry. The restart after that
+            is a normal boot again.
+eac-remove  undo eac-setup: boot entry, boot files, pacman hooks and the EAC
+            packages. CachyOS's certificate stays in your Secure Boot keys.
+
+Guide: $GUIDE
+USAGE
+  exit "${1:-0}"
+}
+
+need_root() {
+  [ -n "$R" ] || [ "$(id -u)" -eq 0 ] || die "Run this with sudo."
+}
+
+secure_boot_state() {
+  local byte
+  byte=$(tail -c +5 "$R/sys/firmware/efi/efivars/$1-$EFI_GLOBAL" 2>/dev/null | od -An -tu1 | tr -d ' ')
+  [ "$byte" = 1 ]
+}
+
+find_esp() {
+  [ -d "$R/sys/firmware/efi" ] || die "This PC was not started in UEFI mode. Easy Anti-Cheat needs UEFI and Secure Boot."
+  ESP=$(bootctl --print-esp-path 2>/dev/null) || die "Could not find the EFI system partition."
+  [ -n "$R" ] || mountpoint -q "$ESP" || die "$ESP is not mounted."
+}
+
+esp_kernel_dir() {
+  printf '%s/%s/%s' "$ESP" "$(cat "$R/etc/machine-id")" "$KERNEL_PKG"
+}
+
+eac_bootnum() {
+  local partuuid entries num
+  partuuid=$(lsblk -no PARTUUID "$(findmnt -no SOURCE "$ESP")" 2>/dev/null | head -n1)
+  [ -n "$partuuid" ] || return 0
+  entries=$(efibootmgr | grep -iF "$partuuid" | grep -iF "$EAC_LOADER" || true)
+  num=$(sed -n "s/^Boot\([0-9A-F]\{4\}\)\* $EAC_LABEL\t.*/\1/;T;p;q" <<<"$entries")
+  if [ -z "$num" ]; then
+    num=$(sed -n "s/^Boot\([0-9A-F]\{4\}\)  $EAC_LABEL\t.*/\1/;T;p;q" <<<"$entries")
+  fi
+  printf '%s' "$num"
+}
+
+in_db() {
+  local tmp der found=1
+  tmp=$(mktemp -d)
+  if ! sbctl --disable-landlock --quiet export-enrolled-keys --dir "$tmp/keys" >/dev/null 2>&1 && ! secure_boot_state SetupMode; then
+    rm -rf "$tmp"
+    die "Could not read the enrolled Secure Boot keys, nothing was changed."
+  fi
+  if openssl x509 -in "$1" -outform DER -out "$tmp/cert.der" 2>/dev/null; then
+    for der in "$tmp"/keys/DB/*.der; do
+      [ -f "$der" ] || continue
+      cmp -s "$der" "$tmp/cert.der" && found=0
+    done
+  fi
+  rm -rf "$tmp"
+  return "$found"
+}
+
+preflight() {
+  local boot_dev file
+  local -a grubs=()
+  step "Checking this PC"
+  find_esp
+  [ "$(cat "$R/sys/class/tpm/tpm0/tpm_version_major" 2>/dev/null || true)" = 2 ] \
+    || die "No TPM 2.0 found. Turn on fTPM (AMD) or PTT (Intel) in the firmware settings and run this again."
+  if [ ! -e "$R/sys/firmware/acpi/tables/DMAR" ] && [ ! -e "$R/sys/firmware/acpi/tables/IVRS" ]; then
+    die "The IOMMU is off in the firmware. Turn on VT-d (Intel) or AMD-Vi / IOMMU (AMD) in the firmware settings and run this again."
+  fi
+  if grep -q '\.snapshots' "$R/proc/cmdline"; then
+    die "This boot is a snapshot. Boot your normal system first."
+  fi
+  while IFS= read -r file; do
+    [[ "${file,,}" == "${ESP,,}/efi/boot/"* ]] || grubs+=("$file")
+  done < <(compgen -G "$ESP/EFI/*/grubx64.efi" || true)
+  [ "${#grubs[@]}" -eq 1 ] || die "Expected one GRUB on $ESP, found ${#grubs[@]}. This only works with a GRUB install."
+  boot_dev=$(findmnt -no SOURCE --target "$R/boot" 2>/dev/null || true)
+  if [ -n "$boot_dev" ] && lsblk -sno TYPE "${boot_dev%%\[*}" 2>/dev/null | grep -qx crypt; then
+    die "/boot is encrypted. The EAC kernel copy on the EFI system partition would not be, so this is not supported."
+  fi
+  if ! command -v sbctl >/dev/null || [ ! -f "$SBCTL_DB_KEY" ] || [ ! -f "$SBCTL_KEK_KEY" ]; then
+    die "Secure Boot is not set up with your own key yet. Run: sudo fiordland secureboot setup"
+  fi
+  if secure_boot_state SetupMode; then
+    die "The firmware is still in Setup Mode, your key is not enrolled yet. Run: sudo fiordland secureboot setup"
+  fi
+  if ! in_db "$SBCTL_DB_CERT"; then
+    die "The firmware does not trust your own Secure Boot key. Run: sudo fiordland secureboot setup"
+  fi
+  msg "UEFI, TPM 2.0, IOMMU and your own Secure Boot key are in place. EFI system partition: $ESP"
+}
+
+install_packages() {
+  local -a pkgs=("$KERNEL_PKG" systemd-boot-cachyos-signed cachyos-eac-signing-key sbctl sbsigntools efibootmgr) args=(--needed)
+  step "Installing the EAC kernel and CachyOS's signed systemd-boot"
+  if pacman -Qq 2>/dev/null | grep -q 'nvidia-580xx'; then
+    pkgs+=(linux-cachyos-eac-nvidia-580xx)
+  elif pacman -Qq 2>/dev/null | grep -q 'nvidia-open'; then
+    pkgs+=(linux-cachyos-eac-nvidia-open)
+  fi
+  if pacman -Qq 2>/dev/null | grep -q -- '-dkms$'; then
+    pkgs+=("$KERNEL_PKG-headers")
+  fi
+  [ "$yes" -eq 1 ] && args+=(--noconfirm)
+  if [ -f "$SDBOOT_SIGNED" ] && ! pacman -Qqo "$SDBOOT_SIGNED" >/dev/null 2>&1; then
+    msg "Removing the self-signed $SDBOOT_SIGNED, CachyOS's signed file replaces it"
+    rm -f "$SDBOOT_SIGNED"
+  fi
+  pacman -S "${args[@]}" "${pkgs[@]}" || die "pacman could not install the EAC packages. Nothing was changed on your boot setup."
+  [ -f "$KERNEL_IMG" ] || die "$KERNEL_IMG is missing after the install."
+  [ -f "$KERNEL_INITRAMFS" ] || die "$KERNEL_INITRAMFS is missing after the install."
+  [ -f "$SDBOOT_SIGNED" ] || die "$SDBOOT_SIGNED is missing after the install."
+  [ -f "$EAC_CA" ] || die "$EAC_CA is missing after the install."
+}
+
+enroll_ca() {
+  step "Adding $EAC_CA_NAME to your Secure Boot keys"
+  if in_db "$EAC_CA"; then
+    msg "$EAC_CA_NAME is already enrolled"
+    return
+  fi
+  msg "sbctl adds the $EAC_CA_NAME to the Secure Boot database and signs the change with your"
+  msg "Key Exchange Key. Your own key and Microsoft's keys stay as they are."
+  confirm "Add the $EAC_CA_NAME now?" || die "Stopped. Nothing was changed on your boot setup."
+  sbctl enroll-keys --append --partial db --custom --ignore-immutable \
+    || die "The firmware did not accept the change. Nothing was changed on your boot setup."
+  in_db "$EAC_CA" || die "$EAC_CA_NAME was not enrolled."
+  in_db "$SBCTL_DB_CERT" || die "Your own key is no longer enrolled, run: sudo fiordland secureboot setup"
+  msg "$EAC_CA_NAME is enrolled"
+}
+
+signed_by_cachyos() {
+  [ -f "$1" ] && sbverify --cert "$EAC_CA" "$1" >/dev/null 2>&1 \
+    && [ "$(sbverify --list "$1" 2>/dev/null | grep -c '^signature')" -eq 1 ]
+}
+
+protect_cachyos_files() {
+  local file reinstall=0
+  step "Keeping sbctl away from the CachyOS-signed files"
+  while read -r file; do
+    case "$file" in
+      *cachyos-eac* | "$SDBOOT_UNSIGNED" | "$SDBOOT_SIGNED") ;;
+      *) continue ;;
+    esac
+    msg "Removing $file from sbctl's database"
+    sbctl remove-file "$file" >/dev/null
+    reinstall=1
+  done < <(sbctl list-files | grep '^/' || true)
+  for file in "$KERNEL_IMG" "$SDBOOT_SIGNED"; do
+    if ! signed_by_cachyos "$file"; then
+      msg "$file does not carry only the CachyOS signature"
+      reinstall=1
+    fi
+  done
+  if [ "$reinstall" -eq 1 ]; then
+    msg "Reinstalling the packages to restore the CachyOS signatures"
+    pacman -S --noconfirm "$KERNEL_PKG" systemd-boot-cachyos-signed || die "Could not reinstall the EAC packages."
+    for file in "$KERNEL_IMG" "$SDBOOT_SIGNED"; do
+      signed_by_cachyos "$file" || die "$file is still not signed only by CachyOS, see https://wiki.cachyos.org/configuration/easy_anti_cheat/#troubleshooting"
+    done
+  fi
+  msg "The EAC kernel and systemd-boot carry only the CachyOS signature"
+}
+
+copy_atomic() {
+  local src=$1 dst=$2
+  install -Dm644 "$src" "$dst.new" || return 1
+  mv -f "$dst.new" "$dst"
+}
+
+sync_kernel() {
+  local dir need free
+  dir=$(esp_kernel_dir)
+  if cmp -s "$KERNEL_IMG" "$dir/vmlinuz" && cmp -s "$KERNEL_INITRAMFS" "$dir/initramfs"; then
+    msg "The EAC kernel in $dir is up to date"
+    return 0
+  fi
+  if [ ! -f "$dir/vmlinuz" ]; then
+    need=$(du -kc "$KERNEL_IMG" "$KERNEL_INITRAMFS" | tail -n1 | cut -f1)
+    free=$(df -k --output=avail "$ESP" | tail -n1)
+    if [ "$free" -lt "$need" ]; then
+      echo "The EFI system partition has $((free / 1024)) MiB free, the EAC kernel needs $((need / 1024)) MiB." >&2
+      return 1
+    fi
+  fi
+  if ! copy_atomic "$KERNEL_IMG" "$dir/vmlinuz" || ! copy_atomic "$KERNEL_INITRAMFS" "$dir/initramfs"; then
+    rm -f "$dir/vmlinuz.new" "$dir/initramfs.new"
+    echo "Could not copy the EAC kernel to $dir" >&2
+    return 1
+  fi
+  msg "Copied the EAC kernel and its initramfs to $dir"
+}
+
+eac_cmdline() {
+  local opt key
+  local -a keys=(BOOT_IMAGE initrd) opts=()
+  for opt in $EAC_REQ; do
+    keys+=("${opt%%=*}")
+  done
+  for opt in $(< "$R/proc/cmdline"); do
+    for key in "${keys[@]}"; do
+      [[ "$opt" == "$key="* ]] && continue 2
+    done
+    opts+=("$opt")
+  done
+  echo "${opts[*]} $EAC_REQ"
+}
+
+write_entries() {
+  local options dir id loader_conf="$ESP/loader/loader.conf" entry="$ESP/loader/entries/cachyos-eac.conf"
+  step "Creating the EAC boot entry"
+  id=$(cat "$R/etc/machine-id")
+  dir=$(esp_kernel_dir)
+  [ -f "$dir/vmlinuz" ] && [ -f "$dir/initramfs" ] || die "The EAC kernel is missing from $dir."
+  options=$(eac_cmdline)
+  [[ " $options " == *" root="* ]] || die "No root= option found in the kernel command line."
+  printf 'title   %s\nlinux   /%s/%s/vmlinuz\ninitrd  /%s/%s/initramfs\noptions %s\n' "$EAC_LABEL" "$id" "$KERNEL_PKG" "$id" "$KERNEL_PKG" "$options" \
+    | install -Dm644 /dev/stdin "$entry"
+  msg "$entry:"
+  sed 's/^/      /' "$entry"
+  if [ -f "$loader_conf" ] && [ "$(cat "$loader_conf")" != "${LOADER_CONF_BODY%$'\n'}" ]; then
+    msg "Warning: $loader_conf exists and is not from this setup, leaving it as it is"
+  else
+    printf '%s' "$LOADER_CONF_BODY" | install -Dm644 /dev/stdin "$loader_conf"
+  fi
+}
+
+install_systemd_boot() {
+  local num dev disk part target="$ESP/EFI/cachyos-eac/systemd-bootx64.efi"
+  step "Installing the CachyOS-signed systemd-boot next to GRUB"
+  if ! cmp -s "$SDBOOT_SIGNED" "$target"; then
+    install -Dm644 "$SDBOOT_SIGNED" "$target.new"
+    mv -f "$target.new" "$target"
+  fi
+  num=$(eac_bootnum)
+  if [ -z "$num" ]; then
+    dev=$(findmnt -no SOURCE "$ESP")
+    disk="/dev/$(lsblk -no PKNAME "$dev" | head -n1)"
+    part=$(cat "$R/sys/class/block/$(basename "$dev")/partition")
+    efibootmgr --quiet --create-only --disk "$disk" --part "$part" --label "$EAC_LABEL" --loader "$EAC_LOADER" \
+      || die "Could not create the '$EAC_LABEL' firmware boot entry. GRUB is untouched and still boots."
+    num=$(eac_bootnum)
+    [ -n "$num" ] || die "The '$EAC_LABEL' firmware boot entry was not found after creating it. Is the EFI system partition on a GPT disk?"
+  fi
+  msg "Firmware boot entry: Boot$num $EAC_LABEL (BootOrder is unchanged, GRUB stays the default)"
+}
+
+grub_first_kernel() {
+  awk '/^menuentry / { found = 1 } found && $1 == "linux" { print $2; exit }' "$GRUB_CFG" 2>/dev/null
+}
+
+keep_grub_default() {
+  local kernel pkgbase saved
+  step "Keeping GRUB's default kernel"
+  [ -f "$GRUB_DEFAULT_FILE" ] && [ -f "$GRUB_CFG" ] || { msg "No GRUB configuration found, skipped"; return; }
+  grub_regen || die "grub-mkconfig failed, the boot menu was left as it was. GRUB still boots."
+  if [[ "$(grub_first_kernel)" != */vmlinuz-$KERNEL_PKG ]]; then
+    msg "GRUB's default kernel is not the EAC kernel"
+    return
+  fi
+  if grep -q '^GRUB_TOP_LEVEL=' "$GRUB_DEFAULT_FILE"; then
+    msg "Warning: GRUB starts $KERNEL_PKG first, and GRUB_TOP_LEVEL in $GRUB_DEFAULT_FILE is yours. Set it to your normal kernel."
+    return
+  fi
+  pkgbase=$(cat "$R/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null || true)
+  kernel=/boot/vmlinuz-$pkgbase
+  if [ -z "$pkgbase" ] || [ "$pkgbase" = "$KERNEL_PKG" ] || [ ! -f "$R$kernel" ]; then
+    kernel=$(find "$R/boot" -maxdepth 1 -name 'vmlinuz-*' ! -name "vmlinuz-$KERNEL_PKG" | sort | head -n1)
+    kernel=/boot/${kernel##*/}
+  fi
+  [ "$kernel" != /boot/ ] && [ -f "$R$kernel" ] || die "GRUB would start the EAC kernel first and no other kernel was found to put first."
+  saved=$(backup "$GRUB_DEFAULT_FILE")
+  set_conf "$GRUB_DEFAULT_FILE" GRUB_TOP_LEVEL "\"$kernel\""
+  if ! grub_regen; then
+    cp -a "$saved" "$GRUB_DEFAULT_FILE"
+    die "grub-mkconfig failed, $GRUB_DEFAULT_FILE was put back as it was."
+  fi
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$kernel" > "$STATE_DIR/grub-top-level"
+  msg "GRUB would have started the EAC kernel first, so $kernel is now pinned first with GRUB_TOP_LEVEL"
+}
+
+write_hooks() {
+  step "Adding the pacman hooks that keep the EAC kernel up to date"
+  install -Dm644 /dev/stdin "$HOOK_SYNC" <<HOOK
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/lib/initcpio/*
+
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = $KERNEL_PKG
+Target = $KERNEL_PKG-*
+Target = mkinitcpio
+
+[Action]
+Description = Copying the EAC kernel to the EFI system partition
+When = PostTransaction
+Exec = $SELF hook-sync
+HOOK
+  install -Dm644 /dev/stdin "$HOOK_REMOVE" <<HOOK
+[Trigger]
+Operation = Remove
+Type = Package
+Target = $KERNEL_PKG
+
+[Action]
+Description = Removing the EAC boot entry
+When = PostTransaction
+Exec = $SELF hook-remove
+HOOK
+  msg "$HOOK_SYNC"
+  msg "$HOOK_REMOVE"
+}
+
+enable_entry() {
+  local num=$1 entries
+  entries=$(efibootmgr)
+  if ! grep -q "^Boot$num\*" <<<"$entries"; then
+    efibootmgr --quiet --bootnum "$num" --active || msg "Warning: Boot$num $EAC_LABEL is inactive and could not be activated."
+  fi
+}
+
+setup() {
+  need_root
+  preflight
+  cachyos_repo_ensure "$([ "$yes" -eq 1 ] && echo --yes)" || die "Could not add the CachyOS repository. Nothing was changed on your boot setup."
+  install_packages
+  enroll_ca
+  protect_cachyos_files
+  step "Copying the EAC kernel to the EFI system partition"
+  sync_kernel || die "Could not copy the EAC kernel. GRUB still boots."
+  write_entries
+  keep_grub_default
+  install_systemd_boot
+  write_hooks
+  step "Done"
+  if secure_boot_state SecureBoot; then
+    msg "Secure Boot is on."
+  else
+    msg "Secure Boot is off. Turn it on in the firmware settings first: systemctl reboot --firmware-setup"
+  fi
+  msg "GRUB is still your default. To start Fortnite: sudo fiordland gaming eac-boot"
+  msg "Inside that boot, check with: fiordland gaming eac-check"
+  msg "Don't start the EAC kernel from the GRUB menu, that does not pass the EAC checks."
+}
+
+boot_eac() {
+  local num
+  need_root
+  find_esp
+  [ -f "$ESP/loader/entries/cachyos-eac.conf" ] || die "There is no EAC boot entry, run: sudo fiordland gaming eac-setup"
+  num=$(eac_bootnum)
+  [ -n "$num" ] || die "The '$EAC_LABEL' firmware boot entry is missing, run: sudo fiordland gaming eac-setup"
+  [ -f "$KERNEL_IMG" ] && [ -f "$KERNEL_INITRAMFS" ] || die "The EAC kernel is not installed, run: sudo fiordland gaming eac-setup"
+  step "Making sure the EAC kernel on the EFI system partition is current"
+  sync_kernel || die "Could not copy the EAC kernel, not restarting."
+  enable_entry "$num"
+  efibootmgr --quiet --bootnext "$num" || die "Could not set BootNext."
+  if [ "$no_reboot" -eq 1 ]; then
+    msg "The next restart starts '$EAC_LABEL' once, the one after that is a normal boot."
+    return
+  fi
+  confirm "Restart into '$EAC_LABEL' now? Save your work first." || { efibootmgr --quiet --delete-bootnext || true; die "Stopped, nothing will boot differently."; }
+  if ! systemctl reboot; then
+    efibootmgr --quiet --delete-bootnext || true
+    die "The restart did not start."
+  fi
+}
+
+remove_boot_files() {
+  local num dir id
+  find_esp
+  num=$(eac_bootnum)
+  if [ -n "$num" ]; then
+    if [ "$(efibootmgr | sed -n 's/^BootNext: //p')" = "$num" ]; then
+      efibootmgr --quiet --delete-bootnext || true
+    fi
+    efibootmgr --quiet --bootnum "$num" --delete-bootnum || msg "Warning: could not delete the firmware entry Boot$num"
+    msg "Removed the firmware entry Boot$num $EAC_LABEL"
+  fi
+  id=$(cat "$R/etc/machine-id" 2>/dev/null || true)
+  dir=$ESP/$id/$KERNEL_PKG
+  [ -n "$id" ] && [ -d "$dir" ] && { rm -rf "$dir"; rmdir "$ESP/$id" 2>/dev/null || true; msg "Removed $dir"; }
+  [ -d "$ESP/EFI/cachyos-eac" ] && { rm -rf "$ESP/EFI/cachyos-eac"; msg "Removed $ESP/EFI/cachyos-eac"; }
+  if [ -f "$ESP/loader/entries/cachyos-eac.conf" ]; then
+    rm -f "$ESP/loader/entries/cachyos-eac.conf"
+    rmdir "$ESP/loader/entries" 2>/dev/null || true
+    msg "Removed the loader entry"
+  fi
+  if [ -f "$ESP/loader/loader.conf" ] && [ "$(cat "$ESP/loader/loader.conf")" = "${LOADER_CONF_BODY%$'\n'}" ]; then
+    rm -f "$ESP/loader/loader.conf"
+  fi
+  rmdir "$ESP/loader" 2>/dev/null || true
+  rm -f "$HOOK_SYNC" "$HOOK_REMOVE"
+}
+
+restore_grub_default() {
+  local saved
+  [ -f "$STATE_DIR/grub-top-level" ] || return 0
+  saved=$(backup "$GRUB_DEFAULT_FILE")
+  unset_conf "$GRUB_DEFAULT_FILE" GRUB_TOP_LEVEL
+  if ! grub_regen; then
+    cp -a "$saved" "$GRUB_DEFAULT_FILE"
+    msg "Warning: grub-mkconfig failed, GRUB_TOP_LEVEL stays set in $GRUB_DEFAULT_FILE"
+    return 0
+  fi
+  rm -f "$STATE_DIR/grub-top-level"
+  msg "Removed the GRUB_TOP_LEVEL pin that setup added"
+}
+
+remove() {
+  local -a pkgs=() args=()
+  local p
+  need_root
+  step "Removing the EAC boot setup"
+  confirm "Remove the '$EAC_LABEL' boot entry, its boot files and hooks?" || die "Stopped, nothing was changed."
+  remove_boot_files
+  restore_grub_default
+  rmdir "$STATE_DIR" 2>/dev/null || true
+  if [ "$keep_packages" -eq 0 ]; then
+    step "Removing the EAC packages"
+    for p in linux-cachyos-eac-nvidia-open linux-cachyos-eac-nvidia-580xx linux-cachyos-eac-headers "$KERNEL_PKG" systemd-boot-cachyos-signed cachyos-eac-signing-key; do
+      pacman -Q "$p" >/dev/null 2>&1 && pkgs+=("$p")
+    done
+    if [ "${#pkgs[@]}" -gt 0 ]; then
+      [ "$yes" -eq 1 ] && args+=(--noconfirm)
+      pacman -Rns "${args[@]}" "${pkgs[@]}" || msg "Warning: pacman could not remove ${pkgs[*]}. Remove them by hand with: sudo pacman -Rns ${pkgs[*]}"
+    fi
+  fi
+  step "Done"
+  msg "$EAC_CA_NAME stays in your Secure Boot keys. It only lets files signed by CachyOS's EAC key"
+  msg "boot, and the firmware can't drop one certificate without replacing the whole key set."
+  msg "GRUB and your normal kernels were never changed. The CachyOS repository stays in pacman.conf."
+}
+
+hook_sync() {
+  [ -f "$HOOK_SYNC" ] || exit 0
+  find_esp
+  [ -f "$KERNEL_IMG" ] && [ -f "$KERNEL_INITRAMFS" ] || exit 0
+  [ -f "$(esp_kernel_dir)/vmlinuz" ] || exit 0
+  if ! sync_kernel; then
+    echo "The EAC boot entry will start an older kernel until you run: sudo fiordland gaming eac-setup" >&2
+    exit 1
+  fi
+}
+
+hook_remove() {
+  pacman -Q "$KERNEL_PKG" >/dev/null 2>&1 && exit 0
+  [ -f "$HOOK_SYNC" ] || exit 0
+  remove_boot_files
+  restore_grub_default
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+for a in "$@"; do
+  case $a in
+    --yes | -y) yes=1 ;;
+    --keep-packages) keep_packages=1 ;;
+    --no-reboot) no_reboot=1 ;;
+    *) usage 2 ;;
+  esac
+done
+
+case $cmd in
+  setup) setup ;;
+  boot) boot_eac ;;
+  remove) remove ;;
+  hook-sync) hook_sync ;;
+  hook-remove) hook_remove ;;
+  -h | --help | help) usage ;;
+  *) usage 2 ;;
+esac
