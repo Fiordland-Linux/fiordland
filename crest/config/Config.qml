@@ -140,6 +140,8 @@ Singleton {
     component MediaOptions: JsonObject {
         property bool lyrics: true
         property bool showLyrics: true
+        // milliseconds; positive shows lyrics later, negative earlier
+        property int lyricsOffset: 0
     }
 
     component BindsOptions: JsonObject {

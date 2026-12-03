@@ -8,7 +8,7 @@ crest 1 is a rewrite of the earlier Caelestia-based shell. It uses Material 3 Ex
 
 - a bar with a workspace pill that morphs between workspaces, a clock, the tray, and network, audio, battery and notification indicators
 - a launcher with fuzzy app search, a calculator (start with `=`) and emoji (start with `:`)
-- notification popups and a unified dashboard with notifications, calendar, music with synced lyrics shown word by word, system stats and clipboard history
+- notification popups and a unified dashboard with notifications, calendar, music with synced lyrics shown word by word (timing adjustable in settings), system stats and clipboard history
 - quick settings for Wi-Fi, Bluetooth, power profile, do not disturb and night light, plus volume and brightness sliders, a volume slider for each app and media controls
 - night light on a schedule, from sunset to sunrise or between times you pick
 - battery draw in watts, battery health and capacity on the dashboard

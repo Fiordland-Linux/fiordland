@@ -239,7 +239,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     if (Media.length > 0)
-                        Media.seek(line.modelData.time / Media.length);
+                        Media.seek(Math.max(0, line.modelData.time + Lyrics.offset) / Media.length);
                     root.userScrolled = false;
                 }
             }

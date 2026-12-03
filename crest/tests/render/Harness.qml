@@ -56,6 +56,7 @@ ShellRoot {
         { name: "settings-performance", w: 880, h: 620, comp: settingsScene, page: "performance" },
         { name: "settings-account", w: 880, h: 620, comp: settingsScene, page: "account" },
         { name: "settings-shell", w: 880, h: 620, comp: settingsScene, page: "bar" },
+        { name: "settings-lyrics", w: 880, h: 1240, comp: settingsScene, page: "bar", lyricsOffset: -300 },
         { name: "settings-keybinds", w: 880, h: 620, comp: settingsScene, page: "keybinds" },
         { name: "settings-about", w: 880, h: 620, comp: settingsScene, page: "about" },
         { name: "overview", w: 1440, h: 810, comp: overviewScene },
@@ -88,6 +89,7 @@ ShellRoot {
         Media.demoPosition = scene.at ?? 87;
         Panels.dashboardTab = scene.tab ?? "home";
         Config.nightLight.schedule = scene.nightLight ?? "off";
+        Config.media.lyricsOffset = scene.lyricsOffset ?? 0;
         win.width = scene.w;
         win.height = scene.h;
         loader.sourceComponent = null;

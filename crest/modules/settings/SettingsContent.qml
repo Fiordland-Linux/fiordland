@@ -634,6 +634,48 @@ Rectangle {
                             }
 
                             SettingRow {
+                                visible: Config.media.lyrics
+                                icon: "av_timer"
+                                title: "lyrics timing"
+                                subtitle: Config.media.lyricsOffset === 0 ? "lyrics running ahead? press +, behind? press −" : `shown ${Math.abs(Config.media.lyricsOffset / 1000).toFixed(1)} s ${Config.media.lyricsOffset > 0 ? "later" : "earlier"} than the file says`
+
+                                Row {
+                                    spacing: 6
+
+                                    IconButton {
+                                        icon: "remove"
+                                        variant: "tonal"
+                                        size: 36
+                                        onClicked: Config.media.lyricsOffset = Math.max(-5000, Config.media.lyricsOffset - 100)
+                                    }
+
+                                    Txt {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 64
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: `${Config.media.lyricsOffset > 0 ? "+" : ""}${(Config.media.lyricsOffset / 1000).toFixed(1)} s`
+                                        role: "labelL"
+                                        elide: Text.ElideNone
+                                    }
+
+                                    IconButton {
+                                        icon: "add"
+                                        variant: "tonal"
+                                        size: 36
+                                        onClicked: Config.media.lyricsOffset = Math.min(5000, Config.media.lyricsOffset + 100)
+                                    }
+
+                                    IconButton {
+                                        icon: "restart_alt"
+                                        size: 36
+                                        enabled: Config.media.lyricsOffset !== 0
+                                        opacity: enabled ? 1 : 0.4
+                                        onClicked: Config.media.lyricsOffset = 0
+                                    }
+                                }
+                            }
+
+                            SettingRow {
                                 icon: "content_paste"
                                 title: "clipboard history"
                                 subtitle: Clip.available || !Clip.probed ? "remember what you copy, super+v" : "needs cliphist installed"
