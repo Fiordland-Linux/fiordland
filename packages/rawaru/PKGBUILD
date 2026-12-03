@@ -1,29 +1,40 @@
-pkgname=rawaru
-pkgver=2.5.0
+pkgbase=rawaru
+pkgname=('rawaru' 'rawaru-setup')
+pkgver=2.6.0
 pkgrel=1
-pkgdesc="The Fiordland Linux installer"
 arch=('any')
 url="https://github.com/Fiordland-Linux/rawaru"
 license=('GPL-3.0-only')
-depends=('python' 'pyside6' 'qt6-wayland' 'arch-install-scripts' 'gptfdisk' 'btrfs-progs' 'dosfstools' 'psmisc'
-         'parted' 'util-linux' 'ntfs-3g' 'os-prober' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"
+source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"
         "rawaru.svg")
-sha256sums=('4331c14da4ca1929f2ad1684c28f2688437a9fd20b3444b2790197c8ad65ebc4'
+sha256sums=('SKIP'
             '44a95409e7bb26b2af086345f0a823c35dc827e30778cd48d643a62712cf79ca')
 
 prepare() {
-  cd "$srcdir/$pkgname-$pkgver"
-  sed -i 's/^Icon=.*/Icon=rawaru/' rawaru.desktop
+  cd "$srcdir/$pkgbase-$pkgver"
+  sed -i 's/^Icon=.*/Icon=rawaru/' rawaru.desktop rawaru-setup.desktop rawaru-setup-autostart.desktop
 }
 
-package() {
-  local s="$srcdir/$pkgname-$pkgver"
-  install -Dm644 "$s/backend.py" "$s/engine.py" "$s/desktops.py" "$s/disks.py" "$s/checks.py" "$s/apps.py" -t "$pkgdir/usr/lib/rawaru/"
+package_rawaru() {
+  pkgdesc="The Fiordland Linux installer"
+  depends=('rawaru-setup' 'arch-install-scripts' 'gptfdisk' 'btrfs-progs' 'dosfstools' 'psmisc'
+           'parted' 'util-linux' 'ntfs-3g' 'os-prober')
+  local s="$srcdir/$pkgbase-$pkgver"
+  install -Dm644 "$s/backend.py" "$s/engine.py" "$s/desktops.py" "$s/disks.py" "$s/checks.py" -t "$pkgdir/usr/lib/rawaru/"
+  install -Dm644 "$s/rawaru.desktop" "$pkgdir/usr/share/applications/rawaru.desktop"
+}
+
+package_rawaru-setup() {
+  pkgdesc="Fiordland Setup, the welcome app for new Fiordland systems"
+  depends=('python' 'pyside6' 'qt6-wayland' 'polkit' 'xdg-utils' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
+  optdepends=('tawaki: install AUR and Flathub apps' 'flatpak: install Flathub apps' 'weka: switch desktops')
+  local s="$srcdir/$pkgbase-$pkgver"
+  install -Dm644 "$s/setuplib.py" "$s/setupbackend.py" "$s/apps.py" -t "$pkgdir/usr/lib/rawaru/"
   install -Dm755 "$s/rawaru.py" "$pkgdir/usr/lib/rawaru/rawaru.py"
   install -Dm644 "$s"/qml/*.* "$s"/qml/qmldir -t "$pkgdir/usr/lib/rawaru/qml/"
   install -Dm644 "$s"/qml/apps/* -t "$pkgdir/usr/lib/rawaru/qml/apps/"
-  install -Dm644 "$s/rawaru.desktop" "$pkgdir/usr/share/applications/rawaru.desktop"
+  install -Dm644 "$s/rawaru-setup.desktop" "$pkgdir/usr/share/applications/rawaru-setup.desktop"
+  install -Dm644 "$s/rawaru-setup-autostart.desktop" "$pkgdir/etc/xdg/autostart/rawaru-setup.desktop"
   install -Dm644 "$srcdir/rawaru.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/rawaru.svg"
   install -dm755 "$pkgdir/usr/bin"
   printf '#!/bin/sh\nexec python3 /usr/lib/rawaru/rawaru.py "$@"\n' > "$pkgdir/usr/bin/rawaru"
