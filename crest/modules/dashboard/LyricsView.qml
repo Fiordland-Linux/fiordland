@@ -112,7 +112,7 @@ Item {
             readonly property bool now: dist === 0
             readonly property bool past: dist < 0
             readonly property bool karaoke: now && (line.modelData.words?.length ?? 0) > 0
-            readonly property var word: karaoke ? Lrc.wordAt(line.modelData.words, root.clock + 0.1) : null
+            readonly property var word: karaoke ? Lrc.wordAt(line.modelData.words, root.clock) : null
             readonly property bool lit: karaoke && word !== null
             // distance falloff: the active line is full size, neighbours
             // shrink and fade the further away they sit
@@ -194,7 +194,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: line.lit ? Lrc.markup(line.modelData.words, i => i < line.word.index ? root.sungColour : i > line.word.index ? root.restColour : Colours.mix(root.restColour, root.sungColour, 0.35 + 0.65 * line.word.progress)) : line.modelData.text || "♪"
+                text: line.lit ? Lrc.sweep(line.modelData.words, line.word.index, line.word.progress, f => f >= 1 ? root.sungColour : f <= 0 ? root.restColour : Colours.mix(root.restColour, root.sungColour, f)) : line.modelData.text || "♪"
                 textFormat: line.lit ? Text.StyledText : Text.PlainText
                 role: "titleM"
                 emphasis: line.now
