@@ -96,15 +96,18 @@ apply_default_channel() {
 CACHY_FPR=882DCFE48E2051D48E2562ABF3B607488DB35A47
 CACHY_KEYSERVER=keyserver.ubuntu.com
 CACHY_URL=https://mirror.cachyos.org/repo/x86_64/cachyos
-CACHY_PKGS=(cachyos-keyring-20240331-1-any.pkg.tar.zst cachyos-mirrorlist-27-1-any.pkg.tar.zst)
 PACCONF=/etc/pacman.conf
 
 cachyos_repo_present() {
   grep -Eq '^\[cachyos\][[:space:]]*$' "$PACCONF"
 }
 
+cachyos_latest() {
+  grep -oE "$1-[0-9][A-Za-z0-9._+:-]*-any\.pkg\.tar\.zst" <<<"$2" | sort -uV | tail -n1
+}
+
 cachyos_repo_ensure() {
-  local noconfirm=() pk saved urls=()
+  local noconfirm=() index kr ml saved
   [ "${1:-}" = --yes ] && noconfirm=(--noconfirm)
   if ! pacman-key --finger "$CACHY_FPR" >/dev/null 2>&1; then
     echo "Fetching the CachyOS signing key ($CACHY_FPR)."
@@ -116,10 +119,11 @@ cachyos_repo_ensure() {
   fi
   pacman-key --lsign-key "$CACHY_FPR" || { echo "couldn't trust the CachyOS signing key" >&2; return 1; }
   if [ ! -f /etc/pacman.d/cachyos-mirrorlist ] || ! pacman -Q cachyos-keyring >/dev/null 2>&1; then
-    for pk in "${CACHY_PKGS[@]}"; do
-      urls+=("$CACHY_URL/$pk")
-    done
-    pacman -U "${noconfirm[@]}" "${urls[@]}" || { echo "couldn't install the CachyOS keyring and mirrorlist" >&2; return 1; }
+    index=$(curl -fsL --max-time 60 "$CACHY_URL/") || { echo "couldn't reach the CachyOS mirror" >&2; return 1; }
+    kr=$(cachyos_latest cachyos-keyring "$index")
+    ml=$(cachyos_latest cachyos-mirrorlist "$index")
+    [ -n "$kr" ] && [ -n "$ml" ] || { echo "couldn't find the CachyOS keyring on the mirror" >&2; return 1; }
+    pacman -U --needed "${noconfirm[@]}" "$CACHY_URL/$kr" "$CACHY_URL/$ml" || { echo "couldn't install the CachyOS keyring and mirrorlist" >&2; return 1; }
   fi
   cachyos_repo_present && return 0
   saved=$(backup "$PACCONF")
