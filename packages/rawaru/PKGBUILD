@@ -1,5 +1,5 @@
 pkgname=rawaru
-pkgver=2.4.0
+pkgver=2.4.1
 pkgrel=1
 pkgdesc="The Fiordland Linux installer"
 arch=('any')
@@ -9,7 +9,7 @@ depends=('python' 'pyside6' 'qt6-wayland' 'arch-install-scripts' 'gptfdisk' 'btr
          'parted' 'util-linux' 'ntfs-3g' 'os-prober' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"
         "rawaru.svg")
-sha256sums=('ada9f96d530aaf64e170b04d81c8cb55613bfacf9b390ca3750ee48d6054cec7'
+sha256sums=('9b8388bae01618ec7e5f70ce888d9989567b4cff3f6418f6d394e8474e63c85d'
             '44a95409e7bb26b2af086345f0a823c35dc827e30778cd48d643a62712cf79ca')
 
 prepare() {
