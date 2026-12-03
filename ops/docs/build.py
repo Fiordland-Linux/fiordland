@@ -102,7 +102,7 @@ def docs_index():
     sections = []
     for group, links in shell.DOCS_GROUPS[:2]:
         cards = "".join(pages.card(title, pages.DOC_META[slug][1] if slug in pages.DOC_META else blurbs[slug], href, "Read")
-                        for href, title in links for slug in [href.split("/")[2]])
+                        for href, title in links for slug in [href.strip("/").split("/")[-1]])
         sections.append(f"<h2>{group}</h2><div class=\"cards\">{cards}</div>")
     sections.append('<h2>Help</h2><div class="cards">'
                     + pages.card("Getting help", "Where to ask, what to include and how to collect it.", "/docs/help/", "Read")
@@ -156,7 +156,8 @@ def build_guides():
     for slug, source in pages.DOC_SRC.items():
         title, desc = pages.DOC_META[slug]
         lede, body = pages.read_md(source)
-        emit(f"/docs/{slug}/", shell.docs_page(title, desc, f"/docs/{slug}/", lede, body))
+        url = "/fortnite/" if slug == "fortnite" else f"/docs/{slug}/"
+        emit(url, shell.docs_page(title, desc, url, lede, body))
     for slug, build in (("first-steps", pages.first_steps), ("updates", pages.updates), ("help", pages.helping)):
         title, desc, lede, inner = build()
         emit(f"/docs/{slug}/", shell.docs_page(title, desc, f"/docs/{slug}/", lede, inner))
@@ -173,6 +174,6 @@ if "--news" not in sys.argv[2:]:
     build_guides()
 
 order = (["/", "/download/", "/donate/", "/about/", "/software/", "/why/", "/low-end/", "/news/", "/mirrors/", "/docs/"]
-         + [f"/docs/{href.split('/')[2]}/" for href in shell.DOCS_ORDER] + ["/contribute/", "/security/", "/privacy/", "/conduct/"])
+         + [f"/docs/{href.split('/')[2]}/" for href in shell.DOCS_ORDER] + ["/fortnite/"] + ["/contribute/", "/security/", "/privacy/", "/conduct/"])
 sitemap.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                    + "".join(f"  <url><loc>{BASE}{url}</loc><lastmod>{modified.get(url, previous.get(url, TODAY))}</lastmod></url>\n" for url in order) + "</urlset>\n", encoding="utf-8")

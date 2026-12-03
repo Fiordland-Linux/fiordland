@@ -13,7 +13,7 @@ FP = "11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200"
 
 SITE_LINKS = {
     "SECURITY.md": "/security/", "PRIVACY.md": "/privacy/", "CODE_OF_CONDUCT.md": "/conduct/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
-    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "live-wallpapers.md": "/docs/live-wallpapers/", "secure-boot.md": "/docs/secure-boot/",
+    "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "live-wallpapers.md": "/docs/live-wallpapers/", "secure-boot.md": "/docs/secure-boot/", "fortnite.md": "/fortnite/",
 }
 
 
@@ -338,9 +338,10 @@ DOC_META = {
     "snapshots": ("Snapshots and rollback", "Undo a bad update on Fiordland Linux with Btrfs snapshots, from a running system or from the GRUB menu when it does not boot."),
     "kernel": ("The Fiordland kernel", "What the Fiordland kernel changes from the stock Arch kernel, why, how to switch to it and back, how to build it and how to change its behaviour at runtime."),
     "secure-boot": ("Secure Boot", "Boot Fiordland Linux with Secure Boot on, next to Windows: sign GRUB and the kernels with your own key, enroll it with Microsoft's keys, and keep it working through updates."),
+    "fortnite": ("Fortnite on Fiordland", "Play Fortnite on Fiordland Linux: check your PC for Epic's Easy Anti-Cheat requirements, switch to the CachyOS EAC kernel, set up Secure Boot, TPM and IOMMU with BIOS names for ASUS, MSI, Gigabyte, ASRock, Lenovo, HP, Dell and Acer, and install the Epic launcher."),
     "live-wallpapers": ("Live wallpapers", "Play Wallpaper Engine wallpapers on Fiordland with Kereru: setup, the picker, the Steam Workshop tab, pausing, sandboxing and fixes."),
 }
-DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "live-wallpapers": "docs/live-wallpapers.md", "secure-boot": "docs/secure-boot.md"}
+DOC_SRC = {"install": "docs/install.md", "apps": "docs/tawaki.md", "snapshots": "docs/rollback.md", "kernel": "docs/kernel.md", "live-wallpapers": "docs/live-wallpapers.md", "secure-boot": "docs/secure-boot.md", "fortnite": "docs/fortnite.md"}
 
 
 def first_steps():
@@ -374,6 +375,7 @@ def first_steps():
 <li><b>Pick a channel.</b> Desktop installs start on rolling. <code>sudo fiordland-channel stable</code> pins the Arch repos to one Arch Linux Archive date instead.</li>
 <li><b>Tune for the machine.</b> Fiordland picks lighter settings on weak hardware by itself. <code>fiordland-tune status</code> shows what is in use, and <code>sudo fiordland-tune apply low-end</code>, <code>balanced</code> or <code>performance</code> chooses by hand.</li>
 <li><b>Live wallpapers.</b> If you own Wallpaper Engine on Steam, <a href="/docs/live-wallpapers/">Kereru</a> plays your wallpapers.</li>
+<li><b>Play Fortnite.</b> <code>fiordland gaming eac-check</code> tells you if your PC is ready, and the <a href="/fortnite/">Fortnite guide</a> walks you through the rest.</li>
 <li><b>Turn Secure Boot back on.</b> If Windows games on the same PC need it, <code>sudo fiordland secureboot setup</code> signs Fiordland with your own key. See <a href="/docs/secure-boot/">Secure Boot</a>.</li>
 </ul>
 <h2>Terminal basics</h2>

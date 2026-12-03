@@ -3,11 +3,19 @@ set -euo pipefail
 CONF=/etc/pacman.conf
 CACHYOS_FPR=882DCFE48E2051D48E2562ABF3B607488DB35A47
 MIRROR=https://mirror.cachyos.org/repo/x86_64/cachyos
+GUIDE=https://fiordlandlinux.org/fortnite
+EFI_GLOBAL=8be4df61-93ca-11d2-aa0d-00e098032b8c
+EFI_LOADER=4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+EAC_CA_NAME="CachyOS EAC CA"
 
 usage() {
   cat <<USAGE
-usage: fiordland gaming [on]
+usage: fiordland gaming [on | eac-check [--json]]
 
+eac-check  check whether this PC is ready for Fortnite on Linux (Easy Anti-Cheat
+     v2): Secure Boot, TPM, IOMMU and the rest. Works without sudo and without
+     a network. With --json the result is printed as JSON. Exits 0 when ready.
+     Guide: $GUIDE
 on   install the gaming tools: Steam, gamemode, MangoHud, gamescope, and
      CachyOS's Proton and Wine builds. This turns on the multilib repo and
      adds CachyOS's repository and signing key to pacman.
@@ -54,9 +62,204 @@ on() {
   echo "The gaming tools are installed."
 }
 
+SYSROOT=${FIORDLAND_SYSROOT:-}
+IDS=()
+LABELS=()
+OKS=()
+DETAILS=()
+FIXES=()
+
+rd() {
+  local v
+  [ -r "$SYSROOT$1" ] || return 1
+  IFS= read -r v < "$SYSROOT$1" || [ -n "$v" ] || return 1
+  printf '%s\n' "$v"
+}
+
+efi_byte() {
+  local f="$SYSROOT/sys/firmware/efi/efivars/$1-$2"
+  [ -r "$f" ] || return 1
+  tail -c +5 "$f" 2>/dev/null | od -An -tu1 | tr -d ' \n'
+}
+
+add() {
+  IDS+=("$1")
+  LABELS+=("$2")
+  OKS+=("$3")
+  DETAILS+=("$4")
+  if [ "$3" -eq 1 ]; then FIXES+=(""); else FIXES+=("$5"); fi
+}
+
+json_str() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '"%s"' "$s"
+}
+
+iommu_bypassed() {
+  local g dev t
+  for g in "$SYSROOT"/sys/kernel/iommu_groups/*; do
+    [ -r "$g/type" ] || continue
+    read -r t < "$g/type" || true
+    [ "$t" = identity ] || continue
+    for dev in "$g"/devices/*; do
+      [ -e "$dev" ] || continue
+      if [ "$(cat "$dev/vendor" 2>/dev/null)" = 0x1002 ] && [[ "$(cat "$dev/class" 2>/dev/null)" == 0x03* ]]; then
+        continue
+      fi
+      return 0
+    done
+  done
+  return 1
+}
+
+eac_collect() {
+  local sb setup ver groups lock kex lsm sig rel loader ca f
+
+  if [ -d "$SYSROOT/sys/firmware/efi" ]; then
+    add uefi "The PC started in UEFI mode" 1 "UEFI mode" ""
+  else
+    add uefi "The PC started in UEFI mode" 0 "started in legacy BIOS mode" "Start the PC in UEFI mode, Fortnite cannot work on a PC that only boots the old way."
+  fi
+
+  sb=$(efi_byte SecureBoot "$EFI_GLOBAL" || true)
+  setup=$(efi_byte SetupMode "$EFI_GLOBAL" || true)
+  if [ "$sb" = 1 ] && [ "$setup" != 1 ]; then
+    add secureboot "Secure Boot is on" 1 "Secure Boot is enforced" ""
+  elif [ "$sb" = 1 ]; then
+    add secureboot "Secure Boot is on" 0 "Secure Boot is on but the firmware is in Setup Mode, so no keys are enforced" "Set up your Secure Boot keys with sudo fiordland secureboot setup, the guide shows how."
+  elif [ -n "$sb" ]; then
+    add secureboot "Secure Boot is on" 0 "Secure Boot is off" "Turn on Secure Boot in your BIOS, the guide shows how."
+  else
+    add secureboot "Secure Boot is on" 0 "could not read the Secure Boot state" "Turn on Secure Boot in your BIOS, the guide shows how."
+  fi
+
+  ver=$(rd /sys/class/tpm/tpm0/tpm_version_major || true)
+  if [ "$ver" = 2 ]; then
+    add tpm "A TPM 2.0 chip is on" 1 "TPM 2.0 found" ""
+  elif [ -n "$ver" ]; then
+    add tpm "A TPM 2.0 chip is on" 0 "found a TPM $ver, 2.0 is needed" "Turn on fTPM (AMD) or PTT (Intel) in your BIOS, a TPM older than 2.0 does not work."
+  else
+    add tpm "A TPM 2.0 chip is on" 0 "no TPM found" "Turn on fTPM (AMD) or PTT (Intel) in your BIOS, the guide shows how."
+  fi
+
+  if [ -d "$SYSROOT/sys/class/tpm/tpm0/pcr-sha256" ]; then
+    add measured-boot "The boot is recorded by the TPM" 1 "SHA-256 measurements are active" ""
+  else
+    add measured-boot "The boot is recorded by the TPM" 0 "the TPM has no active SHA-256 bank" "Turn on the TPM in your BIOS and make sure it uses SHA-256, the guide shows how."
+  fi
+
+  groups=$(find "$SYSROOT/sys/kernel/iommu_groups" -mindepth 1 -maxdepth 1 2>/dev/null | head -n 1 || true)
+  if [ -z "$groups" ]; then
+    add iommu "IOMMU is on" 0 "no IOMMU groups, the IOMMU is off" "Turn on IOMMU (VT-d on Intel, AMD-Vi on AMD) in your BIOS, the guide shows how."
+  elif iommu_bypassed; then
+    add iommu "IOMMU is on" 0 "the IOMMU is in passthrough mode" "Start the Fortnite boot entry, it turns the IOMMU fully on."
+  else
+    add iommu "IOMMU is on" 1 "IOMMU is active" ""
+  fi
+
+  lock=$(rd /sys/kernel/security/lockdown || true)
+  if [[ "$lock" == *"[integrity]"* || "$lock" == *"[confidentiality]"* ]]; then
+    add lockdown "Kernel lockdown is on" 1 "$lock" ""
+  else
+    add lockdown "Kernel lockdown is on" 0 "${lock:-lockdown not available}" "Start the Fortnite boot entry, it turns on kernel lockdown."
+  fi
+
+  kex=$(rd /proc/sys/kernel/kexec_load_disabled || true)
+  if [ "$kex" = 1 ]; then
+    add kexec "kexec is switched off" 1 "kexec is disabled" ""
+  else
+    add kexec "kexec is switched off" 0 "kexec is allowed" "Start the Fortnite boot entry, it switches kexec off."
+  fi
+
+  lsm=$(rd /sys/kernel/security/lsm || true)
+  if [[ ",$lsm," == *",bpf,"* ]]; then
+    add bpf-lsm "The BPF security module is loaded" 1 "bpf is in the active security modules" ""
+  else
+    add bpf-lsm "The BPF security module is loaded" 0 "bpf is not an active security module" "Start the Fortnite boot entry, it loads the BPF security module."
+  fi
+
+  sig=$(rd /sys/module/module/parameters/sig_enforce || true)
+  if [ "$sig" = Y ]; then
+    add module-signing "Only signed kernel modules load" 1 "module signatures are enforced" ""
+  else
+    add module-signing "Only signed kernel modules load" 0 "unsigned modules are allowed" "Start the Fortnite boot entry, it only loads signed modules."
+  fi
+
+  rel=$(rd /proc/sys/kernel/osrelease || true)
+  if [[ "$rel" == *-cachyos-eac ]]; then
+    add kernel "You are running the CachyOS EAC kernel" 1 "$rel" ""
+  else
+    add kernel "You are running the CachyOS EAC kernel" 0 "running ${rel:-an unknown kernel}" "Switch to the CachyOS EAC kernel with sudo fiordland kernel use cachyos-eac, then start it as the guide says."
+  fi
+
+  loader=
+  if [ -r "$SYSROOT/sys/firmware/efi/efivars/LoaderInfo-$EFI_LOADER" ]; then
+    loader=$(tr -d '\0' < "$SYSROOT/sys/firmware/efi/efivars/LoaderInfo-$EFI_LOADER" 2>/dev/null | tr -cd '[:print:]' || true)
+  fi
+  if [[ "$loader" == *systemd-boot* ]]; then
+    add boot-manager "You started through CachyOS's signed boot manager" 1 "started by systemd-boot" ""
+  else
+    add boot-manager "You started through CachyOS's signed boot manager" 0 "started by ${loader:-a different boot manager}, not the EAC entry" "Restart and choose the CachyOS EAC entry in your boot menu, the guide shows how."
+  fi
+
+  ca=0
+  f="$SYSROOT/sys/firmware/efi/efivars/db-d719b2cb-3d3a-4596-a3bc-dad00e67656f"
+  if [ -r "$f" ] && grep -aqF "$EAC_CA_NAME" "$f" 2>/dev/null; then
+    ca=1
+  fi
+  if [ "$ca" -eq 1 ]; then
+    add eac-ca "CachyOS's EAC certificate is in your Secure Boot keys" 1 "$EAC_CA_NAME is enrolled" ""
+  else
+    add eac-ca "CachyOS's EAC certificate is in your Secure Boot keys" 0 "$EAC_CA_NAME is not enrolled" "Add CachyOS's EAC certificate to your Secure Boot keys, the guide shows how."
+  fi
+  return 0
+}
+
+eac_check() {
+  local json=0 ready=1 i n
+  case ${1:-} in
+    "") ;;
+    --json) json=1 ;;
+    *) usage 2 ;;
+  esac
+  eac_collect
+  n=${#IDS[@]}
+  for ((i = 0; i < n; i++)); do
+    [ "${OKS[i]}" -eq 1 ] || ready=0
+  done
+  if [ "$json" -eq 1 ]; then
+    printf '{"ready": %s, "checks": [' "$([ "$ready" -eq 1 ] && echo true || echo false)"
+    for ((i = 0; i < n; i++)); do
+      [ "$i" -eq 0 ] || printf ', '
+      printf '{"id": %s, "label": %s, "ok": %s, "detail": %s, "fix": %s}' "$(json_str "${IDS[i]}")" "$(json_str "${LABELS[i]}")" "$([ "${OKS[i]}" -eq 1 ] && echo true || echo false)" "$(json_str "${DETAILS[i]}")" "$(json_str "${FIXES[i]}")"
+    done
+    printf '], "guide": "%s"}\n' "$GUIDE"
+  else
+    echo "Fortnite on Linux (Easy Anti-Cheat v2, beta)"
+    echo
+    for ((i = 0; i < n; i++)); do
+      if [ "${OKS[i]}" -eq 1 ]; then
+        printf '  \xe2\x9c\x93 %s\n' "${LABELS[i]}"
+      else
+        printf '  \xe2\x9c\x97 %s\n      %s\n      -> %s\n' "${LABELS[i]}" "${DETAILS[i]}" "${FIXES[i]}"
+      fi
+    done
+    echo
+    if [ "$ready" -eq 1 ]; then
+      echo "This PC is ready for Fortnite on Linux."
+    else
+      echo "Not ready yet. Step by step guide: $GUIDE"
+    fi
+  fi
+  [ "$ready" -eq 1 ]
+}
+
 case ${1:-} in
   "") if pacman -Q fiordland-gaming >/dev/null 2>&1; then echo on; else echo off; fi ;;
   -h|--help) usage ;;
   on) on ;;
+  eac-check) shift; eac_check "$@" ;;
   *) usage 2 ;;
 esac

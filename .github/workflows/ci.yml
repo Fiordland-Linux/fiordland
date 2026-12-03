@@ -27,6 +27,7 @@ jobs:
       - run: bash tools/test_dots.sh
       - run: bash tools/test_pkgrel_check.sh
       - run: bash tools/test_shadow_check.sh
+      - run: bash tools/test_eac_check.sh
       - run: bash tools/test_release_iso.sh
       - run: python3 -m pytest -q bot tools/test_github_hooks.py ops/mirrors/test_mirrors.py ops/stable/test_stablectl.py tools/test_cef_check.py
       - run: bash ops/stable/test_deploy.sh
