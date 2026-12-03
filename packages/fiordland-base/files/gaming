@@ -10,8 +10,14 @@ EAC_CA_NAME="CachyOS EAC CA"
 
 usage() {
   cat <<USAGE
-usage: fiordland gaming [on | eac-check [--json]]
+usage: fiordland gaming [on | eac-check [--json] | eac-setup | eac-boot | eac-remove]
 
+eac-setup  set up the Fortnite boot: CachyOS's EAC kernel and signed systemd-boot,
+     a separate "Fiordland (EAC)" boot entry, and CachyOS's EAC certificate in
+     your Secure Boot keys. Needs sudo fiordland secureboot setup first.
+     GRUB stays the default. Flags: --yes
+eac-boot   restart once into the Fortnite boot entry, the restart after is normal
+eac-remove undo eac-setup (flags: --yes, --keep-packages)
 eac-check  check whether this PC is ready for Fortnite on Linux (Easy Anti-Cheat
      v2): Secure Boot, TPM, IOMMU and the rest. Works without sudo and without
      a network. With --json the result is printed as JSON. Exits 0 when ready.
@@ -191,7 +197,7 @@ eac_collect() {
   if [[ "$rel" == *-cachyos-eac ]]; then
     add kernel "You are running the CachyOS EAC kernel" 1 "$rel" ""
   else
-    add kernel "You are running the CachyOS EAC kernel" 0 "running ${rel:-an unknown kernel}" "Switch to the CachyOS EAC kernel with sudo fiordland kernel use cachyos-eac, then start it as the guide says."
+    add kernel "You are running the CachyOS EAC kernel" 0 "running ${rel:-an unknown kernel}" "Run sudo fiordland gaming eac-setup once, then sudo fiordland gaming eac-boot to start the EAC kernel."
   fi
 
   loader=
@@ -201,7 +207,7 @@ eac_collect() {
   if [[ "$loader" == *systemd-boot* ]]; then
     add boot-manager "You started through CachyOS's signed boot manager" 1 "started by systemd-boot" ""
   else
-    add boot-manager "You started through CachyOS's signed boot manager" 0 "started by ${loader:-a different boot manager}, not the EAC entry" "Restart and choose the CachyOS EAC entry in your boot menu, the guide shows how."
+    add boot-manager "You started through CachyOS's signed boot manager" 0 "started by ${loader:-a different boot manager}, not the EAC entry" "Restart into it with sudo fiordland gaming eac-boot, it is a one-time boot."
   fi
 
   ca=0
@@ -212,7 +218,7 @@ eac_collect() {
   if [ "$ca" -eq 1 ]; then
     add eac-ca "CachyOS's EAC certificate is in your Secure Boot keys" 1 "$EAC_CA_NAME is enrolled" ""
   else
-    add eac-ca "CachyOS's EAC certificate is in your Secure Boot keys" 0 "$EAC_CA_NAME is not enrolled" "Add CachyOS's EAC certificate to your Secure Boot keys, the guide shows how."
+    add eac-ca "CachyOS's EAC certificate is in your Secure Boot keys" 0 "$EAC_CA_NAME is not enrolled" "Run sudo fiordland gaming eac-setup, it adds CachyOS's EAC certificate to your Secure Boot keys."
   fi
   return 0
 }
@@ -261,5 +267,8 @@ case ${1:-} in
   -h|--help) usage ;;
   on) on ;;
   eac-check) shift; eac_check "$@" ;;
+  eac-setup) shift; exec /usr/lib/fiordland/eac setup "$@" ;;
+  eac-boot) shift; exec /usr/lib/fiordland/eac boot "$@" ;;
+  eac-remove) shift; exec /usr/lib/fiordland/eac remove "$@" ;;
   *) usage 2 ;;
 esac
