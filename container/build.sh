@@ -95,8 +95,8 @@ podman import \
   --change 'EXPOSE 8080' \
   --change "LABEL org.opencontainers.image.source=https://github.com/Fiordland-Linux/fiordland" \
   --change "LABEL org.opencontainers.image.version=$date" \
-  --change "LABEL lat.apollo44.fiordland.snapshot=$snapshot" \
-  --change "LABEL lat.apollo44.fiordland.selkies=$selkies" \
+  --change "LABEL org.fiordlandlinux.snapshot=$snapshot" \
+  --change "LABEL org.fiordlandlinux.selkies=$selkies" \
   "$tarball" "localhost/$name:$date" >/dev/null
 podman tag "localhost/$name:$date" "localhost/$name:latest"
 archive="$out/$name-$date.docker.tar.zst"

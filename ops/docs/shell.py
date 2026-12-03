@@ -80,7 +80,7 @@ def footer():
             f'<p>{esc(TAGLINE)}</p><a class="btn sm ghost" href="/donate/">Donate</a></div>\n    {cols}\n  </div>\n'
             '  <div class="wrap foot-badge"><span class="badge88"><button type="button" class="badge88-btn" title="Copy the HTML for this button"><img src="/assets/fiordland-88x31.gif?v=2" width="88" height="31" alt="Powered by Fiordland Linux"></button><span class="badge88-msg">Use Fiordland? Click to copy our button for your site.</span></span></div>\n'
             f'  <div class="wrap foot-bot"><span>Linux is the registered trademark of Linus Torvalds in the U.S. and other countries.</span>'
-            f'<span><a href="mailto:{MAIL}">{MAIL}</a> &middot; Created by <a href="https://apollo44.lat" rel="author">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a>)</span></div>\n</footer>')
+            f'<span><a href="/privacy/">Privacy</a> &middot; <a href="/conduct/">Code of conduct</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a> &middot; Created by <a href="https://apollo44.lat" rel="author">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a>)</span></div>\n</footer>')
 
 
 def docs_sidebar(cur):

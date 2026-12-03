@@ -4,17 +4,17 @@ export global Theme {
     in property <bool> reduce-motion: false;
     in property <bool> symbols: true;
 
-    out property <color> bg: #000000;
-    out property <color> panel: #0a0a0a;
-    out property <color> raised: #121212;
-    out property <color> hover: #1a1a1a;
-    out property <color> line: #161616;
-    out property <color> line-strong: #262626;
-    out property <color> text: #f2f2f2;
-    out property <color> dim: #8c8c8c;
-    out property <color> faint: #4d4d4d;
-    out property <color> accent: #ffffff;
-    out property <color> on-accent: #000000;
+    out property <color> bg: #131415;
+    out property <color> panel: #1B1C1E;
+    out property <color> raised: #242527;
+    out property <color> hover: #2D2E31;
+    out property <color> line: #2A2B2E;
+    out property <color> line-strong: #45474B;
+    out property <color> text: #E6E7E9;
+    out property <color> dim: #B0B3B9;
+    out property <color> faint: #878A90;
+    out property <color> accent: #D3D6DB;
+    out property <color> on-accent: #1B1D20;
     out property <color> good: #5ee08a;
     out property <color> warn: #f0b45a;
     out property <color> bad: #ff5c5c;
@@ -100,7 +100,7 @@ export component Button inherits Rectangle {
     preferred-width: row.preferred-width;
     horizontal-stretch: 0;
     border-radius: 8px;
-    background: primary ? (touch.pressed ? #d9d9d9 : touch.has-hover ? #ebebeb : Theme.accent)
+    background: primary ? (touch.pressed ? #B6BAC0 : touch.has-hover ? #E1E3E6 : Theme.accent)
         : touch.pressed ? Theme.line-strong : touch.has-hover ? Theme.hover : transparent;
     animate background { duration: Theme.fast; }
     border-width: kind == "ghost" ? 1px : 0px;
@@ -117,9 +117,9 @@ export component Button inherits Rectangle {
     row := HorizontalLayout {
         alignment: center;
         spacing: 6px;
-        padding-left: root.text == "" ? 7px : root.icon != "" ? 10px : 14px;
+        padding-left: root.text == "" ? 7px : 14px;
         padding-right: root.text == "" ? 7px : 14px;
-        if root.icon != "": VerticalLayout {
+        if root.icon != "" && root.text == "": VerticalLayout {
             alignment: center;
             Icon {
                 name: root.icon;
@@ -272,7 +272,7 @@ export component Field inherits Rectangle {
         input := TextInput {
             text <=> root.text;
             color: Theme.text;
-            selection-background-color: #3a3a3a;
+            selection-background-color: Theme.line-strong;
             selection-foreground-color: Theme.text;
             font-size: 13px;
             vertical-alignment: center;

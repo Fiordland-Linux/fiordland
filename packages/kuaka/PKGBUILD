@@ -30,7 +30,7 @@ package() {
   cd "$pkgname-$pkgver"
   install -Dm755 "$srcdir/target/release/kuaka" "$pkgdir/usr/bin/kuaka"
   install -Dm755 dist/kuaka-helper "$pkgdir/usr/lib/kuaka/kuaka-helper"
-  install -Dm644 dist/lat.apollo44.kuaka.policy "$pkgdir/usr/share/polkit-1/actions/lat.apollo44.kuaka.policy"
+  install -Dm644 -t "$pkgdir/usr/share/polkit-1/actions/" dist/*.policy
   install -Dm644 dist/kuaka.desktop "$pkgdir/usr/share/applications/kuaka.desktop"
   install -Dm644 dist/kuaka-tray.desktop "$pkgdir/etc/xdg/autostart/kuaka-tray.desktop"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

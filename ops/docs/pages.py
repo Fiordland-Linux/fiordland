@@ -12,7 +12,7 @@ ORG = "https://github.com/Fiordland-Linux"
 FP = "11DC 7CDC CFD3 CB71 196E  BEF1 FD69 DE77 164F 4200"
 
 SITE_LINKS = {
-    "SECURITY.md": "/security/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
+    "SECURITY.md": "/security/", "PRIVACY.md": "/privacy/", "CODE_OF_CONDUCT.md": "/conduct/", "CONTRIBUTING.md": "/contribute/", "rollback.md": "/docs/snapshots/", "tawaki.md": "/docs/apps/",
     "install.md": "/docs/install/", "kernel.md": "/docs/kernel/", "live-wallpapers.md": "/docs/live-wallpapers/",
 }
 
@@ -26,7 +26,7 @@ def link(u):
     return f"{GH}/blob/main/{base}"
 
 
-LINK_NAMES = {"tawaki.md": "tawaki guide", "rollback.md": "snapshots and rollback", "SECURITY.md": "security policy", "CONTRIBUTING.md": "contributing guide",
+LINK_NAMES = {"tawaki.md": "tawaki guide", "rollback.md": "snapshots and rollback", "SECURITY.md": "security policy", "PRIVACY.md": "privacy policy", "CODE_OF_CONDUCT.md": "code of conduct", "CONTRIBUTING.md": "contributing guide",
               "install.md": "install guide", "kernel.md": "kernel guide"}
 
 

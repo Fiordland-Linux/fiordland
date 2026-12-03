@@ -15,7 +15,7 @@ package() {
   install -Dm755 "$s/weka.py" "$pkgdir/usr/lib/weka/weka.py"
   install -Dm755 "$s/weka-helper" "$pkgdir/usr/lib/weka/weka-helper"
   install -Dm644 "$s"/qml/* -t "$pkgdir/usr/lib/weka/qml/"
-  install -Dm644 "$s/dist/lat.apollo44.weka.policy" "$pkgdir/usr/share/polkit-1/actions/lat.apollo44.weka.policy"
+  install -Dm644 -t "$pkgdir/usr/share/polkit-1/actions/" "$s"/dist/*.policy
   install -Dm644 "$s/dist/weka.desktop" "$pkgdir/usr/share/applications/weka.desktop"
   install -dm755 "$pkgdir/usr/bin"
   printf '#!/bin/sh\nexec python3 /usr/lib/weka/weka.py "$@"\n' > "$pkgdir/usr/bin/weka"

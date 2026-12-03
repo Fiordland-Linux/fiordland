@@ -39,7 +39,7 @@ component Shot inherits Rectangle {
     in property <bool> has-preview;
     in property <bool> hidden;
     in property <string> kind;
-    background: #0b0b0b;
+    background: Theme.raised;
     clip: true;
     if root.has-preview: Image {
         width: parent.width;
@@ -60,7 +60,7 @@ component Shot inherits Rectangle {
         border-radius: 4px;
         background: #000000.with-alpha(0.7);
         hid := Text {
-            text: "preview hidden";
+            text: "Preview hidden";
             color: Theme.dim;
             font-size: 10px;
         }
@@ -140,7 +140,7 @@ component WallCard inherits Rectangle {
         border-radius: 4px;
         background: Theme.accent;
         now := Text {
-            text: "playing";
+            text: "Playing";
             color: Theme.on-accent;
             font-size: 10px;
             font-weight: 600;
@@ -167,7 +167,7 @@ component WallCard inherits Rectangle {
         Text {
             horizontal-stretch: 1;
             text: root.wall.title;
-            color: root.wall.selected ? Theme.text : #d6d6d6;
+            color: root.wall.selected ? Theme.text : Theme.text;
             font-size: 13px;
             font-weight: root.wall.selected ? 600 : 500;
             overflow: elide;
@@ -240,7 +240,7 @@ component WallCard inherits Rectangle {
                 alignment: center;
                 spacing: 6px;
                 Button {
-                    text: "remove";
+                    text: "Remove";
                     kind: "primary";
                     height: 28px;
                     clicked => {
@@ -249,7 +249,7 @@ component WallCard inherits Rectangle {
                     }
                 }
                 Button {
-                    text: "keep";
+                    text: "Keep";
                     kind: "plain";
                     height: 28px;
                     clicked => {
@@ -313,7 +313,7 @@ component ShopCard inherits Rectangle {
             Text {
                 horizontal-stretch: 1;
                 text: root.item.title;
-                color: #d6d6d6;
+                color: Theme.text;
                 font-size: 13px;
                 font-weight: 500;
                 overflow: elide;
@@ -335,7 +335,7 @@ component ShopCard inherits Rectangle {
                 vertical-alignment: center;
             }
             if root.item.state == "get": Button {
-                text: "get";
+                text: "Get";
                 icon: "download";
                 height: 28px;
                 clicked => {
@@ -343,7 +343,7 @@ component ShopCard inherits Rectangle {
                 }
             }
             if root.item.state == "waiting": Button {
-                text: "waiting";
+                text: "Waiting";
                 icon: "sync";
                 kind: "plain";
                 height: 28px;
@@ -352,19 +352,19 @@ component ShopCard inherits Rectangle {
                 }
             }
             if root.item.state == "downloading": Text {
-                text: root.progress >= 0 && root.progress <= 1 ? Math.round(root.progress * 100) + "%" : "downloading";
+                text: root.progress >= 0 && root.progress <= 1 ? Math.round(root.progress * 100) + "%" : "Downloading";
                 color: Theme.dim;
                 font-size: 11px;
                 vertical-alignment: center;
             }
             if root.item.state == "unsupported": Text {
-                text: "not supported";
+                text: "Not supported";
                 color: Theme.faint;
                 font-size: 11px;
                 vertical-alignment: center;
             }
             if root.item.state == "installed": Button {
-                text: "use";
+                text: "Use";
                 icon: "check";
                 kind: "primary";
                 height: 28px;
@@ -384,7 +384,7 @@ component NavItem inherits Rectangle {
     callback clicked();
     height: 34px;
     border-radius: 8px;
-    background: selected ? Theme.raised : ta.has-hover ? #0d0d0d : transparent;
+    background: selected ? Theme.raised : ta.has-hover ? Theme.hover : transparent;
     animate background { duration: Theme.fast; }
     accessible-role: tab;
     accessible-label: text;
@@ -396,14 +396,6 @@ component NavItem inherits Rectangle {
         padding-left: 10px;
         padding-right: 10px;
         spacing: 10px;
-        VerticalLayout {
-            alignment: center;
-            Icon {
-                name: root.icon;
-                size: 17px;
-                tint: root.selected ? Theme.text : Theme.dim;
-            }
-        }
         Text {
             horizontal-stretch: 1;
             text: root.text;
@@ -521,6 +513,7 @@ export component App inherits Window {
     min-height: 540px;
     background: Theme.bg;
     default-font-family: Theme.font;
+    default-font-weight: 500;
 
     in property <[Wall]> walls;
     in property <[Screen]> screens;
@@ -661,8 +654,13 @@ export component App inherits Window {
                         padding-left: 10px;
                         padding-bottom: 22px;
                         spacing: 8px;
+                        Image {
+                            source: @image-url("fiordland.svg");
+                            width: 24px;
+                            height: 24px;
+                        }
                         Text {
-                            text: "kererū";
+                            text: "Kererū";
                             color: Theme.text;
                             font-size: 17px;
                             font-weight: 650;
@@ -726,14 +724,14 @@ export component App inherits Window {
                                     }
                                 }
                                 Text {
-                                    text: !root.running ? "stopped" : root.paused ? "paused" : "playing";
+                                    text: !root.running ? "Stopped" : root.paused ? "Paused" : "Playing";
                                     color: Theme.dim;
                                     font-size: 11px;
                                     font-weight: 500;
                                 }
                             }
                             Text {
-                                text: root.current-title != "" ? root.current-title : "nothing picked yet";
+                                text: root.current-title != "" ? root.current-title : "Nothing picked yet";
                                 color: root.current-title != "" ? Theme.text : Theme.faint;
                                 font-size: 13px;
                                 font-weight: 500;
@@ -749,7 +747,7 @@ export component App inherits Window {
                                 padding-top: 4px;
                                 spacing: 6px;
                                 if !root.running: Button {
-                                    text: "start";
+                                    text: "Start";
                                     icon: "play_arrow";
                                     kind: "primary";
                                     height: 28px;
@@ -759,7 +757,7 @@ export component App inherits Window {
                                     }
                                 }
                                 Button {
-                                    text: root.running ? (root.paused ? "resume" : "pause") : "";
+                                    text: root.running ? (root.paused ? "Resume" : "Pause") : "";
                                     icon: root.paused ? "play_arrow" : "pause";
                                     kind: root.running && root.paused ? "primary" : "ghost";
                                     height: 28px;
@@ -806,7 +804,7 @@ export component App inherits Window {
                             VerticalLayout {
                                 alignment: center;
                                 Button {
-                                    text: "shuffle";
+                                    text: "Shuffle";
                                     icon: "shuffle";
                                     enabled: root.walls.length > 0;
                                     clicked => {
@@ -825,14 +823,6 @@ export component App inherits Window {
                             prob := HorizontalLayout {
                                 padding: 14px;
                                 spacing: 12px;
-                                VerticalLayout {
-                                    alignment: center;
-                                    Icon {
-                                        name: "info";
-                                        size: 18px;
-                                        tint: Theme.warn;
-                                    }
-                                }
                                 VerticalLayout {
                                     alignment: center;
                                     spacing: 2px;
@@ -876,6 +866,7 @@ export component App inherits Window {
                             }
                             Seg {
                                 values: ["all", "scene", "video"];
+                                labels: ["All", "Scene", "Video"];
                                 value: root.filter;
                                 picked(v) => {
                                     root.filter = v;
@@ -887,14 +878,6 @@ export component App inherits Window {
                         if root.screens.length > 1: HorizontalLayout {
                             spacing: 8px;
                             alignment: start;
-                            VerticalLayout {
-                                alignment: center;
-                                Icon {
-                                    name: "monitor";
-                                    size: 16px;
-                                    tint: Theme.faint;
-                                }
-                            }
                             for s[i] in root.screens: Button {
                                 text: s.label + (s.custom ? " ·" : "");
                                 kind: root.scope == i + 1 ? "ghost" : "plain";
@@ -905,13 +888,13 @@ export component App inherits Window {
                                 }
                             }
                             Text {
-                                text: root.scope == 0 ? "picks apply to every screen" : "picks apply to " + root.screens[root.scope - 1].label + " only";
+                                text: root.scope == 0 ? "Picks apply to every screen" : "Picks apply to " + root.screens[root.scope - 1].label + " only";
                                 color: Theme.faint;
                                 font-size: 11px;
                                 vertical-alignment: center;
                             }
                             if root.scope > 0 && root.screens[root.scope - 1].custom: Button {
-                                text: "match the others";
+                                text: "Match the others";
                                 kind: "plain";
                                 height: 28px;
                                 clicked => {
@@ -964,7 +947,7 @@ export component App inherits Window {
                                     alignment: center;
                                     padding-top: 6px;
                                     Button {
-                                        text: "open the Workshop";
+                                        text: "Open the Workshop";
                                         icon: "store";
                                         kind: "primary";
                                         clicked => {
@@ -1007,7 +990,7 @@ export component App inherits Window {
                                 alignment: center;
                                 Seg {
                                     values: ["popular", "top", "new"];
-                                    labels: ["trending", "most subscribed", "newest"];
+                                    labels: ["Trending", "Most subscribed", "Newest"];
                                     value: root.shop-sort;
                                     picked(v) => {
                                         root.shop-sort = v;
@@ -1028,6 +1011,7 @@ export component App inherits Window {
                             }
                             Seg {
                                 values: ["all", "scene", "video"];
+                                labels: ["All", "Scene", "Video"];
                                 value: root.shop-kind;
                                 picked(v) => {
                                     root.shop-kind = v;
@@ -1065,13 +1049,13 @@ export component App inherits Window {
                                 height: 40px;
                                 alignment: center;
                                 if root.shop-more && !root.shop-busy: Button {
-                                    text: "load more";
+                                    text: "Load more";
                                     clicked => {
                                         root.shop-load-more();
                                     }
                                 }
                                 if root.shop-busy: Text {
-                                    text: "loading…";
+                                    text: "Loading…";
                                     color: Theme.dim;
                                     font-size: 12px;
                                     vertical-alignment: center;
@@ -1216,6 +1200,7 @@ export component App inherits Window {
                                             }
                                             Seg {
                                                 values: ["auto", "fill", "fit"];
+                                                labels: ["Auto", "Fill", "Fit"];
                                                 value: root.fit;
                                                 picked(v) => {
                                                     root.fit = v;
@@ -1290,7 +1275,7 @@ export component App inherits Window {
                                             }
                                         }
                                         Button {
-                                            text: root.steam-state == "out" ? "sign in" : "waiting…";
+                                            text: root.steam-state == "out" ? "Sign in" : "Waiting…";
                                             icon: "login";
                                             kind: "primary";
                                             height: 34px;
@@ -1312,7 +1297,7 @@ export component App inherits Window {
                                             vertical-alignment: center;
                                         }
                                         Button {
-                                            text: "sign out";
+                                            text: "Sign out";
                                             icon: "logout";
                                             clicked => {
                                                 root.steam-sign-out();
@@ -1345,7 +1330,7 @@ export component App inherits Window {
                                         VerticalLayout {
                                             alignment: center;
                                             Button {
-                                                text: "rescan";
+                                                text: "Rescan";
                                                 icon: "refresh";
                                                 clicked => {
                                                     root.rescan();
@@ -1434,7 +1419,7 @@ export component App inherits Window {
                 if root.peek == 1 && !root.peek-wall.unsupported: VerticalLayout {
                     alignment: center;
                     Button {
-                        text: root.peek-wall.selected ? "playing" : "use";
+                        text: root.peek-wall.selected ? "Playing" : "Use";
                         icon: "check";
                         kind: "primary";
                         enabled: !root.peek-wall.selected;
@@ -1447,7 +1432,7 @@ export component App inherits Window {
                 if root.peek == 2 && root.peek-shop.state == "get": VerticalLayout {
                     alignment: center;
                     Button {
-                        text: "get";
+                        text: "Get";
                         icon: "download";
                         kind: "primary";
                         clicked => {
@@ -1459,7 +1444,7 @@ export component App inherits Window {
                 if root.peek == 2 && root.peek-shop.state == "installed": VerticalLayout {
                     alignment: center;
                     Button {
-                        text: "use";
+                        text: "Use";
                         icon: "check";
                         kind: "primary";
                         clicked => {

@@ -146,6 +146,12 @@ def build_guides():
     lede, body = pages.read_md("SECURITY.md")
     emit("/security/", shell.plain_page("Security", "The Fiordland Linux security policy: how to report a vulnerability privately, what to expect, what is in scope and how packages are signed.",
                                         "/security/", lede, body))
+    lede, body = pages.read_md("PRIVACY.md")
+    emit("/privacy/", shell.plain_page("Privacy", "What Fiordland Linux, its website and its wiki collect: no telemetry, no analytics, and ISO download counts without IP addresses.",
+                                       "/privacy/", lede, body))
+    lede, body = pages.read_md("CODE_OF_CONDUCT.md")
+    emit("/conduct/", shell.plain_page("Code of conduct", "How people are expected to treat each other on the Fiordland GitHub, wiki and Discord, and how to report a problem.",
+                                       "/conduct/", lede, body))
 
     for slug, source in pages.DOC_SRC.items():
         title, desc = pages.DOC_META[slug]

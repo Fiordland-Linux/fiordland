@@ -1,0 +1,7 @@
+Contact: https://github.com/Fiordland-Linux/fiordland/security/advisories/new
+Contact: mailto:fiordlandlinux@gmail.com
+Expires: 2027-12-01T00:00:00.000Z
+Encryption: https://fiordlandlinux.org/fiordland.gpg
+Preferred-Languages: en
+Canonical: https://fiordlandlinux.org/.well-known/security.txt
+Policy: https://fiordlandlinux.org/security/

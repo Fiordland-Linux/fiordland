@@ -28,7 +28,7 @@ pub struct Problem {
 pub fn problem(engine: bool, lib: &Library) -> Option<Problem> {
     if !engine {
         return Some(Problem {
-            title: "the wallpaper engine is missing",
+            title: "The wallpaper engine is missing",
             text: "Install the linux-wallpaperengine package, then open this again.",
             action: "",
             url: "",
@@ -46,15 +46,15 @@ pub fn problem(engine: bool, lib: &Library) -> Option<Problem> {
         return Some(Problem {
             title: "Wallpaper Engine isn't installed",
             text: "Buy or install Wallpaper Engine in Steam. In its Properties, turn on Steam Play so Steam downloads it on Linux. Scene wallpapers need its files.",
-            action: "open in Steam",
+            action: "Open in Steam",
             url: STORE,
         });
     }
     if lib.items.is_empty() {
         return Some(Problem {
-            title: "no wallpapers yet",
+            title: "No wallpapers yet",
             text: "Subscribe to wallpapers in the Steam Workshop. Steam downloads them and they show up here.",
-            action: "open the Workshop",
+            action: "Open the Workshop",
             url: WORKSHOP,
         });
     }
