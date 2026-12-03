@@ -12,7 +12,7 @@ usage: fiordland COMMAND [ARGS]
   report              collect system details for a bug report
   channel [NAME]      show or switch the update channel (stable or rolling)
   migrate [ARGS]      apply or list Fiordland system updates
-  kernel [NAME]       show kernels, or boot linux-fiord or the default kernel
+  kernel [CMD]        list, switch or remove kernels (list, use, remove)
   dns [MODE]          DNS mode: tls (encrypted DNS) or default
   gaming [on]         show or install the gaming tools (Steam, Proton, ...)
   secureboot [CMD]    set up Secure Boot with your own key (status, setup, sign)

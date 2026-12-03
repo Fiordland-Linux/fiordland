@@ -23,6 +23,7 @@ jobs:
       - run: bash tools/test_release_check.sh
       - run: bash tools/test_migrations.sh
       - run: bash tools/test_oomd.sh
+      - run: bash tools/test_kernel.sh
       - run: bash tools/test_dots.sh
       - run: bash tools/test_pkgrel_check.sh
       - run: bash tools/test_shadow_check.sh

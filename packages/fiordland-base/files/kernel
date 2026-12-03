@@ -2,24 +2,232 @@
 set -euo pipefail
 . /usr/lib/fiordland/lib.sh
 GRUB=/etc/default/grub
-PREBUILT=(nvidia nvidia-open nvidia-lts nvidia-open-lts linux-cachyos-nvidia linux-cachyos-nvidia-open)
-DKMS=(nvidia-dkms nvidia-open-dkms)
+IDS=(fiord cachyos cachyos-eac lts zen linux)
+PREBUILT_RE='^(linux-cachyos(-eac)?-)?nvidia(-open|-[0-9]+xx)?(-lts)?$'
+DKMS_RE='^nvidia(-open|-[0-9]+xx)?-dkms$'
+YES=0
+YESA=()
+INSTALLED=
 
 usage() {
   cat <<USAGE
-usage: fiordland kernel [fiord | default]
+usage: fiordland kernel [COMMAND]
 
-Without an argument, shows the installed kernels and which one boots first.
-fiord     install linux-fiord, Fiordland's tuned kernel, and boot it first.
-          The other kernels stay in the boot menu.
-default   boot the other installed kernel first again. linux-fiord stays
-          installed; remove it with: sudo pacman -Rns linux-fiord linux-fiord-headers
+  list [--json]            show the kernels you can choose from
+  use ID [--yes]           install a kernel if needed and boot it first
+  remove ID [--yes]        remove a kernel you are not using
+  remove-cachyos-repo      take the CachyOS repository out of pacman.conf again
+  fiord                    same as: use fiord
+  default                  boot the other installed kernel first again
+
+Kernel ids: ${IDS[*]}
+Without a command, shows the installed kernels and which one boots first.
+Switching needs administrator rights, run it with sudo.
 USAGE
   exit "${1:-0}"
 }
 
+die() {
+  echo "$*" >&2
+  exit 1
+}
+
+kinfo() {
+  case $1 in
+    fiord) K_PKG=linux-fiord; K_NAME="Fiordland kernel"; K_SRC=fiordland
+      K_DESC="Fiordland's own tuned kernel, the default for new installs." ;;
+    cachyos) K_PKG=linux-cachyos; K_NAME="CachyOS kernel"; K_SRC=cachyos
+      K_DESC="The CachyOS kernel with the BORE-friendly desktop and gaming tuning." ;;
+    cachyos-eac) K_PKG=linux-cachyos-eac; K_NAME="CachyOS Easy Anti-Cheat kernel"; K_SRC=cachyos
+      K_DESC="A CachyOS kernel for Easy Anti-Cheat games such as Fortnite, set up as its own Secure Boot boot entry." ;;
+    lts) K_PKG=linux-lts; K_NAME="Linux LTS"; K_SRC=arch
+      K_DESC="Arch's long-term support kernel, changes slowly and is a safe fallback." ;;
+    zen) K_PKG=linux-zen; K_NAME="Linux Zen"; K_SRC=arch
+      K_DESC="Arch's Zen kernel, tuned for desktop responsiveness." ;;
+    linux) K_PKG=linux; K_NAME="Linux (Arch)"; K_SRC=arch
+      K_DESC="The standard Arch kernel, closest to what upstream ships." ;;
+    *) return 1 ;;
+  esac
+  K_HDR=$K_PKG-headers
+}
+
+valid_id() {
+  local i
+  for i in "${IDS[@]}"; do
+    [ "$i" = "$1" ] && return 0
+  done
+  return 1
+}
+
+load_installed() {
+  INSTALLED=$(pacman -Qq 2>/dev/null || true)
+}
+
+is_installed() {
+  grep -qxF -- "$1" <<<"$INSTALLED"
+}
+
+installed_matching() {
+  grep -E -- "$1" <<<"$INSTALLED" || true
+}
+
+pkg_covers() {
+  case $1 in
+    linux-cachyos-eac-*) echo cachyos-eac ;;
+    linux-cachyos-*) echo cachyos ;;
+    *-lts) echo lts ;;
+    *) echo linux ;;
+  esac
+}
+
+pkg_variant() {
+  local v=${1#linux-cachyos-eac-}
+  v=${v#linux-cachyos-}
+  v=${v%-lts}
+  v=${v%-dkms}
+  echo "$v"
+}
+
+nvidia_variant() {
+  local p
+  while IFS= read -r p; do
+    [ -n "$p" ] && { pkg_variant "$p"; return 0; }
+  done < <(installed_matching "$PREBUILT_RE"; installed_matching "$DKMS_RE")
+  return 1
+}
+
+nvidia_ok() {
+  local id=$1 p have=0 dkms
+  dkms=$(installed_matching "$DKMS_RE")
+  while IFS= read -r p; do
+    [ -z "$p" ] && continue
+    have=1
+    [ "$(pkg_covers "$p")" = "$id" ] && return 0
+  done < <(installed_matching "$PREBUILT_RE")
+  [ -n "$dkms" ] && have=1
+  [ "$have" -eq 0 ] && return 0
+  [ "$id" = cachyos-eac ] && return 1
+  [ -n "$dkms" ]
+}
+
 top_level() {
   sed -n 's/^GRUB_TOP_LEVEL="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$GRUB" 2>/dev/null | tail -1
+}
+
+base_of() {
+  local k=${1##*/}
+  echo "${k#vmlinuz-}"
+}
+
+id_of_base() {
+  local i
+  for i in "${IDS[@]}"; do
+    kinfo "$i"
+    [ "$K_PKG" = "$1" ] && { echo "$i"; return 0; }
+  done
+  return 1
+}
+
+running_id() {
+  local rel pb
+  rel=$(uname -r)
+  pb=$(cat "/usr/lib/modules/$rel/pkgbase" 2>/dev/null || true)
+  if [ -n "$pb" ]; then
+    id_of_base "$pb" && return 0
+  fi
+  case $rel in
+    *-fiord) echo fiord ;;
+    *-cachyos-eac) echo cachyos-eac ;;
+    *-cachyos | *-cachyos-*) echo cachyos ;;
+    *-lts) echo lts ;;
+    *-zen*) echo zen ;;
+    *-arch*) echo linux ;;
+    *) return 1 ;;
+  esac
+}
+
+default_base() {
+  local top
+  top=$(top_level)
+  if [ -n "$top" ]; then
+    base_of "$top"
+    return 0
+  fi
+  local k
+  for k in /boot/vmlinuz-*; do
+    [ -e "$k" ] && base_of "$k"
+  done | sort -rV | head -1
+}
+
+default_id() {
+  local b
+  b=$(default_base)
+  [ -n "$b" ] && id_of_base "$b" || true
+}
+
+list_json_note() {
+  local id=$1 note=
+  kinfo "$id"
+  if [ "$id" = cachyos-eac ]; then
+    note="Fortnite mode: boots from its own Secure Boot entry."
+  elif [ "$K_SRC" = cachyos ]; then
+    note="Adds the CachyOS repository to pacman."
+  fi
+  if ! nvidia_ok "$id"; then
+    if [ "$id" = cachyos-eac ]; then
+      note="${note:+$note }Your NVIDIA driver would be swapped for CachyOS's EAC module package."
+    else
+      note="${note:+$note }Your NVIDIA driver would be switched to the DKMS version."
+    fi
+  fi
+  printf '%s' "$note"
+}
+
+b() {
+  [ "$1" -eq 0 ] && echo true || echo false
+}
+
+emit_rows() {
+  local id run def ok r d i
+  load_installed
+  run=$(running_id || true)
+  def=$(default_id || true)
+  for id in "${IDS[@]}"; do
+    kinfo "$id"
+    is_installed "$K_PKG" && i=0 || i=1
+    [ "$id" = "$run" ] && r=0 || r=1
+    [ "$id" = "$def" ] && d=0 || d=1
+    nvidia_ok "$id" && ok=0 || ok=1
+    printf '%s|%s|%s|%s|%s|%s|%s|%s|%s\n' "$id" "$K_NAME" "$K_DESC" "$(b "$i")" "$(b "$r")" "$(b "$d")" "$K_SRC" "$(b "$ok")" "$(list_json_note "$id")"
+  done
+}
+
+cmd_list() {
+  local json=0 first=1
+  [ "${1:-}" = --json ] && json=1
+  if [ "$json" -eq 1 ]; then
+    printf '['
+    while IFS='|' read -r id name desc inst run def src ok note; do
+      [ $first -eq 1 ] || printf ','
+      first=0
+      printf '{"id":"%s","name":"%s","desc":"%s","installed":%s,"running":%s,"default":%s,"source":"%s","nvidia_ok":%s,"note":"%s"}' \
+        "$id" "$name" "$desc" "$inst" "$run" "$def" "$src" "$ok" "$note"
+    done < <(emit_rows)
+    printf ']\n'
+    return 0
+  fi
+  printf '%-12s %-32s %-9s %-8s %s\n' ID NAME STATUS SOURCE NOTE
+  while IFS='|' read -r id name desc inst run def src ok note; do
+    local st=available
+    [ "$inst" = true ] && st=installed
+    [ "$run" = true ] && st=running
+    [ "$def" = true ] && st="$st,first"
+    [ "$ok" = false ] && note="NVIDIA: needs a driver change. $note"
+    printf '%-12s %-32s %-9s %-8s %s\n' "$id" "$name" "$st" "$src" "$note"
+  done < <(emit_rows)
+  echo
+  echo "first = the kernel GRUB boots next. Switch with: sudo fiordland kernel use ID"
+  return 0
 }
 
 show() {
@@ -34,58 +242,225 @@ show() {
   elif pacman -Si linux-fiord >/dev/null 2>&1; then
     echo "linux-fiord is available: sudo fiordland kernel fiord"
   fi
+  echo "More kernels: fiordland kernel list"
 }
 
-has_any() {
-  local p
-  for p in "$@"; do
-    pacman -Q "$p" >/dev/null 2>&1 && return 0
-  done
-  return 1
+need_root() {
+  [ "$(id -u)" -eq 0 ] || die "This needs administrator rights. Run it with sudo: sudo fiordland kernel $*"
 }
 
-needs_root() {
-  [ "$(id -u)" -eq 0 ] || exec sudo /usr/lib/fiordland/kernel "$@"
+legacy_root() {
+  [ "$(id -u)" -eq 0 ] || exec sudo /usr/lib/fiordland/kernel "$cmd" "$@"
+}
+
+confirm() {
+  [ "$YES" -eq 1 ] && return 0
+  [ -t 0 ] || die "No terminal to ask on. Add --yes to go ahead without asking."
+  local a
+  read -r -p "$1 [y/N] " a
+  case $a in
+    y | Y | yes | YES) return 0 ;;
+    *) die "Cancelled, nothing was changed." ;;
+  esac
+}
+
+pac() {
+  if [ "$YES" -eq 1 ]; then
+    pacman "$@" --noconfirm
+  else
+    pacman "$@"
+  fi
 }
 
 set_first() {
   local saved
-  [ -f "$GRUB" ] || { echo "no $GRUB, is GRUB the boot loader?" >&2; exit 1; }
+  [ -f "$GRUB" ] || die "no $GRUB, is GRUB the boot loader?"
   saved=$(backup "$GRUB")
-  [ -f "$saved" ] || { echo "couldn't back up $GRUB, nothing was changed" >&2; exit 1; }
+  [ -f "$saved" ] || die "couldn't back up $GRUB, nothing was changed"
   if [ -n "$1" ]; then
     set_conf "$GRUB" GRUB_TOP_LEVEL "\"$1\""
+    if ! grep -Eq '^GRUB_DEFAULT=0?$|^GRUB_DEFAULT="0"$' "$GRUB"; then
+      set_conf "$GRUB" GRUB_DEFAULT 0
+    fi
+    unset_conf "$GRUB" GRUB_SAVEDEFAULT
   else
     unset_conf "$GRUB" GRUB_TOP_LEVEL
   fi
   if ! grub_regen; then
     cp -a "$saved" "$GRUB"
-    echo "grub-mkconfig failed, $GRUB and the boot menu were left as they were" >&2
-    exit 1
+    die "grub-mkconfig failed, $GRUB and the boot menu were left as they were"
   fi
 }
 
-case ${1:-} in
-  "") show ;;
-  -h|--help) usage ;;
+cmd_remove_repo() {
+  local pk left
+  need_root remove-cachyos-repo
+  cachyos_repo_present || { echo "The CachyOS repository isn't in $PACCONF, nothing to do."; return 0; }
+  left=$(pacman -Sl 2>/dev/null | awk '$1 != "cachyos" { seen[$2] = 1 } $1 == "cachyos" && $4 == "[installed]" { mine[$2] = 1 } END { for (n in mine) if (!(n in seen) && n != "cachyos-keyring" && n != "cachyos-mirrorlist") print n }')
+  if [ -n "$left" ]; then
+    echo "Still installed from CachyOS, so the repository stays:" >&2
+    echo "$left" >&2
+    exit 1
+  fi
+  local saved tmp
+  saved=$(backup "$PACCONF")
+  tmp=$(mktemp "$PACCONF.XXXXXX")
+  awk '
+    /^\[cachyos\][[:space:]]*$/ { skip = 1; next }
+    /^\[/ { skip = 0 }
+    skip && /^(SigLevel|Include|Server|Usage)[[:space:]]*=/ { next }
+    skip && /^[[:space:]]*$/ { next }
+    { skip = 0; print }
+  ' "$PACCONF" > "$tmp"
+  chmod --reference="$PACCONF" "$tmp"
+  mv -f "$tmp" "$PACCONF"
+  load_installed
+  for pk in cachyos-keyring cachyos-mirrorlist; do
+    if is_installed "$pk"; then
+      pacman -Rdd --noconfirm "$pk" >/dev/null 2>&1 || true
+    fi
+  done
+  pacman-key --delete "$CACHY_FPR" >/dev/null 2>&1 || true
+  echo "The CachyOS repository was removed. A copy of the old $PACCONF is $saved."
+}
+
+installed_ids() {
+  local i
+  for i in "${IDS[@]}"; do
+    kinfo "$i"
+    is_installed "$K_PKG" && echo "$i"
+  done
+  return 0
+}
+
+nvidia_step() {
+  local id=$1 var p target pkgs=()
+  nvidia_ok "$id" && return 0
+  var=$(nvidia_variant) || return 0
+  if [ "$id" = cachyos-eac ]; then
+    target=linux-cachyos-eac-$var
+    pacman -Si "$target" >/dev/null 2>&1 || die "no EAC build of your NVIDIA driver ($target) is available, nothing was changed"
+    echo "Your NVIDIA driver needs a build for this kernel, installing $target."
+    pac -S --needed "$target"
+    return 0
+  fi
+  target=$var-dkms
+  pacman -Si "$target" >/dev/null 2>&1 || die "your NVIDIA driver is built for one kernel only and $target isn't available, nothing was changed"
+  local i
+  for i in $(installed_ids); do
+    kinfo "$i"
+    pkgs+=("$K_HDR")
+  done
+  kinfo "$id"
+  pkgs+=("$K_HDR" "$target")
+  echo "Your NVIDIA driver is built for one kernel only, switching to $target so it works on every kernel."
+  p=(-S --needed --ask 4)
+  pac "${p[@]}" "${pkgs[@]}"
+}
+
+cmd_use() {
+  local id=${1:-} prev
+  [ -n "$id" ] || usage 2
+  valid_id "$id" || die "Unknown kernel '$id'. Choose one of: ${IDS[*]}"
+  need_root use "$@"
+  kinfo "$id"
+  load_installed
+  prev=$(default_id || true)
+  if [ "$id" != cachyos-eac ] && [ "$prev" = "$id" ] && is_installed "$K_PKG" && nvidia_ok "$id"; then
+    echo "$K_NAME already boots first."
+    return 0
+  fi
+  if [ "$id" = cachyos-eac ]; then
+    confirm "Set up the $K_NAME? It gets its own Secure Boot boot entry and your default kernel stays the same."
+  else
+    confirm "Switch to the $K_NAME ($K_PKG)? It's installed if needed, and your current kernel stays as a fallback."
+  fi
+  if [ "$id" = cachyos-eac ]; then
+    cachyos_repo_ensure "${YESA[@]}" || exit 1
+    [ -x /usr/lib/fiordland/gaming ] || die "fiordland gaming isn't installed, update fiordland-base first"
+    /usr/lib/fiordland/gaming eac-setup "${YESA[@]}" || die "EAC setup failed, the boot menu was not changed"
+    echo "The EAC kernel runs as a separate \"Fiordland (EAC)\" boot entry, your normal default kernel is unchanged."
+    return 0
+  fi
+  if [ "$K_SRC" = cachyos ]; then
+    cachyos_repo_ensure "${YESA[@]}" || exit 1
+    load_installed
+  fi
+  if ! is_installed "$K_PKG"; then
+    pacman -Si "$K_PKG" >/dev/null 2>&1 || die "$K_PKG isn't available from your repositories. Update first: sudo pacman -Syu"
+  fi
+  pac -S --needed "$K_PKG" "$K_HDR" || die "installing $K_PKG failed, the boot menu was not changed"
+  [ -e "/boot/vmlinuz-$K_PKG" ] || die "$K_PKG did not install a kernel image, the boot menu was not changed"
+  [ -e "/boot/initramfs-$K_PKG.img" ] || die "no initramfs for $K_PKG, the boot menu was not changed"
+  load_installed
+  nvidia_step "$id"
+  set_first "/boot/vmlinuz-$K_PKG"
+  echo "Restart to start using $K_NAME."
+}
+
+cmd_remove() {
+  local id=${1:-} run def n k rm=() cand deps
+  [ -n "$id" ] || usage 2
+  valid_id "$id" || die "Unknown kernel '$id'. Choose one of: ${IDS[*]}"
+  need_root remove "$@"
+  kinfo "$id"
+  load_installed
+  is_installed "$K_PKG" || die "$K_NAME isn't installed."
+  run=$(running_id || true)
+  def=$(default_id || true)
+  [ "$id" != "$run" ] || die "$K_NAME is the kernel running right now, so it can't be removed. Restart into another kernel first."
+  n=0
+  for k in /boot/vmlinuz-*; do
+    [ -e "$k" ] && [ "$(base_of "$k")" != "$K_PKG" ] && n=$((n + 1))
+  done
+  [ "$n" -ge 1 ] || die "$K_NAME is the only kernel installed, so it can't be removed."
+  [ "$id" != "$def" ] || die "$K_NAME boots first. Pick another kernel with 'sudo fiordland kernel use ID' before removing it."
+  rm=("$K_PKG")
+  is_installed "$K_HDR" && rm+=("$K_HDR")
+  while IFS= read -r cand; do
+    [ -z "$cand" ] && continue
+    [ "$cand" = "$K_HDR" ] && continue
+    id_of_base "$cand" >/dev/null 2>&1 && continue
+    deps=$(pacman -Qi "$cand" | sed -n 's/^Depends On *: //p')
+    case " $deps " in
+      *" $K_PKG "* | *" $K_PKG="*) rm+=("$cand") ;;
+    esac
+  done < <(grep -E "^$K_PKG-" <<<"$INSTALLED" || true)
+  confirm "Remove the $K_NAME? Removing: ${rm[*]}"
+  pac -Rns "${rm[@]}" || die "removing $K_PKG failed"
+  grub_regen || die "removed $K_PKG but grub-mkconfig failed, run: sudo grub-mkconfig -o /boot/grub/grub.cfg"
+  echo "$K_NAME was removed."
+}
+
+parse_flags() {
+  local a
+  ARGS=()
+  for a in "$@"; do
+    case $a in
+      --yes | -y) YES=1; YESA=(--yes) ;;
+      *) ARGS+=("$a") ;;
+    esac
+  done
+}
+
+[ $# -gt 0 ] || { show; exit 0; }
+cmd=$1
+shift
+ORIG=("$@")
+parse_flags "$@"
+set -- "${ARGS[@]}"
+case $cmd in
+  list) cmd_list "$@" ;;
+  use) cmd_use "$@" ;;
+  remove) cmd_remove "$@" ;;
+  remove-cachyos-repo) cmd_remove_repo ;;
+  -h | --help) usage ;;
   fiord)
-    needs_root "$@"
-    pacman -Si linux-fiord >/dev/null 2>&1 || { echo "linux-fiord is not in the Fiordland repo yet." >&2; exit 1; }
-    pkgs=(linux-fiord linux-fiord-headers)
-    for p in "${PREBUILT[@]}"; do
-      if pacman -Q "$p" >/dev/null 2>&1 && ! has_any "${DKMS[@]}"; then
-        echo "The NVIDIA driver here ($p) is built for one kernel only. Switch to nvidia-open-dkms first, then run this again." >&2
-        exit 1
-      fi
-    done
-    pacman -S --needed --noconfirm "${pkgs[@]}"
-    [ -e /boot/vmlinuz-linux-fiord ] || { echo "linux-fiord did not install a kernel image" >&2; exit 1; }
-    [ -e /boot/initramfs-linux-fiord.img ] || { echo "no initramfs for linux-fiord, keeping the current default" >&2; exit 1; }
-    set_first /boot/vmlinuz-linux-fiord
-    echo "linux-fiord boots first from the next restart. Undo: sudo fiordland kernel default"
+    legacy_root fiord "${ORIG[@]}"
+    cmd_use fiord
     ;;
   default)
-    needs_root "$@"
+    legacy_root default "${ORIG[@]}"
     if [ -e /boot/vmlinuz-linux-cachyos ]; then
       set_first /boot/vmlinuz-linux-cachyos
     else

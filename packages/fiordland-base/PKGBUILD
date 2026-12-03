@@ -1,6 +1,6 @@
 pkgname=fiordland-base
 pkgver=1.0.0
-pkgrel=11
+pkgrel=12
 install=fiordland-base.install
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
@@ -15,7 +15,8 @@ depends=('base' 'linux-firmware' 'btrfs-progs' 'dosfstools' 'networkmanager' 'su
          'noto-fonts' 'noto-fonts-cjk' 'noto-fonts-emoji'
          'ffmpeg' 'gst-plugins-base' 'gst-plugins-good' 'gst-plugins-bad' 'gst-plugins-ugly' 'gst-libav'
          'gst-plugin-va')
-optdepends=('sbctl: Secure Boot with your own key, used by fiordland secureboot'
+optdepends=('polkit: lets the settings app switch kernels with fiordland kernel'
+            'sbctl: Secure Boot with your own key, used by fiordland secureboot'
             'sbsigntools: checking Secure Boot signatures, used by fiordland secureboot'
             'power-profiles-daemon: power profiles, used by fiordland-tune performance'
             'system-config-printer: printer settings outside KDE and GNOME'
@@ -40,6 +41,7 @@ package() {
   install -Dm644 "$f/fiordland-stable-mirrorlist" "$pkgdir/etc/pacman.d/fiordland-stable"
   install -Dm755 "$f/gaming" "$pkgdir/usr/lib/fiordland/gaming"
   install -Dm755 "$f/kernel" "$pkgdir/usr/lib/fiordland/kernel"
+  install -Dm644 "$f/org.fiordland.kernel.policy" "$pkgdir/usr/share/polkit-1/actions/org.fiordland.kernel.policy"
   install -Dm755 "$f/dns" "$pkgdir/usr/lib/fiordland/dns"
   install -Dm755 "$f/secureboot" "$pkgdir/usr/lib/fiordland/secureboot"
   install -Dm644 "$f/lib.sh" "$pkgdir/usr/lib/fiordland/lib.sh"
