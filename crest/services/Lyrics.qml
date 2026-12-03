@@ -187,8 +187,13 @@ Singleton {
         sync();
     }
 
+    // user offset for lyrics that are out of step with the track
+    readonly property real offset: Math.max(-5000, Math.min(5000, Config.media.lyricsOffset)) / 1000
+
+    onOffsetChanged: sync()
+
     function sync(): void {
-        position = Media.position;
+        position = Media.position - offset;
         const l = lines;
         if (l.length === 0) {
             current = -1;

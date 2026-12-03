@@ -159,3 +159,36 @@ function escape(s) {
 function markup(words, colour) {
     return words.map((w, i) => `<font color="${colour(i)}">${escape(w.text)}</font>${escape(w.sep)}`).join("");
 }
+
+// karaoke sweep: words before `index` are fully sung, words after are not,
+// and inside the current word the sung edge sits `progress` of the way
+// through its letters. the edge is feathered over about two letters so it
+// glides instead of stepping. `colour(f)` maps 0 (rest) .. 1 (sung).
+function sweep(words, index, progress, colour) {
+    const feather = 2;
+    let out = "";
+    for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (i !== index) {
+            out += `<font color="${colour(i < index ? 1 : 0)}">${escape(w.text)}</font>${escape(w.sep)}`;
+            continue;
+        }
+        const chars = Array.from(w.text);
+        const edge = progress * chars.length;
+        let run = "", runF = -1;
+        for (let j = 0; j < chars.length; j++) {
+            // step the colour in 1/8ths so neighbouring letters share tags
+            const f = Math.round(Math.max(0, Math.min(1, (edge - (j + 0.5)) / feather + 0.5)) * 8) / 8;
+            if (f !== runF && run !== "") {
+                out += `<font color="${colour(runF)}">${escape(run)}</font>`;
+                run = "";
+            }
+            runF = f;
+            run += chars[j];
+        }
+        if (run !== "")
+            out += `<font color="${colour(runF)}">${escape(run)}</font>`;
+        out += escape(w.sep);
+    }
+    return out;
+}

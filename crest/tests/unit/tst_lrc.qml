@@ -73,4 +73,17 @@ TestCase {
         const words = Lrc.load("[00:01.00] rock & <roll>", 0)[0].words;
         compare(Lrc.markup(words, i => i === 0 ? "#ff0000" : "#00ff00"), '<font color="#ff0000">rock</font> <font color="#00ff00">&amp;</font> <font color="#00ff00">&lt;roll&gt;</font>');
     }
+
+    function test_sweep() {
+        const words = Lrc.load("[00:01.00] <00:01.00> ab <00:02.00> cdef <00:03.00>", 0)[0].words;
+        const c = f => String(f);
+        // halfway through "cdef": first word sung, edge between d and e
+        const half = Lrc.sweep(words, 1, 0.5, c);
+        compare(half, '<font color="1">ab</font> <font color="1">c</font><font color="0.75">d</font><font color="0.25">e</font><font color="0">f</font>');
+        // start and end of a word
+        verify(Lrc.sweep(words, 1, 0, c).indexOf('<font color="0">def</font>') >= 0);
+        verify(Lrc.sweep(words, 1, 1, c).indexOf('<font color="1">cde</font>') >= 0);
+        // escaping still applies
+        verify(Lrc.sweep(Lrc.load("[00:01.00] a<b", 0)[0].words, 0, 1, c).indexOf("&lt;") >= 0);
+    }
 }
