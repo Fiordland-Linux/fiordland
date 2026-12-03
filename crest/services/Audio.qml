@@ -24,16 +24,17 @@ Singleton {
 
     // per-app playback streams. pipewire lists every node, so keep only
     // output streams that carry audio and belong to an application
-    readonly property var streams: demo ? demoStreams : Pipewire.nodes.values.filter(n => n.isStream && !n.isSink && n.audio && (n.properties?.["media.class"] ?? "") === "Stream/Output/Audio")
+    readonly property var nodeModel: Pipewire.nodes
+    readonly property var streams: demo ? demoStreams : (nodeModel?.values ?? []).filter(n => n.isStream && !n.isSink && n.audio && (n.properties?.["media.class"] ?? "") === "Stream/Output/Audio")
     property var demoStreams: [
         { id: 1, name: "Spotify", icon: "spotify", volume: 0.8, muted: false },
         { id: 2, name: "Firefox", icon: "firefox", volume: 0.55, muted: false }
     ]
 
     // bluetooth output: pipewire tags bluez sinks with the active codec
-    readonly property bool bluetooth: demo ? true : (sink?.properties?.["device.api"] ?? "") === "bluez5"
-    readonly property string btAddress: demo ? "4C:87:5D:10:22:31" : (sink?.properties?.["api.bluez5.address"] ?? "")
-    readonly property string codec: demo ? "LDAC" : fmtCodec(sink?.properties?.["api.bluez5.codec"] ?? "")
+    readonly property bool bluetooth: demo ? true : (sink?.properties["device.api"] ?? "") === "bluez5"
+    readonly property string btAddress: demo ? "4C:87:5D:10:22:31" : (sink?.properties["api.bluez5.address"] ?? "")
+    readonly property string codec: demo ? "LDAC" : fmtCodec(sink?.properties["api.bluez5.codec"] ?? "")
 
     signal changed
 

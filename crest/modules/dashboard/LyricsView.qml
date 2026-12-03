@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.components
 import qs.services
@@ -43,7 +42,10 @@ Item {
     // one jump per line change: contentY snaps to the new centre at once,
     // then every line is pushed back by the same distance and springs home
     // on its own short delay, so the column settles like jelly. only
-    // transforms move, the list itself never re-lays out mid-animation.
+    // transforms move, the list itself never re-lays out mid-animation. the
+    // motion blur is faked with a stretch and fade along the direction of
+    // travel: a real blur layer per line costs an offscreen pass and drops
+    // frames when it switches on mid-flight.
     signal kick(real delta)
 
     function recentre(animate: bool): void {
@@ -84,7 +86,7 @@ Item {
         visible: root.synced
         model: Lyrics.lines
         spacing: 10
-        cacheBuffer: height
+        cacheBuffer: Math.max(0, height)
         boundsBehavior: Flickable.StopAtBounds
         highlightRangeMode: ListView.NoHighlightRange
         header: Item {
@@ -122,7 +124,6 @@ Item {
             property real lastLag: 0
             property real speed: 0
             readonly property real smear: Math.min(Math.abs(speed) / 40, 1)
-            readonly property bool blurOn: !Perf.lowEnd && smear > 0.15
 
             // neighbours sit a little further from the active line
             property real push: now ? 0 : Math.sign(dist) * (4 + far * 3)
@@ -215,15 +216,6 @@ Item {
                         yScale: 1 + line.smear * 0.18
                     }
                 ]
-
-                // real blur only while moving fast; the layer is dropped
-                // the moment the line settles, so idle cost is zero
-                layer.enabled: line.blurOn
-                layer.effect: MultiEffect {
-                    blurEnabled: true
-                    blurMax: 12
-                    blur: line.smear * 0.6
-                }
 
                 Behavior on scale {
                     SpringDefault {}

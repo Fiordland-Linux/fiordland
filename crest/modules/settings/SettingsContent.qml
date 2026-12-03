@@ -1034,7 +1034,9 @@ Rectangle {
         width: 76
         height: 40
         radius: 20
-        color: Colours.surfaceContainerHigh
+        color: Colours.surfaceContainerHighest
+        border.width: field.activeFocus ? 2 : 1
+        border.color: field.activeFocus ? Colours.primary : Colours.outlineVariant
 
         TextInput {
             id: field

@@ -17,7 +17,8 @@ Singleton {
     readonly property real timeLeft: demo ? 15840 : (charging ? (battery?.timeToFull ?? 0) : (battery?.timeToEmpty ?? 0))
     // the display device is a composite, so read rate and health from the
     // real battery. changeRate is the draw (or charge rate) in watts
-    readonly property UPowerDevice cell: demo ? null : (UPower.devices.values.find(d => d.isLaptopBattery && d.isPresent) ?? null)
+    readonly property var deviceModel: UPower.devices
+    readonly property UPowerDevice cell: demo ? null : ((deviceModel?.values ?? []).find(d => d.isLaptopBattery && d.isPresent) ?? null)
     readonly property real watts: demo ? 11.4 : Math.abs(cell?.changeRate ?? battery?.changeRate ?? 0)
     readonly property bool healthKnown: demo || ((cell?.healthSupported ?? false) && (cell?.healthPercentage ?? 0) > 0)
     readonly property real health: demo ? 0.91 : (cell?.healthPercentage ?? 0) / 100

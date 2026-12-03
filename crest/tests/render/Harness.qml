@@ -35,12 +35,14 @@ ShellRoot {
         { name: "launcher-emoji", w: 720, h: 560, comp: launcherScene, seed: ":heart" },
         { name: "quicksettings", w: 460, h: 780, comp: qsScene },
         { name: "quicksettings-light", w: 460, h: 780, comp: qsScene, light: true },
+        { name: "quicksettings-audio", w: 460, h: 640, comp: qsScene, qsPage: "audio" },
         { name: "quicksettings-bluetooth", w: 460, h: 860, comp: qsScene, qsPage: "bluetooth" },
         { name: "quicksettings-bluetooth-light", w: 460, h: 860, comp: qsScene, qsPage: "bluetooth", light: true },
         { name: "bluetooth-pair", w: 520, h: 340, comp: pairScene, bt: "confirm" },
         { name: "bluetooth-pair-pin", w: 520, h: 340, comp: pairScene, bt: "pin" },
         { name: "bluetooth-pair-display", w: 520, h: 340, comp: pairScene, bt: "display", light: true },
         { name: "dashboard-home", w: 900, h: 700, comp: centreScene },
+        { name: "dashboard-system", w: 900, h: 700, comp: centreScene, tab: "system" },
         { name: "lyrics-words", w: 560, h: 280, comp: lyricsScene, at: 87.4 },
         { name: "lyrics-estimated", w: 560, h: 280, comp: lyricsScene, at: 83.6, light: true },
         { name: "notification-popup", w: 460, h: 160, comp: popupScene },
@@ -50,6 +52,7 @@ ShellRoot {
         { name: "lock-failed", w: 1280, h: 800, comp: lockScene, failed: true },
         { name: "wallpaper", w: 1060, h: 360, comp: wallpaperScene },
         { name: "settings", w: 880, h: 620, comp: settingsScene, page: "appearance" },
+        { name: "settings-nightlight", w: 880, h: 1040, comp: settingsScene, page: "appearance", nightLight: "custom" },
         { name: "settings-performance", w: 880, h: 620, comp: settingsScene, page: "performance" },
         { name: "settings-account", w: 880, h: 620, comp: settingsScene, page: "account" },
         { name: "settings-shell", w: 880, h: 620, comp: settingsScene, page: "bar" },
@@ -83,6 +86,8 @@ ShellRoot {
         Scheme.override = scene.wall && root.wallJson ? Scheme.extract(root.wallJson, scene.light ? "light" : "dark") : null;
         Bt.request = root.btRequest(scene.bt ?? "");
         Media.demoPosition = scene.at ?? 87;
+        Panels.dashboardTab = scene.tab ?? "home";
+        Config.nightLight.schedule = scene.nightLight ?? "off";
         win.width = scene.w;
         win.height = scene.h;
         loader.sourceComponent = null;
