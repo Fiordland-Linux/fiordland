@@ -1,0 +1,8 @@
+Fiordland 1.1
+- New Fiordland Setup app opens on your first login: pick apps from pacman, Flathub and the AUR, choose a kernel, check your PC for Fortnite and set up your desktop. Open it again any time from the app menu.
+- Six kernels to choose from in Fiordland Setup or with one command: `linux-fiord`, the CachyOS kernel, the CachyOS Easy Anti-Cheat kernel, Linux LTS, Zen and the stock Arch kernel. See them with `fiordland kernel list` and switch with `sudo fiordland kernel use ID`. Your old kernel stays in the boot menu as a fallback.
+- Fortnite works on Fiordland. `fiordland gaming eac-check` checks your PC for Easy Anti-Cheat's requirements and says how to fix each one, and `sudo fiordland kernel use cachyos-eac` sets up a separate Fortnite boot entry with CachyOS's signed EAC kernel, leaving your normal boot as it is. Easy Anti-Cheat on Linux is a beta from Epic and can change. The guide is at https://fiordlandlinux.org/fortnite
+- Secure Boot with your own key: `sudo fiordland secureboot setup` signs GRUB and your kernels, keeps Microsoft's keys so Windows still boots, and signs them again after updates.
+- Lighter and quieter: no connectivity check pings, no Avahi address broadcast, Firefox telemetry off, file search indexes names only, no Discover update notifier, app catalogues refresh less often, and zram without zswap.
+- AUR apps picked in Fiordland Setup build in a terminal window as you, with no temporary sudo rule that skips the password.
+- The rawaru installer 2.6 adds an optional apps step with curated picks and search across pacman, the AUR and Flathub.
