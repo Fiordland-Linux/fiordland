@@ -7,7 +7,7 @@ Fiordland can boot with Secure Boot on, using a key that is made on your own PC.
 - **Dual boot with Windows games that require Secure Boot.** Some anti cheat systems on Windows, such as Riot Vanguard (Valorant) and Javelin (Battlefield 6), refuse to start when Secure Boot is off. With this set up you no longer have to switch it off for Fiordland and on again for Windows.
 - **Anyone who wants the firmware to refuse boot files nobody signed.** With Secure Boot on, a GRUB or kernel that was changed or swapped by someone else does not start.
 
-Games on Linux do not need it. Proton games with Easy Anti-Cheat or BattlEye do not check Secure Boot.
+Most games on Linux do not need it. Proton games with the usual Easy Anti-Cheat or BattlEye do not check Secure Boot. Fortnite is the exception since December 2026, and it needs more than Secure Boot. See [Fortnite on Fiordland](fortnite.md).
 
 ## Before you start
 
