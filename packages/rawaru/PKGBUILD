@@ -1,5 +1,5 @@
 pkgname=rawaru
-pkgver=2.4.1
+pkgver=2.5.0
 pkgrel=1
 pkgdesc="The Fiordland Linux installer"
 arch=('any')
@@ -9,7 +9,7 @@ depends=('python' 'pyside6' 'qt6-wayland' 'arch-install-scripts' 'gptfdisk' 'btr
          'parted' 'util-linux' 'ntfs-3g' 'os-prober' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"
         "rawaru.svg")
-sha256sums=('9b8388bae01618ec7e5f70ce888d9989567b4cff3f6418f6d394e8474e63c85d'
+sha256sums=('4331c14da4ca1929f2ad1684c28f2688437a9fd20b3444b2790197c8ad65ebc4'
             '44a95409e7bb26b2af086345f0a823c35dc827e30778cd48d643a62712cf79ca')
 
 prepare() {
@@ -19,9 +19,10 @@ prepare() {
 
 package() {
   local s="$srcdir/$pkgname-$pkgver"
-  install -Dm644 "$s/backend.py" "$s/engine.py" "$s/desktops.py" "$s/disks.py" "$s/checks.py" -t "$pkgdir/usr/lib/rawaru/"
+  install -Dm644 "$s/backend.py" "$s/engine.py" "$s/desktops.py" "$s/disks.py" "$s/checks.py" "$s/apps.py" -t "$pkgdir/usr/lib/rawaru/"
   install -Dm755 "$s/rawaru.py" "$pkgdir/usr/lib/rawaru/rawaru.py"
-  install -Dm644 "$s"/qml/* -t "$pkgdir/usr/lib/rawaru/qml/"
+  install -Dm644 "$s"/qml/*.* "$s"/qml/qmldir -t "$pkgdir/usr/lib/rawaru/qml/"
+  install -Dm644 "$s"/qml/apps/* -t "$pkgdir/usr/lib/rawaru/qml/apps/"
   install -Dm644 "$s/rawaru.desktop" "$pkgdir/usr/share/applications/rawaru.desktop"
   install -Dm644 "$srcdir/rawaru.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/rawaru.svg"
   install -dm755 "$pkgdir/usr/bin"
