@@ -1,6 +1,7 @@
 pkgname=fiordland-base
 pkgver=1.0.0
-pkgrel=10
+pkgrel=11
+install=fiordland-base.install
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
 url='https://fiordlandlinux.org'

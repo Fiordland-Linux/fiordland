@@ -1,6 +1,6 @@
 pkgname=fiordland-desktop
 pkgver=1.0
-pkgrel=33
+pkgrel=34
 pkgdesc="Fiordland Linux desktop defaults and branding"
 arch=('any')
 url='https://fiordlandlinux.org'
@@ -17,6 +17,8 @@ package() {
   install -Dm644 "$f/config.jsonc" "$pkgdir/usr/share/fiordland/xdg/fastfetch/config.jsonc"
   install -Dm644 "$f/logo.ans" "$pkgdir/usr/share/fiordland/logo.ans"
   install -Dm644 "$f/kde/kdeglobals" "$pkgdir/usr/share/fiordland/xdg/kdeglobals"
+  install -Dm644 "$f/kde/baloofilerc" "$pkgdir/usr/share/fiordland/xdg/baloofilerc"
+  install -Dm644 "$f/kde/discover-notifier.desktop" "$pkgdir/usr/share/fiordland/xdg/autostart/org.kde.discover.notifier.desktop"
   install -Dm644 "$f/kitty.conf" "$pkgdir/usr/share/fiordland/xdg/kitty/kitty.conf"
   install -Dm644 "$f/kitty/user.conf" "$pkgdir/etc/skel/.config/kitty/kitty.conf"
   for v in 3.0 4.0; do
@@ -30,14 +32,12 @@ package() {
   install -Dm755 "$f/fiordland-dots" "$pkgdir/usr/bin/fiordland-dots"
   install -Dm755 "$f/fiordland-rollback" "$pkgdir/usr/bin/fiordland-rollback"
   install -Dm644 "$f/hypr/hyprland.lua" "$pkgdir/usr/share/fiordland/hyprland.lua"
-  install -Dm644 /dev/stdin "$pkgdir/etc/profile.d/fiordland.sh" <<< "export XDG_CONFIG_DIRS=\"/usr/share/fiordland/xdg:\${XDG_CONFIG_DIRS:-/etc/xdg}\""
+  install -Dm644 /dev/stdin "$pkgdir/etc/profile.d/fiordland.sh" <<< 'case ":${XDG_CONFIG_DIRS:-}:" in *:/usr/share/fiordland/xdg:*) ;; *) export XDG_CONFIG_DIRS="/usr/share/fiordland/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}" ;; esac'
+  install -Dm644 /dev/stdin "$pkgdir/usr/lib/environment.d/40-fiordland.conf" <<< 'XDG_CONFIG_DIRS=/usr/share/fiordland/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}'
   install -Dm644 "$f/speed/reflector.conf" "$pkgdir/usr/share/fiordland/reflector.conf"
   install -Dm644 "$f/speed/reflector-dropin.conf" "$pkgdir/usr/lib/systemd/system/reflector.service.d/fiordland.conf"
   install -Dm644 "$f/speed/pkgfile-update-dropin.conf" "$pkgdir/usr/lib/systemd/system/pkgfile-update.timer.d/fiordland.conf"
   install -Dm644 "$f/speed/makepkg.conf" "$pkgdir/etc/makepkg.conf.d/fiordland.conf"
-  install -Dm644 "$f/speed/flatpak-appstream.service" "$pkgdir/usr/lib/systemd/system/flatpak-appstream.service"
+  install -Dm644 "$f/speed/tawaki-catalogue-dropin.conf" "$pkgdir/usr/lib/systemd/system/tawaki-catalogue.timer.d/fiordland.conf"
   install -Dm644 /dev/stdin "$pkgdir/usr/lib/tmpfiles.d/fiordland-flatpak.conf" <<< 'd /var/lib/flatpak/exports/share/applications 0755 root root -'
-  install -Dm644 "$f/speed/flatpak-appstream.timer" "$pkgdir/usr/lib/systemd/system/flatpak-appstream.timer"
-  install -d "$pkgdir/usr/lib/systemd/system/timers.target.wants"
-  ln -s ../flatpak-appstream.timer "$pkgdir/usr/lib/systemd/system/timers.target.wants/flatpak-appstream.timer"
 }

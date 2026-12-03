@@ -1,0 +1,14 @@
+_avahi() {
+  local c=/etc/avahi/avahi-daemon.conf
+  [ -f "$c" ] && grep -q '^#publish-addresses=yes$' "$c" || return 0
+  sed -i 's/^#publish-addresses=yes$/publish-addresses=no/' "$c"
+  systemctl try-restart avahi-daemon.service 2>/dev/null || true
+}
+
+post_install() {
+  _avahi
+}
+
+post_upgrade() {
+  _avahi
+}

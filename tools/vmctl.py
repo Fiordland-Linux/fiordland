@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import base64
 import json
 import os
 import socket
@@ -44,13 +45,20 @@ def gexec(cmd, timeout=600):
             if "return" in r or "error" in r:
                 return r
 
-    call("guest-sync", id=4242)
+    token = int.from_bytes(os.urandom(4), "big")
+    f.write(json.dumps({"execute": "guest-sync", "arguments": {"id": token}}) + "\n")
+    f.flush()
+    while True:
+        line = f.readline()
+        if not line:
+            raise RuntimeError("guest agent closed")
+        if json.loads(line).get("return") == token:
+            break
     pid = call("guest-exec", path="/bin/sh", arg=["-c", cmd], **{"capture-output": True})["return"]["pid"]
     end = time.time() + timeout
     while time.time() < end:
         r = call("guest-exec-status", pid=pid)["return"]
         if r.get("exited"):
-            import base64
             out = base64.b64decode(r.get("out-data", "")).decode(errors="replace")
             err = base64.b64decode(r.get("err-data", "")).decode(errors="replace")
             return r.get("exitcode", 0), out, err
