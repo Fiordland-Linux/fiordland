@@ -123,7 +123,7 @@ Item {
             property real lag: 0
             property real lastLag: 0
             property real speed: 0
-            readonly property real smear: Math.min(Math.abs(speed) / 40, 1)
+            readonly property real smear: Math.min(Math.abs(speed) / 14, 1)
 
             // neighbours sit a little further from the active line
             property real push: now ? 0 : Math.sign(dist) * (4 + far * 3)
@@ -159,7 +159,7 @@ Item {
                     line.lastLag = line.lag;
                     // lines below the new one trail more, so the column
                     // stretches then snaps back together
-                    pause.duration = Math.max(0, line.dist + 1) * 28 + Math.max(0, -line.dist) * 10;
+                    pause.duration = Math.max(0, line.dist + 1) * 45 + Math.max(0, -line.dist) * 15;
                     settle.start();
                 }
             }
@@ -176,14 +176,15 @@ Item {
                     id: pause
                 }
 
-                SpringAnimation {
+                // timed rather than a raw spring, so the glide reads as one
+                // smooth move; OutBack gives the small jelly overshoot
+                NumberAnimation {
                     target: line
                     property: "lag"
                     to: 0
-                    spring: 3.2
-                    damping: 0.22
-                    mass: 1
-                    epsilon: 0.25
+                    duration: 640
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.3
                 }
             }
 
