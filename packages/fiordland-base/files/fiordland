@@ -14,6 +14,7 @@ usage: fiordland COMMAND [ARGS]
   migrate [ARGS]      apply or list Fiordland system updates
   kernel [CMD]        list, switch or remove kernels (list, use, remove)
   dns [MODE]          DNS mode: tls (encrypted DNS) or default
+  fortnite            guided setup for Fortnite: Secure Boot, EAC kernel, boot entry
   gaming [on]         show or install the gaming tools (Steam, Proton, ...)
   gaming eac-check    is this PC ready for Fortnite on Linux
   gaming eac-setup    set up the Fortnite boot (also eac-boot, eac-remove)
@@ -60,6 +61,7 @@ case $cmd in
   migrate) exec /usr/bin/fiordland-migrate "$@" ;;
   kernel) exec /usr/lib/fiordland/kernel "$@" ;;
   dns) exec /usr/lib/fiordland/dns "$@" ;;
+  fortnite) exec /usr/lib/fiordland/fortnite "$@" ;;
   gaming) exec /usr/lib/fiordland/gaming "$@" ;;
   secureboot) exec /usr/lib/fiordland/secureboot "$@" ;;
   -h|--help|help) usage ;;

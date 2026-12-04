@@ -10,7 +10,10 @@ EAC_CA_NAME="CachyOS EAC CA"
 
 usage() {
   cat <<USAGE
-usage: fiordland gaming [on | eac-check [--json] | eac-setup | eac-boot | eac-remove]
+usage: fiordland gaming [on | fortnite | eac-check [--json] | eac-setup | eac-boot | eac-remove]
+
+fortnite   the easy way: walks you through Secure Boot and the Fortnite boot,
+     step by step. Same as sudo fiordland fortnite.
 
 eac-setup  set up the Fortnite boot: CachyOS's EAC kernel and signed systemd-boot,
      a separate "Fiordland (EAC)" boot entry, and CachyOS's EAC certificate in
@@ -266,6 +269,7 @@ case ${1:-} in
   "") if pacman -Q fiordland-gaming >/dev/null 2>&1; then echo on; else echo off; fi ;;
   -h|--help) usage ;;
   on) on ;;
+  fortnite) shift; exec /usr/lib/fiordland/fortnite "$@" ;;
   eac-check) shift; eac_check "$@" ;;
   eac-setup) shift; exec /usr/lib/fiordland/eac setup "$@" ;;
   eac-boot) shift; exec /usr/lib/fiordland/eac boot "$@" ;;

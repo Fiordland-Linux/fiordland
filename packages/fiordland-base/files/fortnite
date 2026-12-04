@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+EFI_GLOBAL=8be4df61-93ca-11d2-aa0d-00e098032b8c
+DB_KEY=/var/lib/sbctl/keys/db/db.key
+LIB=/usr/lib/fiordland
+GUIDE=https://fiordlandlinux.org/fortnite
+
+yes=0
+no_reboot=0
+status_only=0
+ESP=
+STEPS=("This PC can run it (UEFI, TPM 2.0, IOMMU)"
+       "Firmware ready for your key (Setup Mode)"
+       "Your Secure Boot key is enrolled"
+       "Secure Boot is turned on"
+       "Fortnite boot entry is installed"
+       "Running the Fortnite boot")
+
+if [ -t 1 ]; then
+  B=$'\e[1m' D=$'\e[2m' G=$'\e[32m' Y=$'\e[33m' Rd=$'\e[31m' N=$'\e[0m'
+else
+  B='' D='' G='' Y='' Rd='' N=''
+fi
+
+usage() {
+  cat <<USAGE
+usage: sudo fiordland fortnite [--status] [--yes] [--no-reboot]
+
+Walks you through everything Fortnite on Linux needs (Easy Anti-Cheat, beta):
+Secure Boot with your own key, CachyOS's EAC kernel and its own boot entry.
+Run it again after every restart, it picks up where you left off.
+
+--status     only show where you are, change nothing
+--yes        don't ask before steps that run on this PC
+--no-reboot  never restart, just say what the next restart is for
+
+Guide: $GUIDE
+USAGE
+  exit "${1:-0}"
+}
+
+efi_flag() {
+  local byte
+  byte=$(tail -c +5 "/sys/firmware/efi/efivars/$1-$EFI_GLOBAL" 2>/dev/null | od -An -tu1 | tr -d ' ')
+  [ "$byte" = 1 ]
+}
+
+ask() {
+  local answer
+  [ "$yes" -eq 1 ] && return 0
+  read -r -p "  $* [Y/n] " answer
+  [[ -z "$answer" || "$answer" == [yY]* ]]
+}
+
+hw_ok() {
+  [ -d /sys/firmware/efi ] || { HW_WHY="This PC was started in BIOS (legacy) mode. Switch the firmware to UEFI, Fiordland has to be installed in UEFI mode for this."; return 1; }
+  [ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null || true)" = 2 ] || { HW_WHY="No TPM 2.0. Turn on fTPM (AMD) or PTT / Security Chip (Intel, ThinkPads) in the firmware settings."; return 1; }
+  [ -e /sys/firmware/acpi/tables/DMAR ] || [ -e /sys/firmware/acpi/tables/IVRS ] || { HW_WHY="The IOMMU is off. Turn on VT-d (Intel) or AMD-Vi / IOMMU (AMD) in the firmware settings."; return 1; }
+  return 0
+}
+
+key_enrolled() {
+  [ -f "$DB_KEY" ] || return 1
+  "$LIB/secureboot" status 2>/dev/null | grep -q '^own key *enrolled'
+}
+
+eac_installed() {
+  [ -n "$ESP" ] && [ -f "$ESP/loader/entries/cachyos-eac.conf" ] && pacman -Q linux-cachyos-eac >/dev/null 2>&1
+}
+
+in_eac_boot() {
+  [[ "$(uname -r)" == *cachyos-eac* ]] || grep -q 'lockdown=integrity.*module.sig_enforce=1' /proc/cmdline
+}
+
+where() {
+  HW_WHY=
+  ESP=$(bootctl --print-esp-path 2>/dev/null || true)
+  if ! hw_ok; then AT=0; return; fi
+  if ! key_enrolled; then
+    if efi_flag SetupMode; then AT=2; else AT=1; fi
+    return
+  fi
+  if ! efi_flag SecureBoot; then AT=3; return; fi
+  if ! eac_installed; then AT=4; return; fi
+  if ! in_eac_boot; then AT=5; return; fi
+  AT=6
+}
+
+draw() {
+  local i mark
+  printf '\n%sFortnite on Fiordland%s %s(Easy Anti-Cheat, beta)%s\n\n' "$B" "$N" "$D" "$N"
+  for i in "${!STEPS[@]}"; do
+    if [ "$i" -lt "$AT" ]; then
+      mark="${G}✓${N}"; printf '  %s %d  %s\n' "$mark" $((i + 1)) "${STEPS[i]}"
+    elif [ "$i" -eq "$AT" ]; then
+      mark="${Y}→${N}"; printf '  %s %d  %s%s%s\n' "$mark" $((i + 1)) "$B" "${STEPS[i]}" "$N"
+    else
+      printf '    %d  %s%s%s\n' $((i + 1)) "$D" "${STEPS[i]}" "$N"
+    fi
+  done
+  echo
+}
+
+say() { printf '  %s\n' "$@"; }
+
+firmware_reboot() {
+  if [ "$no_reboot" -eq 1 ]; then
+    say "" "When you're ready: systemctl reboot --firmware-setup" "Then run sudo fiordland fortnite again."
+    exit 3
+  fi
+  if ask "Restart into the firmware settings now? Save your work first."; then
+    say "Restarting into the firmware settings. Run sudo fiordland fortnite again afterwards."
+    systemctl reboot --firmware-setup || { say "${Rd}The PC could not restart into the firmware.${N} Open it by hand (F1/F2/Del at power on)."; exit 1; }
+    exit 0
+  fi
+  say "Okay. Run sudo fiordland fortnite again when you're ready."
+  exit 0
+}
+
+step_hw() {
+  say "${Rd}Not ready:${N} $HW_WHY" "" "Change it in the firmware settings, then run this again."
+  firmware_reboot
+}
+
+step_setup_mode() {
+  say "Secure Boot has to learn your own key next to Microsoft's. For that the firmware"
+  say "must be in Setup Mode once. In the firmware settings:"
+  say ""
+  say "  1. Open Security -> Secure Boot (ThinkPad: Security -> Secure Boot)."
+  say "  2. Pick ${B}Reset to Setup Mode${N}, or ${B}Clear all Secure Boot keys${N} / ${B}Delete all keys${N}."
+  say "  3. Leave Secure Boot ${B}off${N} for now. Save and exit (F10)."
+  say ""
+  say "Fiordland starts as usual afterwards. Windows does too: its keys come back in the"
+  say "next step. If anything looks wrong, ${B}Restore Factory Keys${N} undoes this."
+  [ -f "$DB_KEY" ] || say "" "Nothing on this PC has been changed so far."
+  firmware_reboot
+}
+
+step_enroll() {
+  say "The firmware is in Setup Mode. This signs GRUB and your kernels with your own key"
+  say "and enrolls it together with Microsoft's keys, so Windows keeps booting."
+  ask "Set up Secure Boot now?" || { say "Okay, nothing was changed."; exit 0; }
+  local -a a=(setup)
+  [ "$yes" -eq 1 ] && a+=(-y)
+  "$LIB/secureboot" "${a[@]}" || { say "" "${Rd}Secure Boot setup stopped.${N} Secure Boot is still off, the PC boots as before."; exit 1; }
+}
+
+step_sb_on() {
+  say "Your key is enrolled. Now turn Secure Boot on in the firmware settings:"
+  say ""
+  say "  1. Open Security -> Secure Boot."
+  say "  2. Set Secure Boot to ${B}Enabled${N}. Save and exit (F10)."
+  say ""
+  say "If Fiordland doesn't start after that, go back in and turn Secure Boot off again,"
+  say "it then boots exactly as before. Then tell us on Discord."
+  firmware_reboot
+}
+
+step_eac() {
+  say "Secure Boot is on. This installs CachyOS's EAC kernel and adds a separate"
+  say "\"Fiordland (EAC)\" boot entry for Fortnite. GRUB stays your normal boot."
+  ask "Install the Fortnite boot now?" || { say "Okay, nothing was changed."; exit 0; }
+  local -a a=(setup)
+  [ "$yes" -eq 1 ] && a+=(--yes)
+  "$LIB/eac" "${a[@]}" || { say "" "${Rd}The Fortnite boot setup stopped.${N} Your normal boot is unchanged."; exit 1; }
+}
+
+step_boot() {
+  say "Everything is set up. The Fortnite boot starts once, the restart after that is"
+  say "your normal Fiordland again. Start Fortnite from Heroic inside that boot."
+  say "${D}Don't pick the EAC kernel from the GRUB menu, only this entry passes the checks.${N}"
+  local -a a=(boot --yes)
+  [ "$no_reboot" -eq 1 ] && a+=(--no-reboot)
+  if [ "$no_reboot" -eq 0 ] && ! ask "Restart into the Fortnite boot now? Save your work first."; then
+    say "Okay. Run sudo fiordland fortnite again when you want to play."
+    exit 0
+  fi
+  "$LIB/eac" "${a[@]}"
+  [ "$no_reboot" -eq 1 ] && exit 3
+  exit 0
+}
+
+step_done() {
+  "$LIB/gaming" eac-check | sed '1,2d' || true
+  if "$LIB/gaming" eac-check >/dev/null 2>&1; then
+    say "" "${G}You're in the Fortnite boot and everything checks out.${N} Start Fortnite from Heroic."
+    say "To leave this boot just restart, the next start is your normal Fiordland."
+    exit 0
+  fi
+  say "" "${Rd}Some checks failed${N}, see above. Guide: $GUIDE"
+  exit 1
+}
+
+for arg in "$@"; do
+  case $arg in
+    --status) status_only=1 ;;
+    -y|--yes) yes=1 ;;
+    --no-reboot) no_reboot=1 ;;
+    -h|--help) usage ;;
+    *) usage 2 ;;
+  esac
+done
+
+if [ "$(id -u)" -ne 0 ]; then
+  exec sudo "$0" "$@"
+fi
+
+last=-1
+while :; do
+  where
+  draw
+  [ "$status_only" -eq 1 ] && exit 0
+  [ "$AT" -eq "$last" ] && { say "${Rd}That step did not finish.${N} Guide: $GUIDE"; exit 1; }
+  last=$AT
+  case $AT in
+    0) step_hw ;;
+    1) step_setup_mode ;;
+    2) step_enroll ;;
+    3) step_sb_on ;;
+    4) step_eac ;;
+    5) step_boot ;;
+    6) step_done ;;
+  esac
+done
