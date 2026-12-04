@@ -155,7 +155,8 @@ check "use zen asks pacman for nvidia-open-dkms with headers" bash -c "grep -q '
 check "zen is first" grep -q '^GRUB_TOP_LEVEL="/boot/vmlinuz-linux-zen"$' "$G"
 rm -f /usr/bin/pacman
 mv /tmp/real/pacman /usr/bin/pacman
-rm -rf /var/lib/pacman/local/nvidia-open-1-1
+pacman -Rdd --noconfirm nvidia-open nvidia-utils >/dev/null 2>&1 || true
+rm -rf /var/lib/pacman/local/nvidia-open-*
 check "nvidia ok again with no driver" bash -c "$K list --json | python3 -c 'import json,sys;import sys;sys.exit(0 if all(x[\"nvidia_ok\"] for x in json.load(sys.stdin)) else 1)'"
 "$K" default >/dev/null
 

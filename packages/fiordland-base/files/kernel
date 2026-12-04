@@ -386,10 +386,11 @@ cmd_use() {
     cachyos_repo_ensure "${YESA[@]}" || exit 1
     load_installed
   fi
+  pacman -Sy || die "Could not refresh the package lists, check your connection. The boot menu was not changed"
   if ! is_installed "$K_PKG"; then
-    pacman -Si "$K_PKG" >/dev/null 2>&1 || die "$K_PKG isn't available from your repositories. Update first: sudo pacman -Syu"
+    pacman -Si "$K_PKG" >/dev/null 2>&1 || die "$K_PKG isn't available from your repositories"
   fi
-  pac -S --needed "$K_PKG" "$K_HDR" || die "installing $K_PKG failed, the boot menu was not changed"
+  pac -Su --needed "$K_PKG" "$K_HDR" || die "installing $K_PKG failed, the boot menu was not changed"
   [ -e "/boot/vmlinuz-$K_PKG" ] || die "$K_PKG did not install a kernel image, the boot menu was not changed"
   [ -e "/boot/initramfs-$K_PKG.img" ] || die "no initramfs for $K_PKG, the boot menu was not changed"
   load_installed

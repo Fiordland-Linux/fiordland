@@ -26,7 +26,7 @@ case $1 in
   -Qq) cat "$STATE/installed" 2>/dev/null || true ;;
   -Qqo) exit 1 ;;
   -T | -Sy | -U) exit 0 ;;
-  -S)
+  -S | -Syu)
     [ ! -e "$STATE/pacman-fail" ] || { echo "error: failed retrieving file" >&2; exit 1; }
     mkdir -p "$r/boot" "$r/usr/lib/systemd/boot/efi" "$r/usr/share/cachyos-eac"
     printf 'CACHYOS-KERNEL-%s' "$(cat "$STATE/kver" 2>/dev/null || echo 1)" > "$r/boot/vmlinuz-linux-cachyos-eac"

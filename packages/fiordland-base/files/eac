@@ -161,7 +161,7 @@ install_packages() {
     msg "Removing the self-signed $SDBOOT_SIGNED, CachyOS's signed file replaces it"
     rm -f "$SDBOOT_SIGNED"
   fi
-  pacman -S "${args[@]}" "${pkgs[@]}" || die "pacman could not install the EAC packages. Nothing was changed on your boot setup."
+  pacman -Syu "${args[@]}" "${pkgs[@]}" || die "pacman could not install the EAC packages. Nothing was changed on your boot setup."
   [ -f "$KERNEL_IMG" ] || die "$KERNEL_IMG is missing after the install."
   [ -f "$KERNEL_INITRAMFS" ] || die "$KERNEL_INITRAMFS is missing after the install."
   [ -f "$SDBOOT_SIGNED" ] || die "$SDBOOT_SIGNED is missing after the install."
@@ -209,7 +209,9 @@ protect_cachyos_files() {
   done
   if [ "$reinstall" -eq 1 ]; then
     msg "Reinstalling the packages to restore the CachyOS signatures"
-    pacman -S --noconfirm "$KERNEL_PKG" systemd-boot-cachyos-signed || die "Could not reinstall the EAC packages."
+    local rargs=()
+    [ "$yes" -eq 1 ] && rargs+=(--noconfirm)
+    pacman -Syu "${rargs[@]}" "$KERNEL_PKG" systemd-boot-cachyos-signed || die "Could not reinstall the EAC packages."
     for file in "$KERNEL_IMG" "$SDBOOT_SIGNED"; do
       signed_by_cachyos "$file" || die "$file is still not signed only by CachyOS, see https://wiki.cachyos.org/configuration/easy_anti_cheat/#troubleshooting"
     done
