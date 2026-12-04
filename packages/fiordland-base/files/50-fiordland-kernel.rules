@@ -1,8 +1,10 @@
 polkit.addRule(function(action, subject) {
     if (action.id != "org.fiordland.kernel.manage") return;
     if (!subject.local || !subject.active) return;
-    var cmd = action.lookup("command_line") || "";
-    if (/\/usr\/lib\/fiordland\/kernel (use cachyos(-eac)?|remove-cachyos-repo)( |$)/.test(cmd)) {
-        return polkit.Result.AUTH_ADMIN;
+    var args = (action.lookup("command_line") || "").split(/\s+/);
+    for (var i = 1; i < args.length; i++) {
+        if (/^(cachyos|cachyos-eac|remove-cachyos-repo)$/.test(args[i])) {
+            return polkit.Result.AUTH_ADMIN;
+        }
     }
 });
