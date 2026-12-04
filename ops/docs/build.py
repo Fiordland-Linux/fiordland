@@ -26,7 +26,7 @@ from shell import BASE, DISCORD, GH
 OUT = Path(sys.argv[1])
 REPO = pages.REPO
 TODAY = datetime.date.today().isoformat()
-DEFAULT_ISO_VERSION = "2026.11.26 build 3"
+DEFAULT_ISO_VERSION = "2026.12.03"
 
 OUT.mkdir(parents=True, exist_ok=True)
 NEWS = OUT / "news" if any((OUT / "news").glob("*.txt")) else REPO / "web" / "news"
