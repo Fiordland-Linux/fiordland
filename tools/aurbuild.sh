@@ -17,7 +17,7 @@ for p in "${order[@]}"; do
   rm -f ./*.pkg.tar.zst
   deps=()
   for f in "$out"/*.pkg.tar.zst; do [ -e "$f" ] && [[ $f != *-debug-* ]] && deps+=(-I "$f"); done
-  makechrootpkg -c -r "$chroot" "${deps[@]}" -- --noconfirm --skippgpcheck
+  makechrootpkg -c -r "$chroot" "${deps[@]}" -- --noconfirm
   rm -f ./*-debug-*.pkg.tar.zst
   for f in ./*.pkg.tar.zst; do
     name=$(tar -xOf "$f" .PKGINFO | awk -F' = ' '$1=="pkgname"{print $2}')
