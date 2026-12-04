@@ -203,7 +203,14 @@ enroll() {
     msg "otherwise the firmware does not check the boot files at all."
   fi
   confirm "Enroll the keys now?" || die "Stopped. Your boot files are signed, no keys were changed."
-  sbctl enroll-keys "${flags[@]}"
+  if ! sbctl enroll-keys --ignore-immutable "${flags[@]}"; then
+    if [ "${#flags[@]}" -gt 1 ] && efi_flag SetupMode; then
+      msg "The firmware's built-in key list can't be used, enrolling your key and Microsoft's keys without it."
+      sbctl enroll-keys --ignore-immutable --microsoft || die "The keys could not be enrolled. Secure Boot is still off, so the PC boots as before."
+    else
+      die "The keys could not be enrolled. Secure Boot is still off, so the PC boots as before."
+    fi
+  fi
   enrolled || die "The firmware did not keep your key."
   msg "Your key is enrolled."
 }
