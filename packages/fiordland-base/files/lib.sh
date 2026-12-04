@@ -17,6 +17,7 @@ enable_if_disabled() {
 backup() {
   local f=$1 b
   b="$f.fiordland-$(date +%Y%m%d%H%M%S)"
+  [ -e "$b" ] && b=$(mktemp "$b.XXXX")
   [ -f "$f" ] && cp -a "$f" "$b"
   printf '%s\n' "$b"
 }

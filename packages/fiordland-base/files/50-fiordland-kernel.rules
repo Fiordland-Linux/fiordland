@@ -1,0 +1,8 @@
+polkit.addRule(function(action, subject) {
+    if (action.id != "org.fiordland.kernel.manage") return;
+    if (!subject.local || !subject.active) return;
+    var cmd = action.lookup("command_line") || "";
+    if (/\/usr\/lib\/fiordland\/kernel (use cachyos(-eac)?|remove-cachyos-repo)( |$)/.test(cmd)) {
+        return polkit.Result.AUTH_ADMIN;
+    }
+});

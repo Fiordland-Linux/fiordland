@@ -1,6 +1,6 @@
 pkgname=fiordland-base
 pkgver=1.1.0
-pkgrel=6
+pkgrel=7
 install=fiordland-base.install
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
@@ -42,6 +42,7 @@ package() {
   install -Dm755 "$f/gaming" "$pkgdir/usr/lib/fiordland/gaming"
   install -Dm755 "$f/kernel" "$pkgdir/usr/lib/fiordland/kernel"
   install -Dm644 "$f/org.fiordland.kernel.policy" "$pkgdir/usr/share/polkit-1/actions/org.fiordland.kernel.policy"
+  install -Dm644 "$f/50-fiordland-kernel.rules" "$pkgdir/usr/share/polkit-1/rules.d/50-fiordland-kernel.rules"
   install -Dm755 "$f/eac" "$pkgdir/usr/lib/fiordland/eac"
   install -Dm755 "$f/dns" "$pkgdir/usr/lib/fiordland/dns"
   install -Dm755 "$f/secureboot" "$pkgdir/usr/lib/fiordland/secureboot"

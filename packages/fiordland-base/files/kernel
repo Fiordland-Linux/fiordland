@@ -274,22 +274,29 @@ pac() {
 }
 
 set_first() {
-  local saved
+  local saved reset_saved=0
   [ -f "$GRUB" ] || die "no $GRUB, is GRUB the boot loader?"
   saved=$(backup "$GRUB")
   [ -f "$saved" ] || die "couldn't back up $GRUB, nothing was changed"
   if [ -n "$1" ]; then
     set_conf "$GRUB" GRUB_TOP_LEVEL "\"$1\""
-    if ! grep -Eq '^GRUB_DEFAULT=0?$|^GRUB_DEFAULT="0"$' "$GRUB"; then
+    if grep -Eq '^GRUB_DEFAULT="?saved"?$' "$GRUB"; then
+      reset_saved=1
+    elif ! grep -Eq '^GRUB_DEFAULT=0?$|^GRUB_DEFAULT="0"$' "$GRUB"; then
       set_conf "$GRUB" GRUB_DEFAULT 0
+      unset_conf "$GRUB" GRUB_SAVEDEFAULT
+    else
+      unset_conf "$GRUB" GRUB_SAVEDEFAULT
     fi
-    unset_conf "$GRUB" GRUB_SAVEDEFAULT
   else
     unset_conf "$GRUB" GRUB_TOP_LEVEL
   fi
   if ! grub_regen; then
     cp -a "$saved" "$GRUB"
     die "grub-mkconfig failed, $GRUB and the boot menu were left as they were"
+  fi
+  if [ "$reset_saved" -eq 1 ] && [ -f /boot/grub/grubenv ]; then
+    grub-editenv /boot/grub/grubenv unset saved_entry || true
   fi
 }
 
@@ -374,7 +381,7 @@ cmd_use() {
   if [ "$id" = cachyos-eac ]; then
     confirm "Set up the $K_NAME? It gets its own Secure Boot boot entry and your default kernel stays the same."
   else
-    confirm "Switch to the $K_NAME ($K_PKG)? It's installed if needed, and your current kernel stays as a fallback."
+    confirm "Switch to the $K_NAME ($K_PKG)? It's installed if needed together with any waiting system updates, and your current kernel stays as a fallback."
   fi
   if [ "$id" = cachyos-eac ]; then
     cachyos_repo_ensure "${YESA[@]}" || exit 1

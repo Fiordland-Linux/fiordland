@@ -121,6 +121,30 @@ check "use fails when grub-mkconfig fails" bash -c "! $K use lts --yes >/dev/nul
 check "grub config is rolled back" cmp -s "$G" /tmp/grub.before
 cp -a /tmp/grub-mkconfig.real /usr/bin/grub-mkconfig
 
+echo ":: saved default"
+cp -a "$G" /tmp/grub.presaved
+sed -i '/^GRUB_DEFAULT=/d; /^GRUB_SAVEDEFAULT=/d' "$G"
+printf 'GRUB_DEFAULT=saved\nGRUB_SAVEDEFAULT=true\n' >> "$G"
+cp -a /usr/bin/grub-editenv /tmp/grub-editenv.real
+cat > /usr/bin/grub-editenv <<'SHIM'
+#!/bin/sh
+case $2 in
+  unset) sed -i "/^$3=/d" "$1" ;;
+  list) grep -v '^#' "$1" ;;
+esac
+SHIM
+chmod 755 /usr/bin/grub-editenv
+printf '# GRUB Environment Block\nsaved_entry=old-kernel\n' > /boot/grub/grubenv
+check "use works with GRUB_DEFAULT=saved" bash -c "$K use lts --yes >/dev/null 2>&1"
+check "GRUB_DEFAULT=saved kept" grep -q '^GRUB_DEFAULT=saved$' "$G"
+check "GRUB_SAVEDEFAULT kept" grep -q '^GRUB_SAVEDEFAULT=true$' "$G"
+check "saved entry cleared so the new kernel boots" bash -c "! grub-editenv /boot/grub/grubenv list | grep -q saved_entry"
+check "prompt mentions waiting updates" grep -q "together with any waiting system updates" "$K"
+cp -a /tmp/grub.presaved "$G"
+cp -a /tmp/grub-editenv.real /usr/bin/grub-editenv
+rm -f /boot/grub/grubenv
+grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+
 echo ":: remove"
 check "remove refuses the running kernel" bash -c "! $K remove lts --yes >/dev/null 2>&1"
 check "remove refuses the default kernel" bash -c "! $K remove linux --yes >/dev/null 2>&1"
