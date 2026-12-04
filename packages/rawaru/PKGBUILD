@@ -1,18 +1,19 @@
 pkgbase=rawaru
 pkgname=('rawaru' 'rawaru-setup')
-pkgver=2.6.1
+pkgver=2.6.2
 pkgrel=1
 arch=('any')
 url="https://github.com/Fiordland-Linux/rawaru"
 license=('GPL-3.0-only')
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"
         "rawaru.svg")
-sha256sums=('c91d5c4240807b3ca00691e2932fc6cc2b7be1a8568eded14513d5bd0ab3843c'
+sha256sums=('329923b91e4b67ceb922332149209ec3e203c8b6b3d4ed14ea8f0c74fe1c1afe'
             '44a95409e7bb26b2af086345f0a823c35dc827e30778cd48d643a62712cf79ca')
 
 prepare() {
   cd "$srcdir/$pkgbase-$pkgver"
   sed -i 's/^Icon=.*/Icon=rawaru/' rawaru.desktop rawaru-setup.desktop rawaru-setup-autostart.desktop
+  sed -i "s/^VERSION = .*/VERSION = \"$pkgver\"/" setuplib.py
 }
 
 package_rawaru() {
@@ -26,7 +27,7 @@ package_rawaru() {
 
 package_rawaru-setup() {
   pkgdesc="Fiordland Setup, the welcome app for new Fiordland systems"
-  depends=('python' 'pyside6' 'qt6-wayland' 'polkit' 'xdg-utils' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
+  depends=('python' 'pyside6' 'qt6-wayland' 'polkit' 'xdg-utils' 'libnotify' 'inter-font' 'ttf-jetbrains-mono' 'ttf-material-symbols-variable')
   optdepends=('tawaki: install AUR and Flathub apps' 'flatpak: install Flathub apps' 'weka: switch desktops')
   local s="$srcdir/$pkgbase-$pkgver"
   install -Dm644 "$s/setuplib.py" "$s/setupbackend.py" "$s/apps.py" -t "$pkgdir/usr/lib/rawaru/"
