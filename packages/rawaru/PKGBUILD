@@ -1,13 +1,13 @@
 pkgbase=rawaru
 pkgname=('rawaru' 'rawaru-setup')
-pkgver=2.6.8
+pkgver=2.6.9
 pkgrel=1
 arch=('any')
 url="https://github.com/Fiordland-Linux/rawaru"
 license=('GPL-3.0-only')
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz"
         "rawaru.svg")
-sha256sums=('10114011054d98e475bd82abad013913a9d9503fe42b470dfba3d8b3be2df1b3'
+sha256sums=('95f9b427a26ab0acf2b83c184fbc3b46fdf28c9dbf821782f6f00b07a0ca86aa'
             '44a95409e7bb26b2af086345f0a823c35dc827e30778cd48d643a62712cf79ca')
 
 prepare() {
