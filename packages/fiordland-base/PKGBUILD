@@ -1,6 +1,6 @@
 pkgname=fiordland-base
 pkgver=1.1.0
-pkgrel=3
+pkgrel=4
 install=fiordland-base.install
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
@@ -53,4 +53,6 @@ package() {
   while IFS= read -r -d '' p; do
     install -Dm644 "$p" "$pkgdir/usr/lib/${p#./}"
   done < <(find . -type f -print0)
+  install -d "$pkgdir/usr/lib/systemd/user/default.target.wants"
+  ln -s ../fiordland-user-dirs.service "$pkgdir/usr/lib/systemd/user/default.target.wants/fiordland-user-dirs.service"
 }
