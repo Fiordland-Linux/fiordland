@@ -43,7 +43,7 @@ def save_state(state):
 
 class Bot(discord.Client):
     def __init__(self):
-        super().__init__(intents=discord.Intents.default())
+        super().__init__(intents=discord.Intents.default(), allowed_mentions=NO_MENTIONS)
         self.tree = app_commands.CommandTree(self)
         self.http_session = None
         self.status_index = 0
