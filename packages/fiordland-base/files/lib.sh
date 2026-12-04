@@ -48,7 +48,7 @@ unset_conf() {
 grub_regen() {
   local cfg=/boot/grub/grub.cfg new
   [ -f "$cfg" ] || return 0
-  command -v grub-mkconfig >/dev/null || return 0
+  command -v grub-mkconfig >/dev/null || return 1
   new=$(mktemp /boot/grub/.grub.cfg.XXXXXX)
   if ! grub-mkconfig -o "$new"; then
     rm -f "$new"
@@ -133,4 +133,13 @@ cachyos_repo_ensure() {
     echo "couldn't sync the CachyOS repository, $PACCONF was put back as it was" >&2
     return 1
   fi
+}
+
+helper_lock() {
+  [ "$(id -u)" -eq 0 ] || return 0
+  [ -z "${FIORDLAND_HELPER_LOCKED:-}" ] || return 0
+  install -d -m755 /run/lock
+  exec 8>>/run/lock/fiordland-helper.lock
+  flock -n 8 || die "Another Fiordland tool is changing the system right now. Wait for it to finish, then try again."
+  export FIORDLAND_HELPER_LOCKED=1
 }

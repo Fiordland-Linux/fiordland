@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+. /usr/lib/fiordland/lib.sh
 
 EFI_GLOBAL=8be4df61-93ca-11d2-aa0d-00e098032b8c
 DB_KEY=/var/lib/sbctl/keys/db/db.key
@@ -44,6 +45,7 @@ efi_flag() {
 
 need_root() {
   [ "$(id -u)" -eq 0 ] || die "Run this with sudo."
+  helper_lock
 }
 
 find_esp() {

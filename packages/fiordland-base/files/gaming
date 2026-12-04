@@ -68,7 +68,7 @@ on() {
   echo "The gaming tools are installed."
 }
 
-SYSROOT=${FIORDLAND_SYSROOT:-}
+SYSROOT=
 IDS=()
 LABELS=()
 OKS=()

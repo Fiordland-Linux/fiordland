@@ -32,7 +32,21 @@ ssh_ports() {
   fi
   printf '%s\n' "$p" | grep -E '^[0-9]+$' | sort -un | grep . || echo 22
 }
-if command -v ufw >/dev/null && [ -f /etc/ufw/ufw.conf ] && ! grep -q '^ENABLED=yes' /etc/ufw/ufw.conf && ! other_firewall; then
+other_listeners() {
+  local keep port
+  keep=" $(ssh_ports | tr '\n' ' ') 68 546 5353 5355 "
+  while read -r port; do
+    [ -n "$port" ] || continue
+    case "$keep" in *" $port "*) continue ;; esac
+    [ "$port" -ge 1714 ] && [ "$port" -le 1764 ] && continue
+    return 0
+  done < <(ss -Hlntu 2>/dev/null | awk '{print $5}' | grep -vE '^(127\.|\[::1\]|\[::ffff:127\.)' | sed -E 's/.*:([0-9]+)$/\1/' | sort -un)
+  return 1
+}
+if command -v ufw >/dev/null && [ -f /etc/ufw/ufw.conf ] && ! grep -q '^ENABLED=yes' /etc/ufw/ufw.conf && ! other_firewall \
+  && other_listeners; then
+  echo "fiordland: other programs accept connections on this PC, so the firewall was left off. Turn it on with: sudo ufw enable" >&2
+elif command -v ufw >/dev/null && [ -f /etc/ufw/ufw.conf ] && ! grep -q '^ENABLED=yes' /etc/ufw/ufw.conf && ! other_firewall; then
   if unit_enabled sshd.service || unit_enabled sshd.socket; then
     for port in $(ssh_ports); do
       ufw limit "$port/tcp" comment ssh >/dev/null

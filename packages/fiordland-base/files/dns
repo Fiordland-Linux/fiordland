@@ -31,12 +31,30 @@ case ${1:-} in
     mv -f "$tmp" "$CONF"
     systemctl enable --now systemd-resolved.service
     systemctl restart systemd-resolved.service
+    linked=0
     if [ "$(readlink /etc/resolv.conf 2>/dev/null || true)" != "$STUB" ]; then
-      [ -e /etc/resolv.conf ] && cp -aP /etc/resolv.conf /etc/resolv.conf.fiordland-old
+      rm -f /etc/resolv.conf.fiordland-old
+      [ -e /etc/resolv.conf ] || [ -L /etc/resolv.conf ] && cp -aP /etc/resolv.conf /etc/resolv.conf.fiordland-old
       ln -sfn "$STUB" /etc/resolv.conf
+      linked=1
       systemctl try-restart NetworkManager.service
     fi
-    echo "Encrypted DNS is on. Undo: sudo fiordland dns default"
+    for _ in 1 2 3 4 5 6; do
+      if resolvectl query --cache=no fiordlandlinux.org >/dev/null 2>&1; then
+        echo "Encrypted DNS is on. Undo: sudo fiordland dns default"
+        exit 0
+      fi
+      sleep 2
+    done
+    rm -f "$CONF"
+    if [ "$linked" -eq 1 ] && { [ -e /etc/resolv.conf.fiordland-old ] || [ -L /etc/resolv.conf.fiordland-old ]; }; then
+      mv -f /etc/resolv.conf.fiordland-old /etc/resolv.conf
+    fi
+    systemctl try-restart systemd-resolved.service
+    [ "$linked" -eq 1 ] && systemctl try-restart NetworkManager.service
+    echo "Encrypted DNS could not look anything up on this network, so DNS was put back as it was." >&2
+    echo "Port 853 may be blocked here, or the clock may be wrong." >&2
+    exit 1
     ;;
   default)
     [ "$(id -u)" -eq 0 ] || exec sudo /usr/lib/fiordland/dns "$@"

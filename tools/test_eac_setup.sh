@@ -15,7 +15,7 @@ state=$t/state
 mkdir -p "$bin" "$state"
 
 sed "s#/boot/grub#$root/boot/grub#g; s#^PACCONF=.*#PACCONF=$root/etc/pacman.conf#" "$files/lib.sh" > "$t/lib.sh"
-sed "s#/usr/lib/fiordland/lib.sh#$t/lib.sh#" "$files/eac" > "$t/eac"
+sed "s#/usr/lib/fiordland/lib.sh#$t/lib.sh#; s#^R=\$#R=\${FIORDLAND_SYSROOT:-}#" "$files/eac" > "$t/eac"
 
 cat > "$bin/pacman" <<'EOF'
 #!/usr/bin/env bash

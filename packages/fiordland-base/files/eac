@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-R=${FIORDLAND_SYSROOT:-}
+R=
 . /usr/lib/fiordland/lib.sh
 
 EAC_CA=$R/usr/share/cachyos-eac/cachyos-eac-ca.crt
@@ -66,6 +66,7 @@ USAGE
 
 need_root() {
   [ -n "$R" ] || [ "$(id -u)" -eq 0 ] || die "Run this with sudo."
+  helper_lock
 }
 
 secure_boot_state() {

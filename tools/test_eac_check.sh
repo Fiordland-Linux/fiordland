@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-gaming=$here/../packages/fiordland-base/files/gaming
+gaming=$(mktemp)
+sed 's#^SYSROOT=$#SYSROOT=${FIORDLAND_SYSROOT:-}#' "$here/../packages/fiordland-base/files/gaming" > "$gaming"
 t=$(mktemp -d)
-trap 'rm -rf "$t"' EXIT
+trap 'rm -rf "$t" "$gaming"' EXIT
 fails=0
 ok() { echo "ok - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
