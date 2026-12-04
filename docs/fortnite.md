@@ -39,6 +39,16 @@ It needs no password and no network, and it takes less than a second. Each line 
 
 On a PC that has not been set up yet, expect crosses on most lines. That is normal. Work through the steps below, then run it again from the Fortnite boot entry. When every line has a tick, the PC is ready.
 
+## The easy way: one command
+
+```
+sudo fiordland fortnite
+```
+
+It works out where your PC is and does the next step for you: it shows a checklist, explains what to change in the BIOS, restarts into the BIOS when you say so, sets up Secure Boot with your own key, installs the CachyOS EAC kernel and its boot entry, and starts the Fortnite boot. Run it again after every restart and it picks up where you left off. `fiordland fortnite --status` only shows the checklist and changes nothing.
+
+The steps below are what it does, for when you want to do them by hand or want to know what is going on.
+
 ## Step 1. Turn on the TPM and the IOMMU
 
 Restart into your BIOS with:

@@ -66,6 +66,10 @@
 <pre><code>fiordland gaming eac-check</code></pre>
 <p>It needs no password and no network, and it takes less than a second. Each line gets a tick or a cross. A cross comes with one sentence that says what to do. The Gaming page of the Fiordland Setup app shows the same list.</p>
 <p>On a PC that has not been set up yet, expect crosses on most lines. That is normal. Work through the steps below, then run it again from the Fortnite boot entry. When every line has a tick, the PC is ready.</p>
+<h2 id="the-easy-way-one-command">The easy way: one command</h2>
+<pre><code>sudo fiordland fortnite</code></pre>
+<p>It works out where your PC is and does the next step for you: it shows a checklist, explains what to change in the BIOS, restarts into the BIOS when you say so, sets up Secure Boot with your own key, installs the CachyOS EAC kernel and its boot entry, and starts the Fortnite boot. Run it again after every restart and it picks up where you left off. <code>fiordland fortnite --status</code> only shows the checklist and changes nothing.</p>
+<p>The steps below are what it does, for when you want to do them by hand or want to know what is going on.</p>
 <h2 id="step-1-turn-on-the-tpm-and-the-iommu">Step 1. Turn on the TPM and the IOMMU</h2>
 <p>Restart into your BIOS with:</p>
 <pre><code>systemctl reboot --firmware-setup</code></pre>
