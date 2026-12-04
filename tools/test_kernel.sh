@@ -121,6 +121,31 @@ check "use fails when grub-mkconfig fails" bash -c "! $K use lts --yes >/dev/nul
 check "grub config is rolled back" cmp -s "$G" /tmp/grub.before
 cp -a /tmp/grub-mkconfig.real /usr/bin/grub-mkconfig
 
+echo ":: cachyos versioned deps"
+cat > /tmp/deps.sh <<'SH'
+PACCONF=/tmp/pc.conf
+printf '[cachyos]\n' > $PACCONF
+eval "$(sed -n '/^cachyos_repo_present()/,/^}/p' /usr/lib/fiordland/lib.sh)"
+eval "$(sed -n '/^cachyos_deps()/,/^}/p;/^ver_ok()/,/^}/p' /usr/lib/fiordland/kernel)"
+pacman() {
+  case "$*" in
+    "-Q pahole") [ -n "${HAVE:-}" ] && echo "pahole $HAVE" || return 1 ;;
+    "-Q "*) return 1 ;;
+    "-Si pahole") printf 'Repository      : extra\nVersion         : %s\n' "${ARCHV:-1:1.32-1}" ;;
+    "-Si cachyos/pahole") printf 'Repository      : cachyos\nVersion         : 1:1.32-2\n' ;;
+    "-Si cachyos/zlib") return 1 ;;
+    "-Si zlib") printf 'Version         : 1:1.3.1-2\n' ;;
+    "-Si linux-cachyos-headers") printf 'Name            : linux-cachyos-headers\nDepends On      : glibc  pahole  zlib\n                  linux-cachyos  pahole>=1:1.32-2  zlib>=1:1.3\nOptional Deps   : None\n' ;;
+  esac
+}
+cachyos_deps linux-cachyos-headers
+SH
+check "picks cachyos/pahole when arch is too old (wrapped depends, epoch)" bash -c '[ "$(bash /tmp/deps.sh)" = cachyos/pahole ]'
+check "nothing extra when the installed pahole is new enough" bash -c '[ -z "$(HAVE=1:1.32-2 bash /tmp/deps.sh)" ]'
+check "nothing extra when arch catches up" bash -c '[ -z "$(ARCHV=1:1.33-1 bash /tmp/deps.sh)" ]'
+check "cachyos copy picked over an old installed one" bash -c '[ "$(HAVE=1:1.32-1 bash /tmp/deps.sh)" = cachyos/pahole ]'
+check "nothing extra without the cachyos repo" bash -c 'sed -i "s|printf .\[cachyos\]\\\\n.|: |" /tmp/deps.sh; [ -z "$(bash /tmp/deps.sh)" ]'
+
 echo ":: saved default"
 cp -a "$G" /tmp/grub.presaved
 sed -i '/^GRUB_DEFAULT=/d; /^GRUB_SAVEDEFAULT=/d' "$G"
