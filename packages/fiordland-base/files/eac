@@ -6,6 +6,7 @@ R=${FIORDLAND_SYSROOT:-}
 
 EAC_CA=$R/usr/share/cachyos-eac/cachyos-eac-ca.crt
 EAC_CA_NAME="CachyOS EAC CA"
+EAC_CA_SHA256=2DECB6430E3AD1221A4E6FD32000297F13BE51DC76AB76F41F26FE44C5E836AD
 EAC_REQ="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
 EAC_LABEL="Fiordland (EAC)"
 EAC_LOADER='\EFI\cachyos-eac\systemd-bootx64.efi'
@@ -168,8 +169,13 @@ install_packages() {
   [ -f "$EAC_CA" ] || die "$EAC_CA is missing after the install."
 }
 
+ca_pinned() {
+  [ "$(openssl x509 -in "$EAC_CA" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2 | tr -d :)" = "$EAC_CA_SHA256" ]
+}
+
 enroll_ca() {
   step "Adding $EAC_CA_NAME to your Secure Boot keys"
+  ca_pinned || die "$EAC_CA is not the $EAC_CA_NAME Fiordland expects. Nothing was changed on your boot setup."
   if in_db "$EAC_CA"; then
     msg "$EAC_CA_NAME is already enrolled"
     return
@@ -185,7 +191,7 @@ enroll_ca() {
 }
 
 signed_by_cachyos() {
-  [ -f "$1" ] && sbverify --cert "$EAC_CA" "$1" >/dev/null 2>&1 \
+  [ -f "$1" ] && ca_pinned && sbverify --cert "$EAC_CA" "$1" >/dev/null 2>&1 \
     && [ "$(sbverify --list "$1" 2>/dev/null | grep -c '^signature')" -eq 1 ]
 }
 

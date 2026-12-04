@@ -32,7 +32,7 @@ case $1 in
     printf 'CACHYOS-KERNEL-%s' "$(cat "$STATE/kver" 2>/dev/null || echo 1)" > "$r/boot/vmlinuz-linux-cachyos-eac"
     printf 'INITRAMFS-%s' "$(cat "$STATE/kver" 2>/dev/null || echo 1)" > "$r/boot/initramfs-linux-cachyos-eac.img"
     printf 'CACHYOS-SDBOOT' > "$r/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed"
-    printf 'CA-CACHY' > "$r/usr/share/cachyos-eac/cachyos-eac-ca.crt"
+    if [ -e "$STATE/bad-ca" ]; then printf 'CA-EVIL' ; else printf 'CA-CACHY'; fi > "$r/usr/share/cachyos-eac/cachyos-eac-ca.crt"
     printf '%s\n' linux-cachyos-eac systemd-boot-cachyos-signed cachyos-eac-signing-key >> "$STATE/installed"
     ;;
   -Rns)
@@ -110,7 +110,10 @@ EOF
 
 cat > "$bin/openssl" <<'EOF'
 #!/usr/bin/env bash
-cp "$3" "$7"
+case " $* " in
+  *" -fingerprint "*) grep -qx CA-CACHY "$3" && echo "sha256 Fingerprint=2D:EC:B6:43:0E:3A:D1:22:1A:4E:6F:D3:20:00:29:7F:13:BE:51:DC:76:AB:76:F4:1F:26:FE:44:C5:E8:36:AD" || echo "sha256 Fingerprint=00:11" ;;
+  *) cp "$3" "$7" ;;
+esac
 EOF
 
 cat > "$bin/bootctl" <<'EOF'
@@ -307,6 +310,15 @@ echo 'GRUB_TOP_LEVEL="/boot/vmlinuz-mine"' >> "$root/etc/default/grub"
 echo x > "$root/boot/vmlinuz-mine"
 run setup --yes >/dev/null 2>&1
 check "own GRUB_TOP_LEVEL left alone" test "$(grep -c '^GRUB_TOP_LEVEL' "$root/etc/default/grub")" -eq 1 -a ! -e "$root/var/lib/fiordland/eac/grub-top-level"
+
+reset_root
+rm -f "$state/db/ca.der"
+touch "$state/bad-ca"
+if out=$(run setup --yes 2>&1); then fail "swapped CA accepted"; else ok "swapped CA refused"; fi
+check "swapped CA: says why" grep -q "is not the CachyOS EAC CA Fiordland expects" <<<"$out"
+check "swapped CA: not enrolled" test ! -e "$state/db/ca.der"
+check "swapped CA: nothing on the ESP" test ! -e "$esp/EFI/cachyos-eac"
+rm -f "$state/bad-ca"
 
 echo "$fails failed"
 [ "$fails" -eq 0 ]
