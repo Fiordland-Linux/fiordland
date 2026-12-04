@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=8">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=43">
+<link rel="stylesheet" href="/assets/site.css?v=44">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://fiordlandlinux.org/#org","name":"Fiordland Linux","url":"https://fiordlandlinux.org/","logo":"https://fiordlandlinux.org/assets/brand/icon-512.png","founder":{"@type":"Person","name":"Apollo","url":"https://apollo44.lat","sameAs":["https://github.com/3cfl"]},"sameAs":["https://github.com/Fiordland-Linux","https://discord.gg/gy4ANH2Q9V"]},{"@type":"WebSite","@id":"https://fiordlandlinux.org/#site","url":"https://fiordlandlinux.org/","name":"Fiordland Linux","publisher":{"@id":"https://fiordlandlinux.org/#org"}},{"@type":"SoftwareApplication","name":"Fiordland Linux","applicationCategory":"OperatingSystem","operatingSystem":"Linux","softwareVersion":"1.1.0","license":"https://www.gnu.org/licenses/gpl-3.0.html","downloadUrl":"https://fiordlandlinux.org/download/","url":"https://fiordlandlinux.org/","image":"https://fiordlandlinux.org/assets/og.png","description":"A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
 </head>
 <body>
@@ -79,18 +79,19 @@ tawaki install foo --from aur</code></pre><p>Packages are looked up in all three
 </section>
 <section class="plain-sec race-sec" id="speed" aria-labelledby="speed-h">
   <div class="wrap">
-    <h2 id="speed-h">Boots 2.7&times; faster than CachyOS</h2>
-    <p class="sub">Same virtual machine, same KDE Plasma desktop, three cold boots each. This replays the median boots in real time.</p>
-    <div class="race" data-scale="8">
-      <div class="race-top"><div class="race-clock" aria-hidden="true"><b>7.58</b><small>s</small></div><button class="btn ghost sm replay" type="button">Replay</button></div>
+    <h2 id="speed-h">Up and drawing 2.5&times; sooner than CachyOS</h2>
+    <p class="sub">Same virtual machine, three cold boots each, timed from kernel start to the first graphical display server. This replays the median boots in real time. Void Linux, with its tiny runit init, still gets there first.</p>
+    <div class="race" data-scale="9">
+      <div class="race-top"><div class="race-clock" aria-hidden="true"><b>8.16</b><small>s</small></div><button class="btn ghost sm replay" type="button">Replay</button></div>
       <ol class="lanes">
-        <li class="lane me done" data-s="2.78"><div class="who"><img src="/assets/brand/mark.svg" alt="" width="34" height="34"><div><b>Fiordland 1.1</b><span>KDE Plasma</span></div></div><div class="track"><div class="bar"></div><span class="flag">Desktop ready</span></div><div class="time">2.78 s</div></li>
-        <li class="lane cachy done" data-s="7.58"><div class="who"><img src="/assets/logos/cachyos.svg" alt="" width="34" height="34"><div><b>CachyOS</b><span>KDE Plasma</span></div></div><div class="track"><div class="bar"></div></div><div class="time">7.58 s</div></li>
+        <li class="lane void done" data-s="2.65"><div class="who"><img src="/assets/logos/void.svg" alt="" width="34" height="34"><div><b>Void Linux</b><span>runit, KDE Plasma on X11</span></div></div><div class="track"><div class="bar"></div></div><div class="time">2.65 s</div></li>
+        <li class="lane me done" data-s="3.21"><div class="who"><img src="/assets/brand/mark.svg?v=2" alt="" width="34" height="34"><div><b>Fiordland 1.1</b><span>KDE Plasma</span></div></div><div class="track"><div class="bar"></div><span class="flag">Display up</span></div><div class="time">3.21 s</div></li>
+        <li class="lane cachy done" data-s="8.16"><div class="who"><img src="/assets/logos/cachyos.svg" alt="" width="34" height="34"><div><b>CachyOS</b><span>KDE Plasma</span></div></div><div class="track"><div class="bar"></div></div><div class="time">8.16 s</div></li>
       </ol>
-      <div class="ticks" aria-hidden="true"><span>0 s</span><span>2 s</span><span>4 s</span><span>6 s</span><span>8 s</span></div>
-      <div class="race-stats"><div class="stat"><b>2.78 s</b><span>Fiordland median boot</span></div><div class="stat"><b>2.7&times;</b><span>faster than CachyOS 7.58 s</span></div><div class="stat"><b>4.8 s</b><span>less waiting on every boot</span></div></div>
+      <div class="ticks" aria-hidden="true"><span>0 s</span><span>3 s</span><span>6 s</span><span>9 s</span></div>
+      <div class="race-stats"><div class="stat"><b>3.21 s</b><span>Fiordland median, kernel to display</span></div><div class="stat"><b>2.5&times;</b><span>sooner than CachyOS 8.16 s</span></div><div class="stat"><b>0.56 s</b><span>Void Linux is ahead of us</span></div></div>
     </div>
-    <p class="race-note">Measured on 3 December 2026 in a KVM virtual machine with the same settings for both: Fiordland 1.1, and CachyOS from its 23 November 2026 ISO, each with KDE Plasma and default settings. The time is the total from <code>systemd-analyze</code>, kernel start to the default target, median of three boots. Firmware time is not included, and boot times on your PC will differ. CachyOS is ahead in other areas, see <a href="/why/">why Fiordland</a>.</p>
+    <p class="race-note">Measured on 4 December 2026 in a KVM virtual machine with the same settings for all three: 4 cores, 8 GB, UEFI. Fiordland 1.1 and CachyOS (23 November 2026 ISO) with KDE Plasma on Wayland, set to log in automatically, and Void Linux (2 February 2025 base, kernel 6.18, runit) with KDE Plasma and its SDDM login screen on X11. The time is from kernel start to the start of the first display server process (kwin_wayland or Xorg), read from <code>/proc</code>, median of three boots. Firmware time is not included, and boot times on your PC will differ. Void reaches its login screen, Fiordland and CachyOS their desktop session. Others are ahead in some areas, see <a href="/why/">why Fiordland</a>.</p>
   </div>
 </section>
 <section class="plain-sec" id="does" aria-labelledby="does-h">
@@ -129,6 +130,6 @@ tawaki install foo --from aur</code></pre><p>Packages are looked up in all three
 </footer>
 <script src="/assets/js/site.js?v=9" defer></script>
 <script src="/assets/js/nav.js?v=4" defer></script>
-<script src="/assets/js/race.js?v=1" defer></script>
+<script src="/assets/js/race.js?v=2" defer></script>
 </body>
 </html>
