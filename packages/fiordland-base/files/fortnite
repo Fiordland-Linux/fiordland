@@ -61,8 +61,10 @@ hw_ok() {
 }
 
 key_enrolled() {
+  local st
   [ -f "$DB_KEY" ] || return 1
-  "$LIB/secureboot" status 2>/dev/null | grep -q '^own key *enrolled'
+  st=$("$LIB/secureboot" status 2>/dev/null || true)
+  grep -q '^own key *enrolled' <<<"$st"
 }
 
 eac_installed() {
@@ -211,7 +213,7 @@ while :; do
   where
   draw
   [ "$status_only" -eq 1 ] && exit 0
-  [ "$AT" -eq "$last" ] && { say "${Rd}That step did not finish.${N} Guide: $GUIDE"; exit 1; }
+  [ "$last" -ge 0 ] && [ "$AT" -le "$last" ] && { say "${Rd}That step did not finish.${N} Check with sudo fiordland fortnite --status, and ask on Discord if it looks wrong. Guide: $GUIDE"; exit 1; }
   last=$AT
   case $AT in
     0) step_hw ;;
