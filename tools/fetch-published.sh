@@ -18,11 +18,15 @@ have=$(for f in "$dest"/*.pkg.tar.zst; do [ -e "$f" ] && tar -xOf "$f" .PKGINFO 
 for desc in "$tmp"/db/*/desc; do
   name=$(awk '/^%NAME%$/{getline; print; exit}' "$desc")
   file=$(awk '/^%FILENAME%$/{getline; print; exit}' "$desc")
+  sum=$(awk '/^%SHA256SUM%$/{getline; print; exit}' "$desc")
   grep -qxF -- "$name" <<<"$have" && continue
   case $file in */* | .* | "") echo "bad file name in the published db: $file" >&2; exit 1 ;; esac
   echo "adding published $name ($file)"
   curl -fsSL -o "$tmp/$file" "$PUBLISHED/$file"
   curl -fsSL -o "$tmp/$file.sig" "$PUBLISHED/$file.sig"
   verify "$tmp/$file" || { echo "the signature of $file is not valid" >&2; exit 1; }
+  echo "$sum  $tmp/$file" | sha256sum -c --quiet - || { echo "$file does not match the signed repo list" >&2; exit 1; }
+  got=$(tar -xOf "$tmp/$file" .PKGINFO | awk -F' = ' '$1=="pkgname"{print $2}')
+  [ "$got" = "$name" ] || { echo "$file contains $got, not $name" >&2; exit 1; }
   mv "$tmp/$file" "$tmp/$file.sig" "$dest/"
 done
