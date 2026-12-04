@@ -235,6 +235,24 @@ sign() {
   sign_all
 }
 
+hook() {
+  local kernel stage
+  [ "$(id -u)" -eq 0 ] && [ -f "$DB_KEY" ] && command -v sbctl >/dev/null && command -v sbverify >/dev/null || return 0
+  while IFS= read -r -d '' kernel; do
+    signed "$kernel" && continue
+    stage="$kernel.fiordland-new"
+    if sbctl sign -o "$stage" "$kernel" >/dev/null 2>&1 && signed "$stage"; then
+      sync
+      mv -f "$stage" "$kernel"
+      sbctl sign -s "$kernel" >/dev/null 2>&1 || true
+      echo "Signed $kernel for Secure Boot"
+    else
+      rm -f "$stage"
+      echo "WARNING: $kernel could not be signed. Run 'sudo fiordland secureboot sign' before you reboot." >&2
+    fi
+  done < <(kernels)
+}
+
 case ${1:-status} in
   status) status ;;
   setup)
@@ -242,6 +260,7 @@ case ${1:-status} in
     setup
     ;;
   sign) sign ;;
+  hook) hook ;;
   -h|--help|help) usage ;;
   *) usage 2 ;;
 esac
