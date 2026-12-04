@@ -51,6 +51,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("fiordland-dots")
     hl.exec_cmd("kuaka --tray")
     if installed("/usr/bin/kereru") then hl.exec_cmd("kereru --autostart") end
+    if installed("/usr/bin/rawaru") then hl.exec_cmd("rawaru --setup --autostart") end
 end)
 
 hl.config({

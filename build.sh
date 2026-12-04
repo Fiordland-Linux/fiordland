@@ -64,7 +64,7 @@ cleanwork() {
 cleanwork
 for f in repo/x86_64/*.pkg.tar.zst; do sudo rm -f "/var/cache/pacman/pkg/$(basename "$f")"; done
 sudo bash -c '
-  while sleep 2; do
+  while kill -0 '"$$"' 2>/dev/null && sleep 2; do
     for p in /proc/[0-9]*; do
       case "$(readlink "$p/root" 2>/dev/null)" in
         "'"$root"'"/work/*)
