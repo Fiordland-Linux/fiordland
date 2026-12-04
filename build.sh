@@ -36,6 +36,7 @@ mkdir -p repo/x86_64
 rm -f repo/x86_64/*
 cp packages/*/*.pkg.tar.zst packages/aur/out/*.pkg.tar.zst repo/x86_64/
 rm -f repo/x86_64/*-debug-*.pkg.tar.zst
+tools/fetch-published.sh repo/x86_64
 export GNUPGHOME=${FIORD_GNUPGHOME:-$HOME/.local/share/fiordland/signing}
 key=${FIORD_SIGN_KEY:-11DC7CDCCFD3CB71196EBEF1FD69DE77164F4200}
 if gpg --list-secret-keys "$key" >/dev/null 2>&1; then
