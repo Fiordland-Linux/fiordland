@@ -14,7 +14,7 @@ curl -fsSL -o "$tmp/fiordland.db.sig" "$PUBLISHED/fiordland.db.sig"
 verify "$tmp/fiordland.db" || { echo "the published fiordland.db signature is not valid" >&2; exit 1; }
 mkdir "$tmp/db"
 tar -xzf "$tmp/fiordland.db" -C "$tmp/db"
-have=$(for f in "$dest"/*.pkg.tar.zst; do [ -e "$f" ] && tar -xOf "$f" .PKGINFO | awk -F' = ' '$1=="pkgname"{print $2}'; done | sort -u)
+have=$(for f in "$dest"/*.pkg.tar.zst; do [ -e "$f" ] || continue; tar -xOf "$f" .PKGINFO | awk -F' = ' '$1=="pkgname"{print $2}'; done | sort -u)
 for desc in "$tmp"/db/*/desc; do
   name=$(awk '/^%NAME%$/{getline; print; exit}' "$desc")
   file=$(awk '/^%FILENAME%$/{getline; print; exit}' "$desc")
