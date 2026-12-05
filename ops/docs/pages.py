@@ -120,12 +120,14 @@ def home(ctx):
   </div>
   <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-base" d="M0 80V50L110 34L200 54L330 16L440 46L560 28L690 60L800 24L930 52L1040 20L1170 50L1290 30L1440 56V80Z"/></svg>
 </section>
-<section class="plain-sec count-sec" id="users" aria-labelledby="users-h" data-users hidden>
+<section class="band count-sec" id="users" aria-labelledby="users-h" data-users hidden>
+  <svg class="edge top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-light ghost" d="M0 80V30C160 -4 320 -4 480 30S800 64 960 30S1280 -4 1440 30V80Z"/><path class="to-light" d="M0 80V50C180 12 360 12 540 50S900 88 1080 50S1350 26 1440 38V80Z"/></svg>
   <div class="wrap count">
     <p class="count-n" aria-hidden="true"><span data-users-n>0</span></p>
     <h2 id="users-h"><span class="sr" data-users-a></span> <span data-users-s>computers</span> ran Fiordland <span data-users-w>this week</span></h2>
     <p class="count-sub">Each install checks in once a week, with no ID or hardware details. <a href="/privacy/#the-install-count">How it is counted</a></p>
   </div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-base ghost" d="M0 80V36C200 2 400 2 600 36S1000 70 1200 36S1380 16 1440 24V80Z"/><path class="to-base" d="M0 80V52C160 18 320 18 480 52S800 86 960 52S1280 18 1440 52V80Z"/></svg>
 </section>
 <section class="plain-sec" id="does" aria-labelledby="does-h">
   <div class="wrap split">
