@@ -50,6 +50,14 @@ def test_per_address_cap_resets_each_week(counter, clock):
     assert counter.hit("3", "1.2.3.4")
 
 
+def test_address_table_is_capped(mod, tmp_path, clock):
+    c = mod["Counter"](str(tmp_path / "c.json"), per_address=2, now=lambda: clock["t"], max_addresses=2)
+    assert c.hit("2", "a") and c.hit("2", "b")
+    assert not c.hit("2", "c")
+    assert c.hit("2", "a")
+    assert c.stats()["weeks"][0]["users"] == 3
+
+
 def test_stats_split_new_and_complete(counter, clock):
     counter.hit("1", "a")
     counter.hit("2", "b")

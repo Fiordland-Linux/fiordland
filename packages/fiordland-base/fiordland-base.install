@@ -5,10 +5,18 @@ _avahi() {
   systemctl try-restart avahi-daemon.service 2>/dev/null || true
 }
 
+_countme() {
+  [ -d /run/systemd/system ] && [ ! -e /run/archiso ] || return 0
+  systemctl daemon-reload 2>/dev/null || true
+  systemctl start fiordland-countme.timer 2>/dev/null || true
+}
+
 post_install() {
   _avahi
+  _countme
 }
 
 post_upgrade() {
   _avahi
+  _countme
 }

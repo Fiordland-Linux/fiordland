@@ -20,9 +20,10 @@ def week_of(ts):
 
 
 class Counter:
-    def __init__(self, path, per_address=5, now=time.time):
+    def __init__(self, path, per_address=5, now=time.time, max_addresses=200000):
         self.path = path
         self.per_address = per_address
+        self.max_addresses = max_addresses
         self.now = now
         self.lock = threading.Lock()
         self.weeks = self.load()
@@ -59,7 +60,7 @@ class Counter:
                 self.seen = {}
             key = hmac.new(self.salt, (address or "-").encode(), hashlib.sha256).digest()[:16]
             n = self.seen.get(key, 0)
-            if n >= self.per_address:
+            if n >= self.per_address or (n == 0 and len(self.seen) >= self.max_addresses):
                 return False
             self.seen[key] = n + 1
             counts = self.weeks.setdefault(w, {a: 0 for a in AGES})
