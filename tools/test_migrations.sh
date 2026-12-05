@@ -308,11 +308,15 @@ for p in $SSHD_PORTS; do echo "port $p"; done
 for a in $SSHD_LISTEN; do echo "listenaddress $a"; done
 echo "addressfamily any"
 EOF
+cat > "$T/sshbin/ss" <<'EOF'
+#!/bin/sh
+for a in $SS_LISTEN; do echo "tcp LISTEN 0 4096 $a 0.0.0.0:*"; done
+EOF
 chmod +x "$T/sshbin"/*
 ssh_run() {
   : > "$CALLS"
   printf 'ENABLED=no\n' > "$R/etc/ufw/ufw.conf"
-  env -i PATH="$T/sshbin:$R/usr/bin:$sb:/usr/bin:/bin" CALLS="$CALLS" HOME="$T" SSHD_PORTS="$1" SSHD_UNIT="${2:-}" SSHD_LISTEN="${3:-}" bash "$T/0007.sh"
+  env -i PATH="$T/sshbin:$R/usr/bin:$sb:/usr/bin:/bin" CALLS="$CALLS" HOME="$T" SSHD_PORTS="$1" SSHD_UNIT="${2:-}" SSHD_LISTEN="${3:-}" SS_LISTEN="${SS_LISTEN:-}" bash "$T/0007.sh"
   grep '^ufw limit' "$CALLS" | LC_ALL=C sort || true
 }
 check "the firewall keeps ssh open on the port sshd reports" "ufw limit 2222/tcp comment ssh" "$(ssh_run 2222)"
@@ -335,5 +339,9 @@ printf 'ListenAddress ::1\nPort 2226\n' > "$R/etc/ssh/sshd_config"
 check "an unbracketed v6 ListenAddress is not read as a port" "ufw limit 2226/tcp comment ssh" "$(ssh_run "")"
 rm -f "$R/etc/ssh/sshd_config"
 check "the migration still turns the firewall on" ENABLED=yes "$(cat "$R/etc/ufw/ufw.conf")"
+SS_LISTEN="127.0.0.1:631 0.0.0.0:2222" ssh_run 2222 >/dev/null
+check "loopback and ssh listeners still let the firewall turn on" ENABLED=yes "$(cat "$R/etc/ufw/ufw.conf")"
+SS_LISTEN="0.0.0.0:8080" ssh_run 2222 >/dev/null
+check "another public listener leaves the firewall off" ENABLED=no "$(cat "$R/etc/ufw/ufw.conf")"
 
 exit "$fails"
