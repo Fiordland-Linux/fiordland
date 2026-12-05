@@ -290,3 +290,5 @@ body:has(.nav.open){overflow:hidden}
 .count-sub{margin:0 auto;max-width:34em;color:var(--mu)}
 .count-sub a{white-space:nowrap}
 @media (max-width:760px){.count{padding:0 8px}.count-n{font-size:88px}.count h2{font-size:21px}}
+@media (max-width:760px){.cmp-wrap.card{overflow:visible;padding:0 14px 6px}.cmp{min-width:0;font-size:14px}.cmp,.cmp thead,.cmp tbody{display:block}.cmp tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.cmp thead{position:sticky;top:var(--hh);z-index:5;background:var(--bg2);border-bottom:1px solid var(--line)}.cmp thead td.f{display:none}.cmp thead th{padding:12px 4px 10px;font-size:13.5px}.cmp thead th img{height:26px;margin-bottom:3px}.cmp .g th{grid-column:1/-1;margin:0 -14px;padding:10px 14px}.cmp tbody th[scope=row]{grid-column:1/-1;width:auto;border-bottom:0;padding:14px 2px 6px;color:var(--hd)}.cmp tbody td{padding:2px 6px 14px;font-size:13px;line-height:1.35;overflow-wrap:anywhere;background:none}.cmp tbody td.y,.cmp tbody td.n{font-size:20px;line-height:1.1}.cmp thead th.f{color:var(--lb)}.cmp tbody td.f{background:none}}
+@media (max-width:760px){.page :is(p,li)>code{overflow-wrap:anywhere}}
