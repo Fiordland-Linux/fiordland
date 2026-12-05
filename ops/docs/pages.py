@@ -112,7 +112,7 @@ def home(ctx):
 <section class="band" id="inside" aria-labelledby="inside-h">
   <div class="wrap">
     <h2 id="inside-h">What is inside</h2>
-    <p class="sub">Fiordland ships its own installer, package manager and shell. Pick a part to see it.</p>
+    <p class="sub">Fiordland ships its own installer and package manager, and sets up any of 24 desktops. Pick a part to see it.</p>
     <div class="zen-grid">
       <div class="zen-list" role="tablist" aria-orientation="vertical" aria-label="Parts of Fiordland">{tabs}</div>
       <div class="zen-view">{panels}</div>
@@ -146,7 +146,7 @@ def home(ctx):
         {"@type": "WebSite", "@id": BASE + "/#site", "url": BASE + "/", "name": "Fiordland Linux", "publisher": {"@id": BASE + "/#org"}},
         {"@type": "SoftwareApplication", "name": "Fiordland Linux", "applicationCategory": "OperatingSystem", "operatingSystem": "Linux", "softwareVersion": ctx["ver"],
          "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": BASE + "/download/", "url": BASE + "/", "image": BASE + "/assets/og.png",
-         "description": "A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
+         "description": "A Linux distribution based on Arch, with its own kernel, installer, package manager and update app.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
     ]
     return main, ld
 
@@ -202,7 +202,7 @@ def about(ctx):
 <p>For bugs and ideas, use <a href="{GH}/issues/new/choose">GitHub issues</a>. For questions, the <a href="{DISCORD}">Discord</a> and the wiki <a href="/wiki/Help_desk">help desk</a> are the fastest. For anything else, write to <a href="mailto:{MAIL}">{MAIL}</a>. Security problems go through the <a href="/security/">security policy</a>.</p>
 </section>"""
     return ("About Fiordland", "What Fiordland Linux is, how it got its name, how it grew from a beta to Fiordland 1, who makes it and what it is made of.",
-            "A distribution based on Arch, made in the open, with its own installer, package manager, update app and desktop shell.", inner)
+            "A distribution based on Arch, made in the open, with its own kernel, installer, package manager and update app.", inner)
 
 
 PROJECTS = [

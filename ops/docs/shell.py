@@ -9,7 +9,7 @@ DONATE = "https://donate.stripe.com/8x25kFfe96fn0WL6X12wU00"
 DISCORD = "https://discord.gg/gy4ANH2Q9V"
 MAIL = "fiordlandlinux@gmail.com"
 CSS_V, JS_V, SITE_JS_V, OG_V = "42", "4", "9", "8"
-TAGLINE = "A Linux distribution based on Arch, with its own kernel, installer, package manager and desktop shell."
+TAGLINE = "A Linux distribution based on Arch, with its own kernel, installer, package manager and update app."
 
 MENUS = [
     ("Fiordland", ("/about/", "/software/", "/why/", "/low-end/", "/news/"), [

@@ -116,7 +116,7 @@ ctx = {"latest": (notes[0][1], notes[0][2], notes[0][3]), "ver": version, "shown
        "history": [(v, title, posted, pages.RELEASE_BLURBS.get(v, "")) for v, title, posted, _ in reversed(notes)]}
 
 main, ld = pages.home(ctx)
-emit("/", shell.document("Fiordland Linux", "An Arch-based Linux desktop with its own kernel, installer, package manager and shell. Snapshots to undo updates, fixes that arrive with updates, Flathub and one-command gaming.",
+emit("/", shell.document("Fiordland Linux", "An Arch-based Linux desktop with its own kernel, installer, package manager and update app. Snapshots to undo updates, fixes that arrive with updates, Flathub and one-command gaming.",
                          "/", main, full_title=True, ld=ld))
 emit("/news/", news_page(notes))
 
