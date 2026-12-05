@@ -28,7 +28,7 @@ To know roughly how many people use Fiordland, each installed system is counted 
 - So that one address can't inflate the count, the server accepts at most 5 counts per address per week. It holds addresses only in memory, as a keyed hash whose key changes every week, and never writes them anywhere.
 - The live ISO is never counted, and neither are test virtual machines started with the `fiordland.countme=off` credential.
 - `fiordland countme` shows exactly what will be sent. `sudo fiordland countme off` turns it off, and `sudo fiordland countme on` turns it back on.
-- The number on the homepage is last week's count of installs older than a week, so test installs that only last a few days are left out. It counts computers, not people, and misses any computer that was off or offline all week.
+- The number on the homepage is how many computers sent the count this week, or last week if that was more, because the count starts over every Monday. It counts computers, not people, and misses any computer that was off or offline all week. The team's test machines are left out.
 
 It is the same idea as Fedora's countme.
 

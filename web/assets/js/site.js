@@ -107,11 +107,15 @@ if (badge) {
 const users = document.querySelectorAll("[data-users]");
 if (users.length) {
   fetch("/stats.json", { cache: "no-cache" }).then(r => (r.ok ? r.json() : null)).then(d => {
-    const done = (d?.weeks || []).filter(w => w.complete && w.week >= "2026-W50");
-    const last = done[done.length - 1];
-    if (!last || !(last.users > 0)) return;
+    const sum = w => (w ? Object.values(w.ages || {}).reduce((a, b) => a + b, 0) : 0);
+    const weeks = (d?.weeks || []).filter(w => w.week >= "2026-W49");
+    const now = weeks.filter(w => !w.complete).pop();
+    const prev = weeks.filter(w => w.complete).pop();
+    const n = Math.max(sum(now), sum(prev));
+    if (!(n > 0)) return;
     users.forEach(e => {
-      e.querySelector("[data-users-n]").textContent = last.users.toLocaleString("en");
+      e.querySelector("[data-users-n]").textContent = n.toLocaleString("en");
+      e.querySelector("[data-users-s]").textContent = n === 1 ? "computer runs" : "computers run";
       e.hidden = false;
     });
   }).catch(() => {});
