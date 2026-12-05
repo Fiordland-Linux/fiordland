@@ -34,6 +34,7 @@ exec qemu-system-x86_64 \
   -device virtio-vga-gl,xres=1600,yres=900 "${display[@]}" \
   -device qemu-xhci -device usb-tablet \
   -nic user,model=virtio-net-pci \
+  -smbios type=11,value=io.systemd.credential:fiordland.countme=off \
   -qmp unix:vm/qmp.sock,server,nowait \
   -device virtio-serial -chardev socket,path=vm/qga.sock,server=on,wait=off,id=qga0 \
   -device virtserialport,chardev=qga0,name=org.qemu.guest_agent.0 \

@@ -1,0 +1,11 @@
+[Unit]
+Description=Count this install once a week, without any ID
+Documentation=https://fiordlandlinux.org/privacy/
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=6h
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

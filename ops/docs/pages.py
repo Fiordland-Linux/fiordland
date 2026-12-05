@@ -101,9 +101,10 @@ def home(ctx):
     <div class="hero-copy">
       <a class="badge" href="/news/#v{ver}"><span class="dot"></span><span class="shine">Fiordland {shown} &middot; <span id="dl-ver">{dlver}</span></span></a>
       <h1>Fiordland Linux</h1>
-      <p class="lede">An Arch-based desktop you install once and keep. Its own kernel, installer, package manager and Hyprland shell; snapshots that undo a bad update from the boot menu; fixes that reach older installs with updates; and settings that adapt from a ten-year-old laptop to a gaming desktop. Steam and Proton are one command away.</p>
+      <p class="lede">An Arch-based desktop you install once and keep. Its own kernel, installer, package manager and update app; snapshots that undo a bad update from the boot menu; fixes that reach older installs with updates; and settings that adapt from a ten-year-old laptop to a gaming desktop. Steam and Proton are one command away.</p>
       <div class="cta"><a class="btn" href="/download/">Download</a><a class="btn ghost" href="/why/">Why Fiordland</a></div>
       <p class="meta" id="dl-meta">x86_64 &middot; about 3 GB</p>
+      <p class="meta users" data-users hidden><a href="/privacy/#the-install-count"><span data-users-n></span> computers ran Fiordland last week</a></p>
     </div>
     <div class="laptop"><div class="lid"><img src="/assets/shots/plasma.webp?v=3" alt="The Fiordland live session: KDE Plasma with Breeze Dark, Dolphin and Konsole running tawaki search" width="1920" height="1080"></div><div class="base"></div></div>
   </div>

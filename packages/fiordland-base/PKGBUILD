@@ -1,6 +1,6 @@
 pkgname=fiordland-base
 pkgver=1.1.0
-pkgrel=15
+pkgrel=16
 install=fiordland-base.install
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
@@ -47,6 +47,7 @@ package() {
   install -Dm755 "$f/fortnite" "$pkgdir/usr/lib/fiordland/fortnite"
   install -Dm755 "$f/dns" "$pkgdir/usr/lib/fiordland/dns"
   install -Dm755 "$f/secureboot" "$pkgdir/usr/lib/fiordland/secureboot"
+  install -Dm755 "$f/countme" "$pkgdir/usr/lib/fiordland/countme"
   install -Dm644 "$f/secureboot.hook" "$pkgdir/usr/share/libalpm/hooks/95-fiordland-secureboot.hook"
   install -Dm644 "$f/lib.sh" "$pkgdir/usr/lib/fiordland/lib.sh"
   install -Dm755 -t "$pkgdir/usr/lib/fiordland/migrations" "$f"/migrations/*.sh
@@ -58,4 +59,6 @@ package() {
   done < <(find . -type f -print0)
   install -d "$pkgdir/usr/lib/systemd/user/default.target.wants"
   ln -s ../fiordland-user-dirs.service "$pkgdir/usr/lib/systemd/user/default.target.wants/fiordland-user-dirs.service"
+  install -d "$pkgdir/usr/lib/systemd/system/timers.target.wants"
+  ln -s ../fiordland-countme.timer "$pkgdir/usr/lib/systemd/system/timers.target.wants/fiordland-countme.timer"
 }

@@ -30,7 +30,8 @@ jobs:
       - run: bash tools/test_eac_check.sh
       - run: bash tools/test_eac_setup.sh
       - run: bash tools/test_release_iso.sh
-      - run: python3 -m pytest -q bot tools/test_github_hooks.py ops/mirrors/test_mirrors.py ops/stable/test_stablectl.py tools/test_cef_check.py
+      - run: bash tools/test_countme.sh
+      - run: python3 -m pytest -q bot tools/test_github_hooks.py tools/test_countme_server.py ops/mirrors/test_mirrors.py ops/stable/test_stablectl.py tools/test_cef_check.py
       - run: bash ops/stable/test_deploy.sh
       - run: bash ops/stable/test_auto.sh
       - run: python3 -m py_compile ops/docs/build.py && mkdir -p "$RUNNER_TEMP/site" && python3 ops/docs/build.py "$RUNNER_TEMP/site" 0

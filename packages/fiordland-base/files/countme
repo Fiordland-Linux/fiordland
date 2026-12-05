@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+URL=${COUNTME_URL:-https://fiordlandlinux.org/countme}
+CONF=${COUNTME_CONF:-/etc/fiordland/countme}
+STATE=${COUNTME_STATE:-${STATE_DIRECTORY:-/var/lib/fiordland-countme}/state}
+CRED=${COUNTME_CRED:-${CREDENTIALS_DIRECTORY:-/run/credentials/@system}/fiordland.countme}
+LIVE=${COUNTME_LIVE:-/run/archiso}
+MACHINE_ID=${COUNTME_MACHINE_ID:-/etc/machine-id}
+
+now() { echo "${COUNTME_NOW:-$(date +%s)}"; }
+week() { date -u -d "@$(now)" +%G-W%V; }
+
+value() {
+  [ -r "$1" ] || return 0
+  tr -d '[:space:]' <"$1" | tr '[:upper:]' '[:lower:]'
+}
+
+why_off() {
+  [ -e "$LIVE" ] && { echo "this is the live ISO"; return; }
+  [ "$(value "$CRED")" = off ] && { echo "turned off for this virtual machine"; return; }
+  [ "$(value "$CONF")" = off ] && { echo "turned off in $CONF"; return; }
+  return 0
+}
+
+state_get() {
+  [ -r "$STATE" ] || return 0
+  sed -n "s/^$1=//p" "$STATE" | head -1
+}
+
+state_write() {
+  local first=$1 sent=$2
+  mkdir -p "$(dirname "$STATE")"
+  printf 'first=%s\nsent=%s\n' "$first" "$sent" >"$STATE.tmp"
+  mv -f "$STATE.tmp" "$STATE"
+}
+
+installed() {
+  local born first
+  born=$(stat -c %W "$MACHINE_ID" 2>/dev/null || echo 0)
+  first=$(state_get first)
+  first=${first:-$(now)}
+  [[ $born =~ ^[0-9]+$ ]] || born=0
+  [[ $first =~ ^[0-9]+$ ]] || first=$(now)
+  if [ "$born" -gt 0 ] && [ "$born" -lt "$first" ]; then
+    echo "$born"
+  else
+    echo "$first"
+  fi
+}
+
+bucket() {
+  local days=$(( ($(now) - $1) / 86400 ))
+  if [ "$days" -lt 7 ]; then echo 1
+  elif [ "$days" -lt 30 ]; then echo 2
+  elif [ "$days" -lt 183 ]; then echo 3
+  else echo 4
+  fi
+}
+
+run() {
+  local off first w
+  off=$(why_off)
+  [ -z "$off" ] || return 0
+  first=$(installed)
+  w=$(week)
+  if [ "$(state_get sent)" = "$w" ]; then
+    state_write "$first" "$w"
+    return 0
+  fi
+  curl -fsS --max-time 20 --retry 2 --retry-delay 10 -o /dev/null \
+    -A "fiordland-countme/1" -H "Accept:" "$URL?age=$(bucket "$first")"
+  state_write "$first" "$w"
+}
+
+status() {
+  local off first sent
+  off=$(why_off)
+  first=$(installed)
+  sent=$(state_get sent)
+  if [ -n "$off" ]; then
+    echo "counting   off ($off)"
+  else
+    echo "counting   on"
+  fi
+  if [ -z "$sent" ] && [ "$(id -u)" -ne 0 ]; then
+    sent="unknown, run with sudo to see"
+  fi
+  echo "last sent  ${sent:-never} (once a week at most)"
+  echo "next send  $URL?age=$(bucket "$first")"
+  echo "           no ID, hostname, hardware or app details, only how long ago this system was installed:"
+  echo "           1 = this week, 2 = this month, 3 = within 6 months, 4 = longer"
+  echo "turn off   sudo fiordland countme off"
+}
+
+set_conf() {
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "fiordland countme $1: run it with sudo" >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$CONF")"
+  echo "$1" >"$CONF"
+  echo "counting turned $1"
+}
+
+case ${1:-status} in
+  run) run ;;
+  status) status ;;
+  on|off) set_conf "$1" ;;
+  *) echo "usage: fiordland countme [status|on|off]" >&2; exit 2 ;;
+esac

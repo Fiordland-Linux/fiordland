@@ -1,0 +1,32 @@
+[Unit]
+Description=Fiordland weekly install count
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I /usr/local/bin/fiordland-countme-server
+Environment=STATE_FILE=/var/lib/fiordland-countme/counts.json
+Environment=COUNTME_LISTEN=127.0.0.1:8472
+Environment=COUNTME_PER_ADDRESS=5
+DynamicUser=yes
+StateDirectory=fiordland-countme
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

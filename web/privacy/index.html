@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy | Fiordland Linux</title>
-<meta name="description" content="What Fiordland Linux, its website and its wiki collect: no telemetry, no analytics, and ISO download counts without IP addresses.">
+<meta name="description" content="What Fiordland Linux, its website and its wiki collect: no telemetry or analytics, an anonymous weekly install count, and ISO download counts without IP addresses.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="https://fiordlandlinux.org/privacy/">
 <meta name="theme-color" content="#1c1c1c">
@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fiordlandlinux.org/privacy/">
 <meta property="og:title" content="Privacy | Fiordland Linux">
-<meta property="og:description" content="What Fiordland Linux, its website and its wiki collect: no telemetry, no analytics, and ISO download counts without IP addresses.">
+<meta property="og:description" content="What Fiordland Linux, its website and its wiki collect: no telemetry or analytics, an anonymous weekly install count, and ISO download counts without IP addresses.">
 <meta property="og:image" content="https://fiordlandlinux.org/assets/og.png?v=8">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,11 +26,11 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Privacy | Fiordland Linux">
-<meta name="twitter:description" content="What Fiordland Linux, its website and its wiki collect: no telemetry, no analytics, and ISO download counts without IP addresses.">
+<meta name="twitter:description" content="What Fiordland Linux, its website and its wiki collect: no telemetry or analytics, an anonymous weekly install count, and ISO download counts without IP addresses.">
 <meta name="twitter:image" content="https://fiordlandlinux.org/assets/og.png?v=8">
 <meta name="twitter:image:alt" content="Fiordland Linux logo and tagline">
 <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=42">
+<link rel="stylesheet" href="/assets/site.css?v=45">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://fiordlandlinux.org/"},{"@type":"ListItem","position":2,"name":"Privacy","item":"https://fiordlandlinux.org/privacy/"}]}]}</script>
 </head>
 <body>
@@ -49,14 +49,18 @@
     <a class="btn sm" href="/download/">Download</a>
   </div>
 </header>
-<section class="page-head"><div class="wrap"><h1>Privacy</h1><p class="lede">Fiordland collects as little as it can. The operating system sends no telemetry, the website has no analytics, trackers or ads, and nothing is sold or shared for marketing.</p></div><svg class="edge" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path class="to-base" d="M0 52C180 92 360 94 560 62C760 30 940 8 1140 30C1260 43 1360 60 1440 52V90H0Z"/></svg></section>
+<section class="page-head"><div class="wrap"><h1>Privacy</h1><p class="lede">Fiordland collects as little as it can. The operating system sends no telemetry about you or what you do, the website has no analytics, trackers or ads, and nothing is sold or shared for marketing. The one thing Fiordland counts is how many systems are installed, once a week and without any ID (see <a href="#the-install-count">the install count</a>).</p></div><svg class="edge" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path class="to-base" d="M0 52C180 92 360 94 560 62C760 30 940 8 1140 30C1260 43 1360 60 1440 52V90H0Z"/></svg></section>
 <main id="main" class="wrap page">
 <h2 id="the-operating-system">The operating system</h2>
-<p>Fiordland has no usage statistics, crash reporting or hardware survey. It also turns off the background contacts that Arch and KDE make by default: the NetworkManager connectivity check, the avahi announcement of your hostname and IP address on the local network, the Discover update notifier, and Firefox telemetry, studies and sponsored content.</p>
+<p>Fiordland has no crash reporting, hardware survey or statistics about how you use your computer. It also turns off the background contacts that Arch and KDE make by default: the NetworkManager connectivity check, the avahi announcement of your hostname and IP address on the local network, the Discover update notifier, and Firefox telemetry, studies and sponsored content.</p>
 <p>What an installed system still contacts on its own, and why:</p>
-<ul><li>Kuaka, the update app, checks for updates 90 seconds after you sign in and then every 6 hours. That check reaches your package mirror, Flathub, and <code>fiordlandlinux.org</code> for the release notes and the Arch Linux news, so it can warn you before an update that needs manual steps. You can set the interval anywhere from 1 hour to once a week in Kuaka's settings.</li><li><code>systemd-timesyncd</code> keeps the clock right using <code>arch.pool.ntp.org</code>.</li><li>Weekly or slower: reflector refreshes the mirror list from <code>archlinux.org</code>, pkgfile refreshes its file index from your mirror, and the Arch keyring syncs its keys over WKD.</li><li>Daily: tawaki refreshes the Flathub app catalogue, and fwupd checks the LVFS firmware list.</li><li>Package updates, when you run them, come from <code>fiordlandlinux.org</code>, the Arch Linux and CachyOS mirrors, and Flathub.</li><li>Apps you install yourself (browsers, Steam, Discord and so on) follow their own privacy policies.</li></ul>
+<ul><li>Kuaka, the update app, checks for updates 90 seconds after you sign in and then every 6 hours. That check reaches your package mirror, Flathub, and <code>fiordlandlinux.org</code> for the release notes and the Arch Linux news, so it can warn you before an update that needs manual steps. You can set the interval anywhere from 1 hour to once a week in Kuaka's settings.</li><li><code>systemd-timesyncd</code> keeps the clock right using <code>arch.pool.ntp.org</code>.</li><li>Once a week: the install count sends one request to <code>fiordlandlinux.org</code>, described below.</li><li>Weekly or slower: reflector refreshes the mirror list from <code>archlinux.org</code>, pkgfile refreshes its file index from your mirror, and the Arch keyring syncs its keys over WKD.</li><li>Daily: tawaki refreshes the Flathub app catalogue, and fwupd checks the LVFS firmware list.</li><li>Package updates, when you run them, come from <code>fiordlandlinux.org</code>, the Arch Linux and CachyOS mirrors, and Flathub.</li><li>Apps you install yourself (browsers, Steam, Discord and so on) follow their own privacy policies.</li></ul>
 <p>We checked this list by recording every packet a fresh install sent during its first ten minutes after sign in. The only names it looked up were the time server, the package mirror, Flathub and <code>fiordlandlinux.org</code>.</p>
 <p>These requests carry what any download carries: your IP address and the file being fetched. Fiordland's own servers do not log them, apart from ISO downloads (see below).</p>
+<h2 id="the-install-count">The install count</h2>
+<p>To know roughly how many people use Fiordland, each installed system is counted once a week. A timer sends one request to <code>https://fiordlandlinux.org/countme?age=N</code>, where N says only how long ago the system was installed: 1 within a week, 2 within a month, 3 within six months, 4 longer. It sends no ID, hostname, hardware, location or app details, and every system sends the same user agent, so one week's count can't be linked to the next or to you.</p>
+<ul><li>The server stores one number per week and age, and nothing else. The <a href="https://fiordlandlinux.org/stats.json">published totals</a> are those same numbers.</li><li>So that one address can't inflate the count, the server accepts at most 5 counts per address per week. It holds addresses only in memory, as a keyed hash whose key changes every week, and never writes them anywhere.</li><li>The live ISO is never counted, and neither are test virtual machines started with the <code>fiordland.countme=off</code> credential.</li><li><code>fiordland countme</code> shows exactly what will be sent. <code>sudo fiordland countme off</code> turns it off, and <code>sudo fiordland countme on</code> turns it back on.</li><li>The number on the homepage is last week's count of installs older than a week, so test installs that only last a few days are left out. It counts computers, not people, and misses any computer that was off or offline all week.</li></ul>
+<p>It is the same idea as Fedora's countme.</p>
 <h2 id="the-website">The website</h2>
 <p><code>fiordlandlinux.org</code> sets no cookies and loads no scripts, fonts or images from other sites.</p>
 <ul><li>Only ISO downloads are logged, to count them. The log keeps the time, the file and the response size. It drops your IP address, port and every request header, and it rotates after a few megabytes.</li><li>The mirrors page asks which country you are in, using the country Cloudflare already attaches to the request, to suggest a nearby mirror. The answer is not stored.</li><li>The site is served through Cloudflare, which handles the connection before it reaches Fiordland's server. Cloudflare's own <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a> covers what it processes.</li></ul>
@@ -82,7 +86,7 @@
   <div class="wrap foot-badge"><span class="badge88"><button type="button" class="badge88-btn" title="Copy the HTML for this button"><img src="/assets/fiordland-88x31.gif?v=2" width="88" height="31" alt="Powered by Fiordland Linux"></button><span class="badge88-msg">Use Fiordland? Click to copy our button for your site.</span></span></div>
   <div class="wrap foot-bot"><span>Linux is the registered trademark of Linus Torvalds in the U.S. and other countries.</span><span><a href="/privacy/">Privacy</a> &middot; <a href="/conduct/">Code of conduct</a> &middot; <a href="mailto:fiordlandlinux@gmail.com">fiordlandlinux@gmail.com</a> &middot; Created by <a href="https://apollo44.lat" rel="author">Apollo</a> (<a href="https://github.com/3cfl">3cfl</a>)</span></div>
 </footer>
-<script src="/assets/js/site.js?v=9" defer></script>
+<script src="/assets/js/site.js?v=10" defer></script>
 <script src="/assets/js/nav.js?v=4" defer></script>
 </body>
 </html>

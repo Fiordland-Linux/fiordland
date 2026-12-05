@@ -104,4 +104,16 @@ if (badge) {
     t = setTimeout(() => { msg.textContent = base; }, 3000);
   });
 }
+const users = document.querySelectorAll("[data-users]");
+if (users.length) {
+  fetch("/stats.json", { cache: "no-cache" }).then(r => (r.ok ? r.json() : null)).then(d => {
+    const done = (d?.weeks || []).filter(w => w.complete && w.week >= "2026-W50");
+    const last = done[done.length - 1];
+    if (!last || !(last.users > 0)) return;
+    users.forEach(e => {
+      e.querySelector("[data-users-n]").textContent = last.users.toLocaleString("en");
+      e.hidden = false;
+    });
+  }).catch(() => {});
+}
 })();
