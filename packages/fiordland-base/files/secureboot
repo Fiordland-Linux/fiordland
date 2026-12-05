@@ -163,7 +163,10 @@ sign_all() {
   fi
   while IFS= read -r -d '' kernel; do
     stage="$kernel.fiordland-new"
-    sbctl sign -o "$stage" "$kernel" >/dev/null && signed "$stage" || { rm -f "$stage"; die "$kernel could not be signed. It was left as it was."; }
+    if ! sbctl sign -o "$stage" "$kernel" >/dev/null || ! signed "$stage"; then
+      rm -f "$stage"
+      die "$kernel could not be signed. It was left as it was."
+    fi
     sync
     mv -f "$stage" "$kernel"
     sbctl sign -s "$kernel" >/dev/null

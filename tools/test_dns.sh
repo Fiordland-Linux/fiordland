@@ -24,7 +24,7 @@ echo 0
 B
 chmod +x "$t"/bin/*
 export T=$t PATH=$t/bin:$PATH
-reset() { rm -rf "$t/etc" "$t/calls" "$t/dns-ok"; mkdir -p "$t/etc"; echo "nameserver 192.168.1.1" > "$t/etc/resolv.conf"; }
+reset() { rm -rf "${t:?}/etc" "$t/calls" "$t/dns-ok"; mkdir -p "$t/etc"; echo "nameserver 192.168.1.1" > "$t/etc/resolv.conf"; }
 
 reset
 touch "$t/dns-ok"

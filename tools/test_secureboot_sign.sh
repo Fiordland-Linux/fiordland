@@ -48,7 +48,7 @@ setup() {
 run() {
   ( . "$t/fn.sh"
     signed() { grep -q ' SIGNED$' "$1"; }
-    GRUB_MODULES=x ESP=$t/esp GRUB=$t/esp/EFI/fiordland/grubx64.efi GRUB_ID=fiordland FALLBACK=$t/esp/EFI/BOOT/BOOTX64.EFI
+    export GRUB_MODULES=x ESP=$t/esp GRUB=$t/esp/EFI/fiordland/grubx64.efi GRUB_ID=fiordland FALLBACK=$t/esp/EFI/BOOT/BOOTX64.EFI
     sign_all ) >/dev/null 2>&1
 }
 

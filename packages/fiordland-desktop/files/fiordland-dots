@@ -220,8 +220,7 @@ run() {
 }
 
 flush_input() {
-  local junk
-  while read -r -t 0.05 -n 4096 junk; do :; done
+  while read -r -t 0.05 -n 4096 _; do :; done
 }
 
 online() {
@@ -294,15 +293,14 @@ wifi_pick() {
 }
 
 net_step() {
-  local k i
   echo "${bold}You are not online.${reset} The installer needs the internet."
   while :; do
     echo "Press Enter to pick a Wi-Fi network, or plug in a network cable (this continues by itself)."
     flush_input
     until online; do
-      if read -rt 5 k; then
+      if read -rt 5 _; then
         if wifi_pick; then
-          for i in 1 2 3 4 5 6; do online && break; sleep 2; done
+          for _ in 1 2 3 4 5 6; do online && break; sleep 2; done
         fi
         online && break
         continue 2
