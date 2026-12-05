@@ -175,13 +175,36 @@ EOF
   mv -T -- "$tmp" "$cfg"
 }
 
+ensure_paru() {
+  local d rc
+  command -v paru >/dev/null && return 0
+  echo "${dim}Setting up paru, the AUR helper caelestia uses${reset}"
+  sudo pacman -S --needed git base-devel || return 1
+  mkdir -p -- "${XDG_CACHE_HOME:-$HOME/.cache}" || return 1
+  d=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/fiordland-dots-paru.XXXXXXXX") || return 1
+  git clone -q --depth=1 https://aur.archlinux.org/paru-bin.git "$d/paru-bin" &&
+    (cd "$d/paru-bin" && makepkg -si --needed)
+  rc=$?
+  rm -rf -- "$d"
+  [[ $rc -eq 0 ]] && command -v paru >/dev/null || {
+    echo "Couldn't set up paru." >&2
+    return 1
+  }
+}
+
 run() {
   case $id in
     caelestia)
       local src="${XDG_DATA_HOME:-$HOME/.local/share}/fiordland/dots/caelestia"
       local cfg="${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/cli.json"
       local state="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/dots"
-      sudo pacman -S --needed caelestia-cli || return 1
+      if ! pacman -Q caelestia-cli >/dev/null 2>&1; then
+        if pacman -Si caelestia-cli >/dev/null 2>&1; then
+          sudo pacman -S --needed caelestia-cli || return 1
+        else
+          ensure_paru && paru -S --needed caelestia-cli || return 1
+        fi
+      fi
       checkout caelestia "$src" && caelestia_source "$src" "$cfg" || return 1
       caelestia install || return 1
       [[ $(git -C "$state" rev-parse HEAD 2>/dev/null) == "${pin[caelestia]}" ]] || {
@@ -219,15 +242,22 @@ run() {
   esac
 }
 
+flush_input() {
+  local junk
+  while read -r -t 0.05 -n 4096 junk; do :; done
+}
+
 clear
 echo "${bold}${blue}Setting up $id${reset}"
 echo "${dim}This runs the $id project's installer at a reviewed version. It asks for your password and may ask a few questions.${reset}"
 echo
 until curl -fsI --max-time 5 https://github.com >/dev/null 2>&1; do
-  echo "${dim}Waiting for an internet connection...${reset}"
+  echo "${dim}Waiting for an internet connection. This continues by itself once you are online; nothing typed here is used.${reset}"
   sleep 5
 done
+flush_input
 read -rp "Press Enter to start, or Ctrl+C to skip. "
+flush_input
 if [[ $(cat /etc/fiordland/channel 2>/dev/null) == stable ]]; then
   echo "${dim}Syncing system packages with the stable channel first${reset}"
   if ! sudo pacman -Syuu; then

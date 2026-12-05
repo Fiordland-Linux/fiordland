@@ -1,6 +1,6 @@
 pkgname=fiordland-desktop
 pkgver=1.0
-pkgrel=37
+pkgrel=38
 pkgdesc="Fiordland Linux desktop defaults and branding"
 arch=('any')
 url='https://fiordlandlinux.org'
@@ -30,6 +30,8 @@ package() {
   install -Dm644 "$f/bashrc" "$pkgdir/usr/share/fiordland/bashrc"
   install -Dm755 "$f/fiordland-dots" "$pkgdir/usr/bin/fiordland-dots"
   install -Dm755 "$f/fiordland-rollback" "$pkgdir/usr/bin/fiordland-rollback"
+  install -Dm755 "$f/polkit-agent" "$pkgdir/usr/lib/fiordland/polkit-agent"
+  install -Dm644 "$f/polkit-agent.desktop" "$pkgdir/usr/share/fiordland/xdg/autostart/fiordland-polkit-agent.desktop"
   install -Dm644 "$f/hypr/hyprland.lua" "$pkgdir/usr/share/fiordland/hyprland.lua"
   install -Dm644 /dev/stdin "$pkgdir/etc/profile.d/fiordland.sh" <<< "case \":\${XDG_CONFIG_DIRS:-}:\" in *:/usr/share/fiordland/xdg:*) ;; *) export XDG_CONFIG_DIRS=\"/usr/share/fiordland/xdg:\${XDG_CONFIG_DIRS:-/etc/xdg}\" ;; esac"
   install -Dm644 /dev/stdin "$pkgdir/usr/lib/environment.d/40-fiordland.conf" <<< "XDG_CONFIG_DIRS=/usr/share/fiordland/xdg:\${XDG_CONFIG_DIRS:-/etc/xdg}"

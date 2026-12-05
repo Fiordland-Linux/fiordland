@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fiordland password prompt
+Exec=/usr/lib/fiordland/polkit-agent
+NoDisplay=true
+NotShowIn=GNOME;KDE;XFCE;MATE;Cinnamon;Budgie;LXQt;Deepin;Pantheon;COSMIC;Hyprland;
+X-GNOME-Autostart-enabled=true

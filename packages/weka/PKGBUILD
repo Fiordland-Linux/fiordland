@@ -1,5 +1,5 @@
 pkgname=weka
-pkgver=1.1.1
+pkgver=1.1.2
 pkgrel=1
 pkgdesc="Swap Fiordland desktops and window managers cleanly"
 arch=('any')
@@ -7,7 +7,7 @@ url="https://github.com/Fiordland-Linux/weka"
 license=('GPL-3.0-only')
 depends=('python' 'pyside6' 'qt6-wayland' 'polkit' 'pacman' 'inter-font' 'ttf-jetbrains-mono')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('6b0f7ad2587b3b84f9228541de1d570895f1344fb9302193323eed6839001470')
+sha256sums=('52d3ea313505ad90ed9263c550b2134dbc95f52e821fa51f1dfc4011b25829e7')
 
 package() {
   local s="$srcdir/$pkgname-$pkgver"

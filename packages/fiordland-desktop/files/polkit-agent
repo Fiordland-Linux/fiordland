@@ -1,0 +1,8 @@
+#!/bin/bash
+agent=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+if [[ -n ${WAYLAND_DISPLAY:-} || -n ${DISPLAY:-} ]] && [[ -x $agent ]]; then
+  setsid -f "$agent" </dev/null >/dev/null 2>&1
+  sleep 1
+fi
+[[ $# -eq 0 ]] && exit 0
+exec "$@"
