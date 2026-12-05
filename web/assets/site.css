@@ -274,14 +274,13 @@ body:has(.nav.open){overflow:hidden}
 .race-note summary{cursor:pointer;width:max-content;color:var(--mu);font-weight:500}
 .race-note summary:hover{color:var(--tx)}
 .race-note p{margin:10px 0 0}
-@media (max-width:760px){.race{padding:22px 20px}.lane{grid-template-columns:minmax(0,1fr) 60px;gap:8px 14px}.who{grid-column:1/-1}.ticks{display:none}.race-stats{grid-template-columns:1fr;gap:14px}.stat,.stat:first-child{padding:0;border:0}.race-clock b{font-size:36px}}
+@media (max-width:760px){.race{padding:20px 18px}.race-top{margin-bottom:20px}.race-clock b{font-size:34px}.lanes{gap:22px}.lane{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"who time" "track track";gap:10px 12px}.who{grid-area:who}.who img{width:28px;height:28px}.who b{font-size:15px}.who span{font-size:12px}.track{grid-area:track}.time{grid-area:time;font-size:15px}.ticks{display:none}.race-stats{gap:0;margin-top:20px;padding-top:18px}.stat{padding:0 10px}.stat b{font-size:20px}.stat span{display:block;font-size:12px;line-height:1.35;margin-top:2px}}
 @media (prefers-reduced-motion:reduce){.flag,.lane .bar::after{transition:none}.lane.me.done .who img{animation:none}}
 .lane.me .bar{--w:35.67%}
 .lane.cachy .bar{--w:90.67%}
 .lane.void .bar{--w:29.44%}
 .ticks span:nth-child(2){left:33.333%}.ticks span:nth-child(3){left:66.667%}.ticks span:nth-child(4){left:100%}
 .ticks span{white-space:nowrap}
-@media (max-width:760px){.flag{display:none}}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .count-sec{padding:44px 0 112px;margin-top:40px}
 .count{text-align:center;padding:0 24px}
