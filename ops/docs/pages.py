@@ -104,7 +104,6 @@ def home(ctx):
       <p class="lede">An Arch-based desktop you install once and keep. Its own kernel, installer, package manager and update app; snapshots that undo a bad update from the boot menu; fixes that reach older installs with updates; and settings that adapt from a ten-year-old laptop to a gaming desktop. Steam and Proton are one command away.</p>
       <div class="cta"><a class="btn" href="/download/">Download</a><a class="btn ghost" href="/why/">Why Fiordland</a></div>
       <p class="meta" id="dl-meta">x86_64 &middot; about 3 GB</p>
-      <p class="meta users" data-users hidden><a href="/privacy/#the-install-count"><span data-users-n></span> <span data-users-s>computers run</span> Fiordland</a></p>
     </div>
     <div class="laptop"><div class="lid"><img src="/assets/shots/plasma.webp?v=3" alt="The Fiordland live session: KDE Plasma with Breeze Dark, Dolphin and Konsole running tawaki search" width="1920" height="1080"></div><div class="base"></div></div>
   </div>
@@ -120,6 +119,19 @@ def home(ctx):
     </div>
   </div>
   <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-base" d="M0 80V50L110 34L200 54L330 16L440 46L560 28L690 60L800 24L930 52L1040 20L1170 50L1290 30L1440 56V80Z"/></svg>
+</section>
+<section class="plain-sec count-sec" id="users" aria-labelledby="users-h" data-users hidden>
+  <div class="wrap">
+    <div class="count">
+      <div class="count-n" aria-hidden="true"><span data-users-n>0</span></div>
+      <div class="count-txt">
+        <span class="count-live"><i></i>This week</span>
+        <h2 id="users-h"><span class="sr" data-users-a></span> <span data-users-s>computers</span> running Fiordland</h2>
+        <p>Each install says so once a week, with no ID, hostname or hardware details. The team's test machines are left out.</p>
+        <a class="more" href="/privacy/#the-install-count">How it is counted</a>
+      </div>
+    </div>
+  </div>
 </section>
 <section class="plain-sec" id="does" aria-labelledby="does-h">
   <div class="wrap split">

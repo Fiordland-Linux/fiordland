@@ -113,10 +113,37 @@ if (users.length) {
     const prev = weeks.filter(w => w.complete).pop();
     const n = Math.max(sum(now), sum(prev));
     if (!(n > 0)) return;
+    const fmt = v => v.toLocaleString("en");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window);
     users.forEach(e => {
-      e.querySelector("[data-users-n]").textContent = n.toLocaleString("en");
-      e.querySelector("[data-users-s]").textContent = n === 1 ? "computer runs" : "computers run";
+      const num = e.querySelector("[data-users-n]");
+      e.querySelector("[data-users-a]").textContent = fmt(n);
+      e.querySelector("[data-users-s]").textContent = n === 1 ? "computer" : "computers";
       e.hidden = false;
+      const box = e.querySelector(".count");
+      if (still) {
+        num.textContent = fmt(n);
+        box.classList.add("done");
+        return;
+      }
+      const run = () => {
+        const t0 = performance.now();
+        const dur = Math.min(2400, 900 + n * 60);
+        const step = t => {
+          const p = Math.min(1, (t - t0) / dur);
+          num.textContent = fmt(Math.round(n * (1 - Math.pow(1 - p, 4))));
+          if (p < 1) requestAnimationFrame(step);
+          else box.classList.add("done");
+        };
+        requestAnimationFrame(step);
+      };
+      const io = new IntersectionObserver(es => {
+        if (es.some(x => x.isIntersecting)) {
+          io.disconnect();
+          run();
+        }
+      }, { threshold: 0.5 });
+      io.observe(box);
     });
   }).catch(() => {});
 }
