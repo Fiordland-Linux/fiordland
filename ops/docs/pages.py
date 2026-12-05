@@ -121,16 +121,10 @@ def home(ctx):
   <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="to-base" d="M0 80V50L110 34L200 54L330 16L440 46L560 28L690 60L800 24L930 52L1040 20L1170 50L1290 30L1440 56V80Z"/></svg>
 </section>
 <section class="plain-sec count-sec" id="users" aria-labelledby="users-h" data-users hidden>
-  <div class="wrap">
-    <div class="count">
-      <div class="count-n" aria-hidden="true"><span data-users-n>0</span></div>
-      <div class="count-txt">
-        <span class="count-live"><i></i>This week</span>
-        <h2 id="users-h"><span class="sr" data-users-a></span> <span data-users-s>computers</span> running Fiordland</h2>
-        <p>Each install says so once a week, with no ID, hostname or hardware details. The team's test machines are left out.</p>
-        <a class="more" href="/privacy/#the-install-count">How it is counted</a>
-      </div>
-    </div>
+  <div class="wrap count">
+    <p class="count-n" aria-hidden="true"><span data-users-n>0</span></p>
+    <h2 id="users-h"><span class="sr" data-users-a></span> <span data-users-s>computers</span> ran Fiordland <span data-users-w>this week</span></h2>
+    <p class="count-sub">Each install checks in once a week, with no ID or hardware details. <a href="/privacy/#the-install-count">How it is counted</a></p>
   </div>
 </section>
 <section class="plain-sec" id="does" aria-labelledby="does-h">

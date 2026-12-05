@@ -111,7 +111,8 @@ if (users.length) {
     const weeks = (d?.weeks || []).filter(w => w.week >= "2026-W49");
     const now = weeks.filter(w => !w.complete).pop();
     const prev = weeks.filter(w => w.complete).pop();
-    const n = Math.max(sum(now), sum(prev));
+    const last = sum(prev) > sum(now);
+    const n = last ? sum(prev) : sum(now);
     if (!(n > 0)) return;
     const fmt = v => v.toLocaleString("en");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window);
@@ -119,6 +120,7 @@ if (users.length) {
       const num = e.querySelector("[data-users-n]");
       e.querySelector("[data-users-a]").textContent = fmt(n);
       e.querySelector("[data-users-s]").textContent = n === 1 ? "computer" : "computers";
+      e.querySelector("[data-users-w]").textContent = last ? "last week" : "this week";
       e.hidden = false;
       const box = e.querySelector(".count");
       if (still) {
