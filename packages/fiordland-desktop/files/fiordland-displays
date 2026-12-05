@@ -1,0 +1,553 @@
+#!/usr/bin/python3 -I
+import glob
+import hashlib
+import json
+import os
+import re
+import select
+import shutil
+import subprocess
+import sys
+import time
+
+INTERNAL = ("eDP", "LVDS", "DSI")
+DESKTOPS = {"KDE", "GNOME", "XFCE", "MATE", "X-Cinnamon", "Cinnamon", "Budgie", "LXQt", "Deepin",
+            "Pantheon", "COSMIC", "Enlightenment", "LXDE", "Unity"}
+NAME_RE = re.compile(r"^[A-Za-z0-9_.:-]+$")
+CHOICES = [
+    ("external", "External screen only", "the laptop screen turns off"),
+    ("internal", "Laptop screen only", "the external screen turns off"),
+    ("right", "Both, external screen on the right", ""),
+    ("left", "Both, external screen on the left", ""),
+    ("mirror", "Both, showing the same thing", ""),
+]
+STATE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "fiordland", "displays.json")
+BOLD, DIM, BLUE, RESET = "\033[1m", "\033[2m", "\033[38;2;142;197;255m", "\033[0m"
+
+
+def is_internal(name):
+    return name.startswith(INTERNAL)
+
+
+def connectors():
+    out = {}
+    for d in sorted(glob.glob("/sys/class/drm/card*-*")):
+        try:
+            with open(d + "/status") as f:
+                if f.read().strip() != "connected":
+                    continue
+        except OSError:
+            continue
+        name = os.path.basename(d).split("-", 1)[1]
+        try:
+            with open(d + "/edid", "rb") as f:
+                edid = f.read()
+        except OSError:
+            edid = b""
+        out[name] = hashlib.sha256(edid).hexdigest()[:12] if edid else "none"
+    return out
+
+
+def layout_key(conns):
+    return ",".join(sorted(f"{n}:{h}" for n, h in conns.items() if not is_internal(n)))
+
+
+def load():
+    try:
+        with open(STATE) as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) and isinstance(data.get("layouts"), dict) else {"layouts": {}}
+    except (OSError, ValueError):
+        return {"layouts": {}}
+
+
+def save(key, choice):
+    data = load()
+    data["layouts"][key] = choice
+    write(data)
+
+
+def remember(modes):
+    if not modes:
+        return
+    data = load()
+    old = data.get("modes") if isinstance(data.get("modes"), dict) else {}
+    new = dict(old)
+    new.update(modes)
+    if new == old:
+        return
+    data["modes"] = new
+    write(data)
+
+
+def write(data):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    os.replace(tmp, STATE)
+
+
+def session_env():
+    env = dict(os.environ)
+    try:
+        out = subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True, text=True,
+                             timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return env
+    for line in out.splitlines():
+        k, _, v = line.partition("=")
+        if k in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "HYPRLAND_INSTANCE_SIGNATURE",
+                 "SWAYSOCK", "NIRI_SOCKET", "XDG_RUNTIME_DIR"):
+            env[k] = v
+    return env
+
+
+def run(env, *cmd):
+    try:
+        return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+class Backend:
+    mirror = False
+
+    def __init__(self, env):
+        self.env = env
+
+    def real(self, names):
+        conns = connectors()
+        return {n: v for n, v in names.items() if n in conns}
+
+    def apply(self, choice, internal, externals):
+        if choice == "internal" or not externals:
+            self.enable(internal)
+            for e in externals:
+                self.disable(e)
+            self.place([internal])
+            return
+        if choice == "external":
+            for e in externals:
+                self.enable(e)
+            self.disable(internal)
+            self.place(externals)
+            return
+        for o in [internal, *externals]:
+            self.enable(o)
+        self.place([*externals, internal] if choice == "left" else [internal, *externals])
+
+    def place(self, order):
+        widths = self.widths()
+        x = 0
+        for o in order:
+            self.move(o, x)
+            x += widths.get(o) or 1920
+
+
+class Hyprland(Backend):
+    mirror = True
+
+    def ctl(self, *args):
+        return run(self.env, "hyprctl", *args)
+
+    def outputs(self):
+        r = self.ctl("monitors", "all", "-j")
+        try:
+            data = json.loads(r.stdout) if r else []
+        except ValueError:
+            return None
+        seen = {}
+        for m in data:
+            if not m.get("disabled") and m.get("width") and m.get("scale") and m.get("mirrorOf") in (None, "", "none"):
+                seen[m["name"]] = {"mode": f'{m["width"]}x{m["height"]}@{m.get("refreshRate", 60):.2f}',
+                                   "scale": round(float(m["scale"]), 4)}
+        remember(self.real(seen))
+        return self.real({m["name"]: {"on": not m.get("disabled"), "x": m.get("x"),
+                                      "mirror": m.get("mirrorOf") not in (None, "", "none")} for m in data})
+
+    def rule(self, name, position="auto", disabled=False, mirror=None):
+        known = load().get("modes", {}).get(name) or {}
+        mode = known.get("mode") or "preferred"
+        scale = known.get("scale") or 1
+        scale_txt = f"{scale:g}" if isinstance(scale, (int, float)) else "1"
+        if not re.match(r"^(preferred|\d+x\d+@[\d.]+)$", mode):
+            mode = "preferred"
+        if disabled:
+            lua = f'hl.monitor({{ output = "{name}", disabled = true }})'
+            conf = f"{name},disable"
+        else:
+            extra = f', mirror = "{mirror or ""}"'
+            lua = (f'hl.monitor({{ output = "{name}", mode = "{mode}", position = "{position}", '
+                   f'scale = {scale_txt}, disabled = false{extra} }})')
+            conf = f"{name},{mode},{position},{scale_txt}" + (f",mirror,{mirror}" if mirror else "")
+        r = self.ctl("eval", lua)
+        if r is None or "unknown request" in (r.stdout + r.stderr):
+            self.ctl("keyword", "monitor", conf)
+
+    def apply(self, choice, internal, externals):
+        if choice == "internal" or not externals:
+            self.rule(internal, "0x0")
+            for e in externals:
+                self.rule(e, disabled=True)
+        elif choice == "external":
+            for i, e in enumerate(externals):
+                self.rule(e, "0x0" if i == 0 else "auto-right")
+            self.rule(internal, disabled=True)
+        elif choice == "left":
+            x = 0
+            for e in externals:
+                self.rule(e, f"{x}x0")
+                x += self.width(e)
+            self.rule(internal, f"{x}x0")
+        elif choice == "mirror":
+            self.rule(internal, "0x0")
+            for _ in range(10):
+                outs = self.outputs() or {}
+                if outs.get(internal, {}).get("on"):
+                    break
+                time.sleep(0.3)
+            time.sleep(0.5)
+            for e in externals:
+                self.rule(e, "auto", mirror=internal)
+        else:
+            self.rule(internal, "0x0")
+            x = self.width(internal)
+            for e in externals:
+                self.rule(e, f"{x}x0")
+                x += self.width(e)
+
+    def width(self, name):
+        m = load().get("modes", {}).get(name) or {}
+        r = re.match(r"^(\d+)x", m.get("mode") or "")
+        return round(int(r.group(1)) / (m.get("scale") or 1)) if r else 1920
+
+
+class Sway(Backend):
+    def msg(self, *args):
+        return run(self.env, "swaymsg", *args)
+
+    def data(self):
+        r = self.msg("-t", "get_outputs", "-r")
+        try:
+            return json.loads(r.stdout) if r else []
+        except ValueError:
+            return []
+
+    def outputs(self):
+        return self.real({o["name"]: {"on": bool(o.get("active")), "x": (o.get("rect") or {}).get("x"), "mirror": False} for o in self.data()})
+
+    def widths(self):
+        return {o["name"]: o.get("rect", {}).get("width") for o in self.data()}
+
+    def enable(self, n):
+        self.msg("output", n, "enable")
+
+    def disable(self, n):
+        self.msg("output", n, "disable")
+
+    def move(self, n, x):
+        self.msg("output", n, "position", str(x), "0")
+
+
+class Niri(Backend):
+    def msg(self, *args):
+        return run(self.env, "niri", "msg", *args)
+
+    def data(self):
+        r = self.msg("--json", "outputs")
+        try:
+            return json.loads(r.stdout) if r else {}
+        except ValueError:
+            return {}
+
+    def outputs(self):
+        return self.real({n: {"on": bool(o.get("logical")), "x": (o.get("logical") or {}).get("x"), "mirror": False} for n, o in self.data().items()})
+
+    def widths(self):
+        return {n: (o.get("logical") or {}).get("width") for n, o in self.data().items()}
+
+    def enable(self, n):
+        self.msg("output", n, "on")
+
+    def disable(self, n):
+        self.msg("output", n, "off")
+
+    def move(self, n, x):
+        self.msg("output", n, "position", "set", str(x), "0")
+
+
+class Wlr(Backend):
+    def data(self):
+        r = run(self.env, "wlr-randr", "--json")
+        try:
+            return json.loads(r.stdout) if r and r.returncode == 0 else []
+        except ValueError:
+            return []
+
+    def outputs(self):
+        return self.real({o["name"]: {"on": bool(o.get("enabled")), "x": (o.get("position") or {}).get("x"), "mirror": False} for o in self.data()})
+
+    def widths(self):
+        out = {}
+        for o in self.data():
+            cur = [m for m in o.get("modes", []) if m.get("current")]
+            if cur:
+                out[o["name"]] = round(cur[0]["width"] / (o.get("scale") or 1))
+        return out
+
+    def enable(self, n):
+        run(self.env, "wlr-randr", "--output", n, "--on")
+
+    def disable(self, n):
+        run(self.env, "wlr-randr", "--output", n, "--off")
+
+    def move(self, n, x):
+        run(self.env, "wlr-randr", "--output", n, "--pos", f"{x},0")
+
+
+class X11(Backend):
+    mirror = True
+
+    def outputs(self):
+        r = run(self.env, "xrandr", "--query")
+        if not r or r.returncode != 0:
+            return None
+        out = {}
+        for line in r.stdout.splitlines():
+            m = re.match(r"^(\S+) connected(?: primary)?(?: (\d+)x(\d+)\+(-?\d+)\+(-?\d+))?", line)
+            if m:
+                out[m.group(1)] = {"on": m.group(2) is not None, "mirror": False,
+                                   "x": int(m.group(4)) if m.group(4) is not None else None}
+        return out
+
+    def apply(self, choice, internal, externals):
+        cmd = ["xrandr", "--output", internal]
+        if choice == "external" and externals:
+            cmd += ["--off"]
+            prev = None
+            for e in externals:
+                cmd += ["--output", e, "--auto"] + (["--right-of", prev] if prev else ["--pos", "0x0"])
+                prev = e
+        else:
+            cmd += ["--auto", "--pos", "0x0"] if choice != "left" else ["--auto"]
+            prev = internal
+            for e in externals:
+                if choice == "internal":
+                    cmd += ["--output", e, "--off"]
+                elif choice == "mirror":
+                    cmd += ["--output", e, "--auto", "--same-as", internal]
+                elif choice == "left":
+                    cmd += ["--output", e, "--auto", "--left-of", prev]
+                    prev = e
+                else:
+                    cmd += ["--output", e, "--auto", "--right-of", prev]
+                    prev = e
+        run(self.env, *cmd)
+
+
+def backend(env):
+    rt = env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    sig = env.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if sig and os.path.exists(f"{rt}/hypr/{sig}/.socket.sock") and shutil.which("hyprctl"):
+        return Hyprland(env)
+    if env.get("SWAYSOCK") and os.path.exists(env["SWAYSOCK"]) and shutil.which("swaymsg"):
+        return Sway(env)
+    if env.get("NIRI_SOCKET") and os.path.exists(env["NIRI_SOCKET"]) and shutil.which("niri"):
+        return Niri(env)
+    if set((env.get("XDG_CURRENT_DESKTOP") or "").split(":")) & DESKTOPS:
+        return None
+    wl = env.get("WAYLAND_DISPLAY")
+    if wl and os.path.exists(wl if wl.startswith("/") else f"{rt}/{wl}"):
+        return Wlr(env) if shutil.which("wlr-randr") else None
+    if env.get("DISPLAY") and shutil.which("xrandr"):
+        return X11(env)
+    return None
+
+
+def split(outs):
+    if not outs:
+        return None, []
+    internal = [n for n in outs if is_internal(n) and NAME_RE.match(n)]
+    externals = sorted(n for n in outs if not is_internal(n) and NAME_RE.match(n))
+    return (internal[0] if internal else None), externals
+
+
+def wanted_on(choice, internal, externals):
+    if not externals or choice == "internal":
+        return {internal}
+    if choice == "external":
+        return set(externals)
+    return {internal, *externals}
+
+
+def drifted(b, outs, choice, internal, externals):
+    on = {n for n, v in outs.items() if v["on"]}
+    if on != wanted_on(choice, internal, externals):
+        return True
+    if b.mirror and isinstance(b, Hyprland) and externals:
+        mirrored = any(outs[e]["mirror"] for e in externals if e in outs)
+        if mirrored != (choice == "mirror"):
+            return True
+    if choice in ("right", "left") and internal in outs:
+        xi = outs[internal].get("x")
+        for e in externals:
+            xe = outs.get(e, {}).get("x")
+            if isinstance(xi, int) and isinstance(xe, int) and (xe > xi) != (choice == "right"):
+                return True
+    return False
+
+
+def offered(b):
+    return [c for c in CHOICES if not (c[0] == "mirror" and not b.mirror)]
+
+
+def needed():
+    b = backend(dict(os.environ)) or backend(session_env())
+    if not b:
+        return False
+    conns = connectors()
+    internal, externals = split(b.outputs() or {})
+    return bool(internal and externals and layout_key(conns) and layout_key(conns) not in load()["layouts"])
+
+
+def pick():
+    env = dict(os.environ)
+    b = backend(env) or backend(session_env())
+    if not b:
+        print("Screen layout works on window manager setups. Your desktop has its own display settings.")
+        return 1
+    outs = b.outputs() or {}
+    internal, externals = split(outs)
+    key = layout_key(connectors())
+    if not internal or not externals or not key:
+        print("No laptop screen plus external screen combination was found.")
+        return 1
+    current = load()["layouts"].get(key)
+    opts = offered(b)
+    print(f"{BOLD}{BLUE}Screens{RESET}")
+    print(f"{DIM}Found the laptop screen ({internal}) and {', '.join(externals)}. How do you want to use them?{RESET}")
+    print()
+    for i, (cid, label, note) in enumerate(opts, 1):
+        mark = f"  {DIM}(current){RESET}" if cid == current else ""
+        tail = f"  {DIM}({note}){RESET}" if note else ""
+        print(f"  {BOLD}{i}{RESET}) {label}{tail}{mark}")
+    print(f"  {BOLD}s{RESET}) Not now")
+    print()
+    while True:
+        try:
+            ans = input("Choice: ").strip().lower()
+        except EOFError:
+            return 1
+        if ans in ("s", ""):
+            print(f"{DIM}Nothing changed. Run fiordland-displays any time to choose.{RESET}")
+            return 0
+        if ans.isdigit() and 1 <= int(ans) <= len(opts):
+            choice = opts[int(ans) - 1][0]
+            break
+    b.apply(choice, internal, externals)
+    print()
+    print(f"Switched to {BOLD}{dict((c[0], c[1]) for c in CHOICES)[choice]}{RESET}.")
+    if choice in ("external", "internal", "mirror"):
+        sys.stdout.write("Press Enter to keep it. It switches back in 15 seconds otherwise. ")
+        sys.stdout.flush()
+        ready, _, _ = select.select([sys.stdin], [], [], 15)
+        if not ready:
+            print()
+            b.apply("right", internal, externals)
+            print("Switched back to both screens. Nothing was saved.")
+            return 1
+        sys.stdin.readline()
+    save(key, choice)
+    print(f"{DIM}Saved. It's used whenever this screen is plugged in. Run fiordland-displays to change it.{RESET}")
+    return 0
+
+
+def open_terminal(env):
+    me = shutil.which("fiordland-displays") or os.path.abspath(sys.argv[0])
+    inner = [me, "--ask"]
+    for t in ("kitty", "foot", "alacritty", "ghostty", "konsole", "gnome-terminal", "xterm"):
+        if not shutil.which(t):
+            continue
+        if t == "kitty":
+            cmd = ["kitty", "--class", "fiordland-displays", "-e", *inner]
+        elif t == "foot":
+            cmd = ["foot", "--app-id", "fiordland-displays", *inner]
+        elif t == "gnome-terminal":
+            cmd = ["gnome-terminal", "--", *inner]
+        else:
+            cmd = [t, "-e", *inner]
+        try:
+            subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+            return True
+        except OSError:
+            continue
+    return False
+
+
+def watch():
+    seen, since, done, asked = None, 0.0, None, set()
+    while True:
+        time.sleep(2)
+        env = session_env()
+        b = backend(env)
+        if not b:
+            seen, done = None, None
+            continue
+        outs = b.outputs()
+        if outs is None:
+            continue
+        internal, externals = split(outs)
+        if not internal:
+            continue
+        key = layout_key(connectors())
+        if key != seen:
+            seen, since = key, time.monotonic()
+            continue
+        if time.monotonic() - since < 4:
+            continue
+        if not key:
+            if internal not in {n for n, v in outs.items() if v["on"]}:
+                b.apply("internal", internal, [])
+            done = ""
+            continue
+        choice = load()["layouts"].get(key)
+        if choice:
+            if done != key or drifted(b, outs, choice, internal, externals):
+                b.apply(choice, internal, externals)
+                done = key
+        elif key not in asked:
+            asked.add(key)
+            open_terminal(env)
+
+
+def main():
+    arg = sys.argv[1] if len(sys.argv) > 1 else ""
+    if arg == "--watch":
+        watch()
+        return 0
+    if arg == "--needed":
+        return 0 if needed() else 1
+    if arg == "--open":
+        return 0 if open_terminal(dict(os.environ)) else 1
+    if arg == "--ask":
+        rc = pick()
+        try:
+            input("Press Enter to close. ")
+        except EOFError:
+            pass
+        return rc
+    if arg in ("", "--pick"):
+        return pick()
+    print("usage: fiordland-displays [--open|--watch|--needed]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print()
+        sys.exit(130)

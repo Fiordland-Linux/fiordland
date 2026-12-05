@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Screen layout
+Comment=Choose which screens to use when a monitor is plugged in
+Exec=fiordland-displays --open
+Icon=video-display
+Terminal=false
+Categories=Settings;HardwareSettings;
+NotShowIn=KDE;GNOME;XFCE;Cinnamon;MATE;LXQt;Budgie;Deepin;Pantheon;Unity;

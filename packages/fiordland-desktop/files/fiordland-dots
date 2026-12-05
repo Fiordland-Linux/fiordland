@@ -224,16 +224,108 @@ flush_input() {
   while read -r -t 0.05 -n 4096 junk; do :; done
 }
 
+online() {
+  curl -fsI --max-time 5 https://github.com >/dev/null 2>&1
+}
+
+wifi_connect() {
+  local ssid=$1 had=0
+  shift
+  nmcli -t -f NAME connection show 2>/dev/null | grep -Fxq -- "$ssid" && had=1
+  [[ -x /usr/lib/fiordland/polkit-agent ]] && /usr/lib/fiordland/polkit-agent >/dev/null 2>&1
+  echo "${dim}Connecting to $ssid. If it asks for a password, type it and press Enter.${reset}"
+  if nmcli --ask device wifi connect "$ssid" "$@"; then
+    return 0
+  fi
+  ((had)) || nmcli connection delete id "$ssid" >/dev/null 2>&1
+  echo "${bold}Could not connect to $ssid.${reset} Check the password and try again."
+  return 1
+}
+
+wifi_pick() {
+  local line raw n pick
+  if ! command -v nmcli >/dev/null || ! nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
+    echo "${bold}No Wi-Fi adapter found.${reset} Plug in a network cable; this continues by itself once you are online."
+    return 1
+  fi
+  nmcli radio wifi on >/dev/null 2>&1
+  while :; do
+    echo "${dim}Looking for Wi-Fi networks...${reset}"
+    local -a ssids=() sigs=() secs=()
+    local -A have=()
+    while IFS= read -r line; do
+      [[ $line =~ ^([0-9]+):([^:]*):(.+)$ ]] || continue
+      raw=$(sed 's/\\\(.\)/\1/g' <<<"${BASH_REMATCH[3]}")
+      [[ -n $raw && -z ${have[$raw]+x} ]] || continue
+      have[$raw]=1
+      ssids+=("$raw")
+      sigs+=("${BASH_REMATCH[1]}")
+      secs+=("${BASH_REMATCH[2]}")
+    done < <({ nmcli -t -f SIGNAL,SECURITY,SSID device wifi list --rescan yes 2>/dev/null ||
+      nmcli -t -f SIGNAL,SECURITY,SSID device wifi list 2>/dev/null; } | sort -t: -k1,1nr)
+    echo
+    if ((${#ssids[@]})); then
+      for n in "${!ssids[@]}"; do
+        printf '  %2d) %-32s %3s%%  %s\n' $((n + 1)) "${ssids[n]}" "${sigs[n]}" "${secs[n]:+locked}"
+      done
+    else
+      echo "  No networks found."
+    fi
+    echo "   r) Scan again"
+    echo "   h) Hidden network"
+    echo "   q) Back"
+    echo
+    flush_input
+    read -rp "Pick a network: " pick || return 1
+    case $pick in
+      r|R) continue ;;
+      q|Q|"") return 1 ;;
+      h|H)
+        read -rp "Network name: " raw || return 1
+        [[ -n $raw ]] && wifi_connect "$raw" hidden yes && return 0 ;;
+      *)
+        if [[ $pick =~ ^[0-9]+$ ]] && ((pick >= 1 && pick <= ${#ssids[@]})); then
+          wifi_connect "${ssids[pick - 1]}" && return 0
+        else
+          echo "Type a number from the list."
+        fi ;;
+    esac
+  done
+}
+
+net_step() {
+  local k i
+  echo "${bold}You are not online.${reset} The installer needs the internet."
+  while :; do
+    echo "Press Enter to pick a Wi-Fi network, or plug in a network cable (this continues by itself)."
+    flush_input
+    until online; do
+      if read -rt 5 k; then
+        if wifi_pick; then
+          for i in 1 2 3 4 5 6; do online && break; sleep 2; done
+        fi
+        online && break
+        continue 2
+      fi
+    done
+    break
+  done
+  echo
+  echo "${bold}Connected.${reset}"
+}
+
 clear
 echo "${bold}${blue}Setting up $id${reset}"
 echo "${dim}This runs the $id project's installer at a reviewed version. It asks for your password and may ask a few questions.${reset}"
 echo
-until curl -fsI --max-time 5 https://github.com >/dev/null 2>&1; do
-  echo "${dim}Waiting for an internet connection. This continues by itself once you are online; nothing typed here is used.${reset}"
-  sleep 5
-done
+if online; then
+  prompt="Press Enter to start, or Ctrl+C to skip. "
+else
+  net_step
+  prompt="Press Enter to continue, or Ctrl+C to skip. "
+fi
 flush_input
-read -rp "Press Enter to start, or Ctrl+C to skip. "
+read -rp "$prompt"
 flush_input
 if [[ $(cat /etc/fiordland/channel 2>/dev/null) == stable ]]; then
   echo "${dim}Syncing system packages with the stable channel first${reset}"
@@ -249,6 +341,11 @@ if run; then
   status=0
   echo
   echo "${bold}Done.${reset} Log out and back in, or restart, to load the new setup."
+  if command -v fiordland-displays >/dev/null && fiordland-displays --needed; then
+    echo
+    flush_input
+    fiordland-displays --pick
+  fi
 else
   status=1
   echo

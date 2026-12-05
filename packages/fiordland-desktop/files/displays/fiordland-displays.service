@@ -1,0 +1,10 @@
+[Unit]
+Description=Fiordland screen layout watcher
+
+[Service]
+ExecStart=/usr/bin/fiordland-displays --watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

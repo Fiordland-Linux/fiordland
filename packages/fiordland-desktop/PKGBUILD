@@ -1,11 +1,11 @@
 pkgname=fiordland-desktop
 pkgver=1.0
-pkgrel=39
+pkgrel=41
 pkgdesc="Fiordland Linux desktop defaults and branding"
 arch=('any')
 url='https://fiordlandlinux.org'
 license=('GPL-3.0-only')
-depends=('fiordland-base' 'inter-font' 'ttf-jetbrains-mono' 'fastfetch' 'papirus-icon-theme' 'dconf' 'ttf-nerd-fonts-symbols' 'kuaka' 'weka' 'adw-gtk-theme' 'rawaru-setup')
+depends=('fiordland-base' 'inter-font' 'ttf-jetbrains-mono' 'fastfetch' 'papirus-icon-theme' 'dconf' 'ttf-nerd-fonts-symbols' 'kuaka' 'weka' 'adw-gtk-theme' 'rawaru-setup' 'wlr-randr' 'xorg-xrandr')
 makedepends=('python' 'papirus-icon-theme')
 install=fiordland-desktop.install
 
@@ -30,6 +30,11 @@ package() {
   install -Dm644 "$f/bashrc" "$pkgdir/usr/share/fiordland/bashrc"
   install -Dm755 "$f/fiordland-dots" "$pkgdir/usr/bin/fiordland-dots"
   install -Dm755 "$f/fiordland-rollback" "$pkgdir/usr/bin/fiordland-rollback"
+  install -Dm755 "$f/fiordland-displays" "$pkgdir/usr/bin/fiordland-displays"
+  install -Dm644 "$f/displays/fiordland-displays.service" "$pkgdir/usr/lib/systemd/user/fiordland-displays.service"
+  install -d "$pkgdir/usr/lib/systemd/user/default.target.wants"
+  ln -s ../fiordland-displays.service "$pkgdir/usr/lib/systemd/user/default.target.wants/fiordland-displays.service"
+  install -Dm644 "$f/displays/fiordland-displays.desktop" "$pkgdir/usr/share/applications/fiordland-displays.desktop"
   install -Dm755 "$f/polkit-agent" "$pkgdir/usr/lib/fiordland/polkit-agent"
   install -Dm644 "$f/polkit-agent.desktop" "$pkgdir/usr/share/fiordland/xdg/autostart/fiordland-polkit-agent.desktop"
   install -Dm644 "$f/hypr/hyprland.lua" "$pkgdir/usr/share/fiordland/hyprland.lua"
