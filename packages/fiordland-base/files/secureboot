@@ -20,9 +20,10 @@ setup       sign GRUB and your kernels with your own key, then enroll that key
             with Secure Boot on. The firmware has to be in Setup Mode first.
 sign        sign GRUB and the kernels again, for example after running
             grub-install by hand. Kernel updates are signed automatically.
-repair      fix a PC that only shows the boot menu with Secure Boot on: signs
-            GRUB and the fallback loader again and repairs Fiordland's firmware
-            boot entry when it points at a partition that no longer exists.
+repair      fix a PC that only shows the boot menu with Secure Boot on: puts
+            your signed GRUB in place of an unsigned fallback loader and repairs
+            Fiordland's firmware boot entry when it points at a partition that
+            no longer exists. It never signs anything, use sign for that.
 
 Guide: $DOCS_URL
 USAGE
@@ -120,14 +121,14 @@ repair() {
   find_grub
   if [ -f "$DB_KEY" ] && command -v sbctl >/dev/null && command -v sbverify >/dev/null; then
     step "Checking GRUB's signatures"
-    if ! signed "$GRUB"; then
-      if ! sbctl sign -s "$GRUB" >/dev/null || ! signed "$GRUB"; then
-        die "$GRUB could not be signed."
-      fi
-      msg "signed $GRUB"
+    if signed "$GRUB"; then
+      fix_fallback
+      msg "GRUB and the fallback loader are signed."
+    else
+      msg "Warning: $GRUB is not signed with your key. It is not signed here, because"
+      msg "it could have been changed. Run: sudo fiordland secureboot sign"
+      msg "That installs GRUB again from the grub package and signs it."
     fi
-    fix_fallback
-    msg "GRUB and the fallback loader are signed."
   fi
   fix_entry
 }

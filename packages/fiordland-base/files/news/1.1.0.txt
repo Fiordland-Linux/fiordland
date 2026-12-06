@@ -6,4 +6,4 @@ Fiordland 1.1
 - Lighter and quieter: no connectivity check pings, no Avahi address broadcast, Firefox telemetry off, file search indexes names only, no Discover update notifier, app catalogues refresh less often, and zram without zswap.
 - AUR apps picked in Fiordland Setup build in a terminal window as you, with no temporary sudo rule that skips the password.
 - The rawaru installer 2.6 adds an optional apps step with curated picks and search across pacman, the AUR and Flathub.
-- Fortnite setup fixes: if your PC only showed its boot menu after turning Secure Boot on, updating repairs Fiordland's boot entry and signs the fallback loader. `eac setup`, `eac status`, `eac boot` and `eac repair` are short for the Fortnite commands, and `sudo fiordland secureboot repair` fixes the boot by hand.
+- Fortnite setup fixes: if your PC only showed its boot menu after turning Secure Boot on, updating repairs Fiordland's boot entry and replaces an unsigned fallback loader with your signed GRUB. `eac setup`, `eac status`, `eac boot` and `eac repair` are short for the Fortnite commands, and `sudo fiordland secureboot repair` fixes the boot by hand.
