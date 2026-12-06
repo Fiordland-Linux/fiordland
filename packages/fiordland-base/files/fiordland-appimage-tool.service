@@ -1,0 +1,16 @@
+[Unit]
+Description=Install Gear Lever for AppImages
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/fiordland/gearlever-installed
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/fiordland/appimage-tool
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

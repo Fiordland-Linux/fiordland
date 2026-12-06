@@ -1,6 +1,6 @@
 pkgname=fiordland-base
 pkgver=1.1.0
-pkgrel=19
+pkgrel=20
 install=fiordland-base.install
 pkgdesc="Fiordland Linux release, core packages and system migrations"
 arch=('any')
@@ -48,6 +48,8 @@ package() {
   install -Dm755 "$f/eac-cmd" "$pkgdir/usr/bin/eac"
   install -Dm755 "$f/dns" "$pkgdir/usr/lib/fiordland/dns"
   install -Dm755 "$f/secureboot" "$pkgdir/usr/lib/fiordland/secureboot"
+  install -Dm755 "$f/appimage-tool" "$pkgdir/usr/lib/fiordland/appimage-tool"
+  install -Dm644 "$f/fiordland-appimage-tool.service" "$pkgdir/usr/lib/systemd/system/fiordland-appimage-tool.service"
   install -Dm755 "$f/countme" "$pkgdir/usr/lib/fiordland/countme"
   install -Dm644 "$f/secureboot.hook" "$pkgdir/usr/share/libalpm/hooks/95-fiordland-secureboot.hook"
   install -Dm644 "$f/lib.sh" "$pkgdir/usr/lib/fiordland/lib.sh"

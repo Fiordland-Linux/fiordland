@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -e
+DONE=/var/lib/fiordland/gearlever-installed
+[ -e "$DONE" ] && exit 0
+mkdir -p "${DONE%/*}"
+for _ in $(seq 120); do
+  getent hosts dl.flathub.org >/dev/null && break
+  sleep 5
+done
+if ! flatpak info it.mijorus.gearlever >/dev/null 2>&1; then
+  flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak install --system --noninteractive -y flathub it.mijorus.gearlever
+fi
+touch "$DONE"
+systemctl disable fiordland-appimage-tool.service >/dev/null 2>&1 || true
