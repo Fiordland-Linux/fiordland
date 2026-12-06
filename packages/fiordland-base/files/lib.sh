@@ -144,3 +144,83 @@ helper_lock() {
   flock -n 8 || die "Another Fiordland tool is changing the system right now. Wait for it to finish, then try again."
   export FIORDLAND_HELPER_LOCKED=1
 }
+
+efi_loader_path() {
+  local p=${2#"$1"}
+  printf '%s\n' "${p//\//\\}"
+}
+
+boot_entry_scan() {
+  local espuuid=$1 loader=$2 live line num lab dp uuid file
+  local re_line=$'^Boot([0-9A-Fa-f]{4})\\*?[[:space:]]+([^\t]*)\t(.*)$'
+  local re_hd='HD\([0-9]+,GPT,([0-9A-Fa-f-]{36})' re_file='(\\[^()[:space:]]+\.[eE][fF][iI])'
+  live=" $(lsblk -rno PARTUUID 2>/dev/null | tr 'A-Z\n' 'a-z ') "
+  while IFS= read -r line; do
+    [[ $line =~ $re_line ]] || continue
+    num=${BASH_REMATCH[1]^^}
+    lab=${BASH_REMATCH[2]%"${BASH_REMATCH[2]##*[![:space:]]}"}
+    dp=${BASH_REMATCH[3]}
+    [[ $dp =~ $re_hd ]] || continue
+    uuid=${BASH_REMATCH[1],,}
+    file=
+    [[ $dp =~ $re_file ]] && file=${BASH_REMATCH[1]}
+    if [[ $live != *" $uuid "* ]]; then
+      printf 'dead\t%s\t%s\n' "$num" "$lab"
+    elif [ "$uuid" = "$espuuid" ] && [ "${file,,}" = "${loader,,}" ]; then
+      printf 'mine\t%s\t%s\n' "$num" "$lab"
+    elif [[ ${file,,} == *"\\cachyos-eac\\"* ]]; then
+      printf 'eac\t%s\t%s\n' "$num" "$lab"
+    else
+      printf 'live\t%s\t%s\n' "$num" "$lab"
+    fi
+  done < <(efibootmgr -v 2>/dev/null)
+}
+
+boot_entry_ensure() {
+  local esp=$1 file=$2 label=$3 loader dev disk part espuuid kind num lab mine='' o placed=0 order
+  local -a cur=() new=()
+  local -A good=()
+  command -v efibootmgr >/dev/null || { echo "efibootmgr is not installed, the firmware boot entry was not checked"; return 1; }
+  loader=$(efi_loader_path "$esp" "$file")
+  dev=$(findmnt -no SOURCE "$esp") || return 1
+  disk="/dev/$(lsblk -no PKNAME "$dev" | head -n1)"
+  part=$(cat "/sys/class/block/$(basename "$dev")/partition") || return 1
+  espuuid=$(lsblk -no PARTUUID "$dev" | head -n1)
+  espuuid=${espuuid,,}
+  [ -n "$espuuid" ] || { echo "the EFI system partition has no GPT partition id, the firmware boot entry was not checked"; return 1; }
+  while IFS=$'\t' read -r kind num lab; do
+    if [ "$kind" = dead ] && [ "${lab,,}" = "${label,,}" ]; then
+      efibootmgr --quiet --bootnum "$num" --delete-bootnum && echo "removed the boot entry Boot$num '$lab', its partition no longer exists"
+    fi
+  done < <(boot_entry_scan "$espuuid" "$loader")
+  while IFS=$'\t' read -r kind num lab; do
+    [ "$kind" = mine ] && [ -z "$mine" ] && mine=$num
+    [ "$kind" = live ] && good[$num]=1
+  done < <(boot_entry_scan "$espuuid" "$loader")
+  if [ -z "$mine" ]; then
+    efibootmgr --quiet --create-only --disk "$disk" --part "$part" --label "$label" --loader "$loader" || { echo "could not create a firmware boot entry for $loader"; return 1; }
+    while IFS=$'\t' read -r kind num lab; do
+      [ "$kind" = mine ] && [ -z "$mine" ] && mine=$num
+    done < <(boot_entry_scan "$espuuid" "$loader")
+    [ -n "$mine" ] || { echo "the new firmware boot entry for $loader was not found"; return 1; }
+    echo "added the boot entry Boot$mine '$label' for $loader"
+  fi
+  order=$(efibootmgr 2>/dev/null | sed -n 's/^BootOrder: //p')
+  IFS=, read -r -a cur <<<"$order"
+  for o in "${cur[@]}"; do
+    o=${o^^}
+    [ "$o" = "$mine" ] && continue
+    if [ "$placed" -eq 0 ] && [ -z "${good[$o]:-}" ]; then
+      new+=("$mine")
+      placed=1
+    fi
+    new+=("$o")
+  done
+  [ "$placed" -eq 1 ] || new+=("$mine")
+  order=$(IFS=,; printf '%s' "${new[*]}")
+  if [ "$order" != "$(IFS=,; printf '%s' "${cur[*]^^}")" ]; then
+    efibootmgr --quiet --bootorder "$order" || { echo "could not change the boot order"; return 1; }
+    echo "the boot order now starts $label before any missing or Fortnite-only entry"
+  fi
+  return 0
+}

@@ -403,6 +403,7 @@ setup() {
   keep_grub_default
   install_systemd_boot
   write_hooks
+  normal_boot_ok || die "The Fortnite boot is set up, but your normal boot entry could not be repaired. Run: sudo fiordland secureboot repair"
   step "Done"
   if secure_boot_state SecureBoot; then
     msg "Secure Boot is on."
@@ -412,6 +413,12 @@ setup() {
   msg "GRUB is still your default. To start Fortnite: sudo fiordland gaming eac-boot"
   msg "Inside that boot, check with: fiordland gaming eac-check"
   msg "Don't start the EAC kernel from the GRUB menu, that does not pass the EAC checks."
+}
+
+normal_boot_ok() {
+  [ -z "$R" ] || return 0
+  [ -x /usr/lib/fiordland/secureboot ] || return 0
+  /usr/lib/fiordland/secureboot repair
 }
 
 boot_eac() {
@@ -424,6 +431,7 @@ boot_eac() {
   [ -f "$KERNEL_IMG" ] && [ -f "$KERNEL_INITRAMFS" ] || die "The EAC kernel is not installed, run: sudo fiordland gaming eac-setup"
   step "Making sure the EAC kernel on the EFI system partition is current"
   sync_kernel || die "Could not copy the EAC kernel, not restarting."
+  normal_boot_ok || die "Your normal boot entry could not be repaired, so the PC might not come back from the Fortnite boot. Not restarting. Run: sudo fiordland secureboot repair"
   enable_entry "$num"
   efibootmgr --quiet --bootnext "$num" || die "Could not set BootNext."
   if [ "$no_reboot" -eq 1 ]; then

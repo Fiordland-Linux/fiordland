@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<USAGE
+usage: eac [setup | status | boot | repair | remove]
+
+Fortnite (Easy Anti-Cheat) on Fiordland.
+
+setup    the guided setup, run it again after every restart (sudo fiordland fortnite)
+status   is this PC ready for Fortnite (fiordland gaming eac-check)
+boot     restart once into the Fortnite boot (sudo fiordland gaming eac-boot)
+repair   fix a PC that only shows the boot menu with Secure Boot on
+remove   undo the Fortnite boot (sudo fiordland gaming eac-remove)
+
+On CachyOS the same job is done by eac-setup and eac-status, with a dash.
+USAGE
+  exit "${1:-0}"
+}
+
+case ${1:-} in
+  setup|fortnite) shift; exec /usr/lib/fiordland/fortnite "$@" ;;
+  status|check) shift; exec /usr/lib/fiordland/gaming eac-check "$@" ;;
+  boot) shift; exec sudo /usr/lib/fiordland/eac boot "$@" ;;
+  repair) shift; exec sudo /usr/lib/fiordland/secureboot repair "$@" ;;
+  remove) shift; exec sudo /usr/lib/fiordland/eac remove "$@" ;;
+  -h|--help|help|"") usage ;;
+  *) usage 2 ;;
+esac

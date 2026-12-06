@@ -170,7 +170,7 @@ step_eac() {
 
 step_boot() {
   say "Everything is set up. The Fortnite boot starts once, the restart after that is"
-  say "your normal Fiordland again. Start Fortnite from Heroic inside that boot."
+  say "your normal Fiordland again. Start Fortnite from the Epic Games Launcher inside that boot."
   say "${D}Don't pick the EAC kernel from the GRUB menu, only this entry passes the checks.${N}"
   local -a a=(boot --yes)
   [ "$no_reboot" -eq 1 ] && a+=(--no-reboot)
@@ -186,7 +186,7 @@ step_boot() {
 step_done() {
   "$LIB/gaming" eac-check | sed '1,2d' || true
   if "$LIB/gaming" eac-check >/dev/null 2>&1; then
-    say "" "${G}You're in the Fortnite boot and everything checks out.${N} Start Fortnite from Heroic."
+    say "" "${G}You're in the Fortnite boot and everything checks out.${N} Start Fortnite from the Epic Games Launcher."
     say "To leave this boot just restart, the next start is your normal Fiordland."
     exit 0
   fi
@@ -206,6 +206,16 @@ done
 
 if [ "$(id -u)" -ne 0 ]; then
   exec sudo "$0" "$@"
+fi
+
+if [ "$status_only" -eq 0 ] && hw_ok && key_enrolled; then
+  if ! fixed=$("$LIB/secureboot" repair 2>&1); then
+    printf '%s\n' "$fixed"
+    say "" "${Rd}Your normal boot could not be checked.${N} Fix that first: sudo fiordland secureboot repair. Guide: $GUIDE"
+    exit 1
+  fi
+  fixed=$(grep -E 'removed|added|replaced|signed /|boot order now' <<<"$fixed" | sed 's/^ *//' || true)
+  [ -z "$fixed" ] || { say "" "${G}Fixed your normal boot:${N}"; while IFS= read -r l; do say "  $l"; done <<<"$fixed"; }
 fi
 
 last=-1

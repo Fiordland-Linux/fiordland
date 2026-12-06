@@ -45,6 +45,8 @@ On a PC that has not been set up yet, expect crosses on most lines. That is norm
 sudo fiordland fortnite
 ```
 
+`eac setup` does the same thing. The command is `eac setup` with a space; `eac-setup` with a dash is CachyOS's own tool and is not needed on Fiordland.
+
 It works out where your PC is and does the next step for you: it shows a checklist, explains what to change in the BIOS, restarts into the BIOS when you say so, sets up Secure Boot with your own key, installs the CachyOS EAC kernel and its boot entry, and starts the Fortnite boot. Run it again after every restart and it picks up where you left off. `fiordland fortnite --status` only shows the checklist and changes nothing.
 
 The steps below are what it does, for when you want to do them by hand or want to know what is going on.
@@ -139,7 +141,13 @@ Things to know:
 
 ## Step 4. Start the Fortnite boot entry
 
-Do not pick the EAC kernel in the GRUB menu. It does not pass Epic's checks from there. Instead restart and open your PC's one-time boot menu while it powers on. The key is usually F12, F11, F8 or Esc (Lenovo: F12 or Enter; HP: Esc, then F9; Dell: F12; Acer: F12). Choose the entry called **CachyOS EAC**.
+Do not pick the EAC kernel in the GRUB menu. It does not pass Epic's checks from there. Instead run:
+
+```
+eac boot
+```
+
+It restarts once into the Fortnite boot entry. The restart after that is your normal Fiordland again. You can also open your PC's one-time boot menu while it powers on and choose **Fiordland (EAC)**. The key is usually F12, F11, F8 or Esc (Lenovo: F12 or Enter; HP: Esc, then F9; Dell: F12; Acer: F12).
 
 Now run the check again:
 
@@ -171,12 +179,13 @@ We have not checked that Heroic or other third party launchers can run Fortnite 
 | A cross on `uefi` | The PC started in the old BIOS mode. Reinstall in UEFI mode, or check the firmware for a CSM or Legacy option and turn it off. |
 | A cross on `secureboot` | Turn Secure Boot on in the BIOS (Step 2). If it says Setup Mode, run `sudo fiordland secureboot setup`. |
 | A cross on `tpm` or `measured-boot` | Turn on fTPM or PTT in the BIOS (Step 1). A TPM older than 2.0 cannot work. |
-| A cross on `iommu` | Turn on VT-d or AMD-Vi in the BIOS (Step 1). If only this line fails on the EAC entry, make sure you booted CachyOS EAC and not the GRUB entry. |
-| A cross on `lockdown`, `kexec`, `bpf-lsm` or `module-signing` | You are not in the Fortnite boot entry. Restart and choose CachyOS EAC (Step 4). |
-| A cross on `kernel` or `boot-manager` | Same: you started the normal system. Choose CachyOS EAC from the one-time boot menu. |
+| A cross on `iommu` | Turn on VT-d or AMD-Vi in the BIOS (Step 1). If only this line fails on the EAC entry, make sure you booted Fiordland (EAC) and not the GRUB entry. |
+| A cross on `lockdown`, `kexec`, `bpf-lsm` or `module-signing` | You are not in the Fortnite boot entry. Run `eac boot` (Step 4). |
+| A cross on `kernel` or `boot-manager` | Same: you started the normal system. Run `eac boot`. |
 | A cross on `eac-ca` | The certificate is not in your Secure Boot keys. Run `sudo fiordland kernel use cachyos-eac` again with Secure Boot keys set up first. |
 | The PC says "Secure Boot Violation" | The firmware does not trust what it was asked to start. Do not sign the EAC kernel yourself, and on ASUS or Gigabyte do not restore the factory keys. Pick your normal entry to get back in. |
-| The game says the system is not supported | All lines on the check must have a tick, and you must run the game from the CachyOS EAC boot. |
+| The game says the system is not supported | All lines on the check must have a tick, and you must run the game from the Fiordland (EAC) boot. |
+| With Secure Boot on, picking Fiordland only brings the boot menu back | Fiordland's firmware boot entry points at a partition that no longer exists, often after a reinstall, and the PC falls back to an unsigned copy of GRUB. Turn Secure Boot off or start the Fortnite entry, update with `tawaki up`, then run `eac repair` (or `sudo fiordland secureboot repair`). Updating to fiordland-base 1.1.0-18 or newer repairs it on its own. |
 | Windows asks for a BitLocker key | Enter it once. Changing Secure Boot keys causes that. Disks locked to the TPM can ask for a passphrase too. |
 | Something else | Run `fiordland report` and ask in the [Discord](https://discord.gg/gy4ANH2Q9V). |
 

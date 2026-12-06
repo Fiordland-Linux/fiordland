@@ -77,6 +77,7 @@ Your key is in `/var/lib/sbctl/keys`, readable only by root. Anyone who has it c
 - **The setup says no TPM was found.** Turn on fTPM, PTT or "Security Device Support" in the firmware settings.
 - **GRUB says verification was requested but nobody cares.** The TPM was turned off. Turn it back on, or turn Secure Boot off.
 - **GRUB says it cannot load the image, or the firmware says a boot file failed the security check.** Something is not signed with your key. Turn Secure Boot off, boot, run `sudo fiordland secureboot sign` and turn Secure Boot back on.
+- **With Secure Boot on, the PC only shows its boot menu, or picking Fiordland brings the menu back.** The firmware's Fiordland entry points at a partition that no longer exists, often after a reinstall. Turn Secure Boot off, boot, and run `sudo fiordland secureboot repair`. It signs GRUB and the fallback loader again and recreates the entry. Then turn Secure Boot back on.
 - **Windows asks for the BitLocker recovery key.** Enter it once. Windows does not ask again until the keys change.
 
 Still stuck? Ask on the [Discord](https://discord.gg/gy4ANH2Q9V) or the [wiki help desk](https://fiordlandlinux.org/wiki/Help_desk), with the output of `sudo fiordland secureboot status`.

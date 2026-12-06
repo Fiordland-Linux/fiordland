@@ -12,7 +12,7 @@ yes=0
 
 usage() {
   cat <<USAGE
-usage: fiordland secureboot [status | setup [-y] | sign]
+usage: fiordland secureboot [status | setup [-y] | sign | repair]
 
 status      whether Secure Boot is on, and which boot files are signed
 setup       sign GRUB and your kernels with your own key, then enroll that key
@@ -20,6 +20,9 @@ setup       sign GRUB and your kernels with your own key, then enroll that key
             with Secure Boot on. The firmware has to be in Setup Mode first.
 sign        sign GRUB and the kernels again, for example after running
             grub-install by hand. Kernel updates are signed automatically.
+repair      fix a PC that only shows the boot menu with Secure Boot on: signs
+            GRUB and the fallback loader again and repairs Fiordland's firmware
+            boot entry when it points at a partition that no longer exists.
 
 Guide: $DOCS_URL
 USAGE
@@ -89,7 +92,44 @@ enrolled() {
 }
 
 is_grub() {
-  [ -f "$1" ] && grep -aq "GNU GRUB" "$1"
+  [ -f "$1" ] && grep -aqE "GNU GRUB|grub_efidisk|grub_mod_init" "$1"
+}
+
+fix_fallback() {
+  local stage
+  is_grub "$FALLBACK" || return 0
+  signed "$FALLBACK" && cmp -s "$GRUB" "$FALLBACK" && return 0
+  stage="$FALLBACK.fiordland-new"
+  cp "$GRUB" "$stage"
+  sync
+  mv -f "$stage" "$FALLBACK"
+  signed "$FALLBACK" || die "$FALLBACK could not be signed."
+  msg "replaced the fallback loader $FALLBACK with your signed GRUB"
+}
+
+fix_entry() {
+  local line
+  step "Checking the firmware boot entry for GRUB"
+  while IFS= read -r line; do msg "$line"; done < <(boot_entry_ensure "$ESP" "$GRUB" "$GRUB_ID" || echo "Warning: the firmware boot entry could not be checked.")
+  msg "Fiordland's boot entry is in place."
+}
+
+repair() {
+  need_root
+  find_esp
+  find_grub
+  if [ -f "$DB_KEY" ] && command -v sbctl >/dev/null && command -v sbverify >/dev/null; then
+    step "Checking GRUB's signatures"
+    if ! signed "$GRUB"; then
+      if ! sbctl sign -s "$GRUB" >/dev/null || ! signed "$GRUB"; then
+        die "$GRUB could not be signed."
+      fi
+      msg "signed $GRUB"
+    fi
+    fix_fallback
+    msg "GRUB and the fallback loader are signed."
+  fi
+  fix_entry
 }
 
 status() {
@@ -138,9 +178,8 @@ check_system() {
 }
 
 sign_all() {
-  local kernel replace_fallback=0 keep stage
+  local kernel keep stage
   step "Signing GRUB and the kernels with your key"
-  is_grub "$FALLBACK" && replace_fallback=1
   keep=$(mktemp "$GRUB.fiordland-XXXX")
   cp -a "$GRUB" "$keep"
   if ! grub-install --target=x86_64-efi --efi-directory="$ESP" --bootloader-id="$GRUB_ID" \
@@ -153,14 +192,7 @@ sign_all() {
   fi
   rm -f "$keep"
   msg "signed $GRUB"
-  if [ "$replace_fallback" -eq 1 ]; then
-    stage="$FALLBACK.fiordland-new"
-    cp "$GRUB" "$stage"
-    sync
-    mv -f "$stage" "$FALLBACK"
-    signed "$FALLBACK" || die "$FALLBACK could not be signed."
-    msg "signed $FALLBACK"
-  fi
+  fix_fallback
   while IFS= read -r -d '' kernel; do
     stage="$kernel.fiordland-new"
     if ! sbctl sign -o "$stage" "$kernel" >/dev/null || ! signed "$stage"; then
@@ -225,6 +257,7 @@ setup() {
   check_system
   [ -f "$DB_KEY" ] || { step "Creating your Secure Boot key"; sbctl create-keys; }
   sign_all
+  fix_entry
   enroll
   step "Done"
   if efi_flag SecureBoot; then
@@ -243,6 +276,7 @@ sign() {
   [ -f "$DB_KEY" ] || die "There is no key yet. Run: sudo fiordland secureboot setup"
   check_system
   sign_all
+  fix_entry
 }
 
 hook() {
@@ -270,6 +304,7 @@ case ${1:-status} in
     setup
     ;;
   sign) sign ;;
+  repair) repair ;;
   hook) hook ;;
   -h|--help|help) usage ;;
   *) usage 2 ;;
