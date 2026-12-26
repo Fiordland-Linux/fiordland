@@ -124,7 +124,7 @@ preflight() {
   if [ ! -e "$R/sys/firmware/acpi/tables/DMAR" ] && [ ! -e "$R/sys/firmware/acpi/tables/IVRS" ]; then
     die "The IOMMU is off in the firmware. Turn on VT-d (Intel) or AMD-Vi / IOMMU (AMD) in the firmware settings and run this again."
   fi
-  if grep -q '\.snapshots' "$R/proc/cmdline"; then
+  if booted_snapshot "$R/proc/cmdline"; then
     die "This boot is a snapshot. Boot your normal system first."
   fi
   while IFS= read -r file; do

@@ -4,6 +4,10 @@ booted() {
   [ -d /run/systemd/system ]
 }
 
+booted_snapshot() {
+  grep -Eq '[@.]snapshots/[0-9]+/snapshot' "${1:-/proc/cmdline}"
+}
+
 enable_if_disabled() {
   local u st
   for u in "$@"; do

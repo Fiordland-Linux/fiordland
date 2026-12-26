@@ -78,7 +78,7 @@ signed       /boot/vmlinuz-linux</code></pre></li></ol>
 <p>If you ever run <code>grub-install</code> yourself, sign again before you restart:</p>
 <pre class="lang-sh"><code>sudo fiordland secureboot sign</code></pre>
 <h2 id="snapshots">Snapshots</h2>
-<p>Snapshots from after the setup boot normally from the GRUB menu, because the kernels in them are signed. Snapshots from before the setup have unsigned kernels. To boot one of those, turn Secure Boot off first.</p>
+<p>Snapshots from after the setup boot normally from the GRUB menu, because the kernels in them are signed. Snapshots from before the setup have unsigned kernels. To boot one of those, turn Secure Boot off first. <code>setup</code> and <code>sign</code> stop when you are booted into a snapshot, so start your normal system first.</p>
 <h2 id="turn-it-off-again">Turn it off again</h2>
 <p>Turn Secure Boot off in the firmware settings. Fiordland and Windows both boot the same as before the setup. To go back to the keys the PC came with, pick "Restore factory keys" or "Install default Secure Boot keys" on the same page.</p>
 <p>Your key is in <code>/var/lib/sbctl/keys</code>, readable only by root. Anyone who has it can sign boot files your PC will trust, so do not copy it anywhere.</p>

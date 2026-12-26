@@ -63,7 +63,7 @@ sudo fiordland secureboot sign
 
 ## Snapshots
 
-Snapshots from after the setup boot normally from the GRUB menu, because the kernels in them are signed. Snapshots from before the setup have unsigned kernels. To boot one of those, turn Secure Boot off first.
+Snapshots from after the setup boot normally from the GRUB menu, because the kernels in them are signed. Snapshots from before the setup have unsigned kernels. To boot one of those, turn Secure Boot off first. `setup` and `sign` stop when you are booted into a snapshot, so start your normal system first.
 
 ## Turn it off again
 

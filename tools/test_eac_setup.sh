@@ -220,6 +220,12 @@ reset_root
 rm "$root/sys/firmware/acpi/tables/DMAR"
 refuses "no IOMMU: friendly error" "IOMMU"
 
+for path in /@snapshots/12/snapshot @snapshots/12/snapshot @/.snapshots/12/snapshot; do
+  reset_root
+  echo "BOOT_IMAGE=/vmlinuz-linux root=UUID=abcd rw rootflags=subvol=$path quiet" > "$root/proc/cmdline"
+  refuses "booted from $path: stops" "This boot is a snapshot"
+done
+
 reset_root
 printf '\007\000\000\000\001' > "$root/sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c"
 refuses "Setup Mode: tells to run secureboot setup" "secureboot setup"
