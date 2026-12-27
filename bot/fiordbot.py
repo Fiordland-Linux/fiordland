@@ -154,7 +154,7 @@ async def pkg(interaction: discord.Interaction, name: str):
         for r in core.parse_arch(await bot.fetch(core.arch_url(q)), 5):
             url = f"https://archlinux.org/packages/{r['repo']}/x86_64/{r['name']}/"
             lines.append(core.line(r["repo"], r["name"], r["version"], r["desc"], url))
-    except (aiohttp.ClientError, ValueError):
+    except (aiohttp.ClientError, TimeoutError, ValueError):
         pass
     if not lines:
         await interaction.followup.send(f"Nothing found for `{q}`. Try `/aur`.")
@@ -172,7 +172,7 @@ async def aur(interaction: discord.Interaction, name: str):
     await interaction.response.defer()
     try:
         rows = core.parse_aur(await bot.fetch(core.aur_url(q)), 5)
-    except (aiohttp.ClientError, ValueError):
+    except (aiohttp.ClientError, TimeoutError, ValueError):
         await interaction.followup.send("The AUR didn't answer. Try again shortly.")
         return
     if not rows:
