@@ -166,7 +166,7 @@ install_tools() {
 check_system() {
   local boot_dev
   step "Checking the system"
-  grep -q '\.snapshots' /proc/cmdline && die "This boot is a snapshot. Boot your normal system first."
+  booted_snapshot && die "This boot is a snapshot. Boot your normal system first."
   if ! compgen -G "/sys/class/tpm/tpm*" >/dev/null; then
     die "No TPM found. GRUB needs one to boot with Secure Boot on. Turn on the TPM (fTPM, PTT or 'Security Device Support') in the firmware settings and run this again."
   fi

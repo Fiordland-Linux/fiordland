@@ -35,7 +35,7 @@ S
 chmod 755 "$t/bin/"*
 export PATH="$t/bin:$PATH" ESPDIR="$t/esp"
 
-sed -n '/^step()/,/^confirm()/p; /^is_grub()/,/^}/p; /^sign_all()/,/^}/p' "$here/packages/fiordland-base/files/secureboot" \
+sed -n '/^step()/,/^confirm()/p; /^is_grub()/,/^}/p; /^fix_fallback()/,/^}/p; /^sign_all()/,/^}/p' "$here/packages/fiordland-base/files/secureboot" \
   | sed '/^confirm()/d' > "$t/fn.sh"
 sed -i "s#< <(kernels)#< <(find $t/boot -name 'vmlinuz-*' -print0)#" "$t/fn.sh"
 
@@ -75,6 +75,19 @@ setup
 check "failed kernel sign fails" fails_with FAIL_SIGN vmlinuz-linux
 check "kernel left intact after failed sign" grep -qx 'kernel-a' "$t/boot/vmlinuz-linux"
 check "no staged kernel left" bash -c "! ls $t/boot/*fiordland-new 2>/dev/null | grep -q ."
+
+{
+  sed "s#/proc/cmdline#$t/cmdline#g" "$here/packages/fiordland-base/files/lib.sh"
+  sed -n '/^die()/p; /^step()/p; /^check_system()/,/^}/p' "$here/packages/fiordland-base/files/secureboot" | sed "s#/proc/cmdline#$t/cmdline#g"
+} > "$t/system.sh"
+system_check() {
+  echo "root=UUID=abcd rw rootflags=subvol=$1 quiet" > "$t/cmdline"
+  bash -c "set -euo pipefail; . '$t/system.sh'; check_system" > "$t/out" 2>&1 || true
+}
+system_check /@snapshots/12/snapshot
+check "stops on a snapshot boot" grep -q "This boot is a snapshot" "$t/out"
+system_check /@
+check "normal boot is not a snapshot" bash -c "! grep -q 'This boot is a snapshot' '$t/out'"
 
 echo "$passes passed, $fails failed"
 [ "$fails" -eq 0 ]
